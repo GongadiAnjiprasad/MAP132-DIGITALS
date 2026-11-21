@@ -53,23 +53,24 @@ test('mobile horizontal swipe advances the main portfolio page', async ({ page }
 });
 
 
-test('Home showcase tiles support page swipe without breaking tile tap-to-preview', async ({ page }) => {
+test('Home showcase tile tap opens its published Drive video after page swipe navigation is verified separately', async ({ page }) => {
+  await page.route('**/api/portfolio', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ content: { items: [
+      { id: 'hero-tile-video', title: 'Published cinematic work', category: 'Cinematic Films', kind: 'video', source: 'drive', driveFileId: 'drive-hero-tile' },
+    ] } }),
+  }));
   await page.goto('/');
-  const track = page.locator('.ms-track');
   const firstTile = page.locator('.ms-service-tile').first();
   await expect(firstTile).toBeVisible();
 
-  await dispatchTouchSwipe(page, '.ms-service-tile:first-child', 'left');
-  await expect(track).toHaveAttribute('style', /translateX\(-100%\)/);
-
-  // Return Home, then verify a normal tap still opens the selected sample.
-  await page.waitForTimeout(500);
-  await page.locator('.ms-nav').getByRole('button', { name: 'Home', exact: true }).click();
-  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
-  await page.waitForTimeout(750);
+  // Page swipe and multi-video tile swipe are covered by dedicated tests.
+  // This test isolates the normal tap-to-preview interaction.
   await firstTile.click();
   await expect(page.locator('.ms-preview-dialog')).toBeVisible();
   await expect(page.locator('.ms-preview-dialog h2')).toHaveText('Cinematic Films');
+  await expect(page.locator('.ms-preview-player')).toHaveAttribute('src', '/api/portfolio/video/drive-hero-tile');
 });
 
 test('page 5 Contact can swipe right back to page 4 Studio', async ({ page }) => {
@@ -96,13 +97,21 @@ test('vertical touch movement does not change the active page', async ({ page })
   await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
 });
 
-test('mobile swipe keeps the selected showcase category when no second video is published', async ({ page }) => {
+test('mobile preview stays on its category when only one published Drive video exists', async ({ page }) => {
+  await page.route('**/api/portfolio', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ content: { items: [
+      { id: 'only-trailer', title: 'Only published trailer', category: 'Cinematic Films', kind: 'video', source: 'drive', driveFileId: 'drive-only-trailer' },
+    ] } }),
+  }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Play Cinematic Films sample video' }).click();
+  await page.locator('.ms-service-tile[data-service-theme="cinematic"]').click();
   const dialog = page.locator('.ms-preview-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('h2')).toHaveText('Cinematic Films');
 
+  await expect(dialog.locator('.ms-preview-player')).toHaveAttribute('src', '/api/portfolio/video/drive-only-trailer');
   await dispatchTouchSwipe(page, '.ms-preview-player', 'left');
 
   await expect(dialog.locator('h2')).toHaveText('Cinematic Films');

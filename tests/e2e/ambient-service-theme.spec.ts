@@ -35,6 +35,13 @@ test('service-card click pins its theme and a second click clears it', async ({ 
 
 test('showcase video swipe preserves the selected service theme during playback', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/api/portfolio', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ content: { items: [
+      { id: 'ambient-test-video', title: 'Published cinematic work', category: 'Cinematic Films', kind: 'video', source: 'drive', driveFileId: 'drive-ambient-test' },
+    ] } }),
+  }));
   await page.goto('/');
   const site = page.locator('.map132-slider-site');
   await page.locator('.ms-service-tile[data-service-theme="cinematic"]').click();
