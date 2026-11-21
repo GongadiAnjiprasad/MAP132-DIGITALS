@@ -19,17 +19,15 @@ test('showcase photos use reduced delivery dimensions and quality', () => {
   assert.ok(!source.includes('w=1100&q=85'));
 });
 
-test('hero service tiles use only published Drive videos and never demo media', () => {
+test('hero service tiles prefer published Drive videos and fall back to labelled demo footage', () => {
   const source = read('../src/HomeSlider.tsx');
   assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)}"));
-  assert.ok(source.includes('ms-service-tile-empty'));
-  assert.ok(source.includes('YOUR WORK WILL APPEAR HERE'));
-  assert.ok(source.includes('heroDriveVideos[index].length === 0'));
-  assert.ok(source.includes("heroDrivePreview?.driveFileId ?"));
-  assert.ok(!source.includes('DEMO_SHOWCASE'));
-  assert.ok(!source.includes('previewVideos'));
-  assert.ok(!source.includes('pexels.com'));
-  assert.ok(!source.includes('card.image'));
+  assert.ok(source.includes('DEMO_SHOWCASE'));
+  assert.ok(source.includes('demoHeroVideos[index].video'));
+  assert.ok(source.includes('heroDemoPreview'));
+  assert.ok(source.includes('Reference footage, not client work'));
+  assert.ok(source.includes('Published MAP132 videos appear first'));
+  assert.ok(!source.includes('YOUR WORK WILL APPEAR HERE'));
 });
 
 test('brand logo uses generated transparent WebP while retaining PNG fallback', () => {
