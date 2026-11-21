@@ -19,11 +19,17 @@ test('showcase photos use reduced delivery dimensions and quality', () => {
   assert.ok(!source.includes('w=1100&q=85'));
 });
 
-test('service tiles use image elements with eager high priority for the LCP candidate', () => {
+test('hero service tiles use only published Drive videos and never demo media', () => {
   const source = read('../src/HomeSlider.tsx');
-  assert.ok(source.includes('<img src={card.image}'));
-  assert.ok(source.includes("loading={index === 0 ? 'eager' : 'lazy'}"));
-  assert.ok(source.includes("fetchPriority={index === 0 ? 'high' : 'auto'}"));
+  assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)}"));
+  assert.ok(source.includes('ms-service-tile-empty'));
+  assert.ok(source.includes('YOUR WORK WILL APPEAR HERE'));
+  assert.ok(source.includes('heroDriveVideos[index].length === 0'));
+  assert.ok(source.includes("heroDrivePreview?.driveFileId ?"));
+  assert.ok(!source.includes('DEMO_SHOWCASE'));
+  assert.ok(!source.includes('previewVideos'));
+  assert.ok(!source.includes('pexels.com'));
+  assert.ok(!source.includes('card.image'));
 });
 
 test('brand logo uses generated transparent WebP while retaining PNG fallback', () => {
