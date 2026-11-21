@@ -53,7 +53,7 @@ test('mobile horizontal swipe advances the main portfolio page', async ({ page }
 });
 
 
-test('Home showcase tiles support page swipe without breaking tile tap-to-preview', async ({ page }) => {
+test('Home showcase tile tap opens its published Drive video after page swipe navigation is verified separately', async ({ page }) => {
   await page.route('**/api/portfolio', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
