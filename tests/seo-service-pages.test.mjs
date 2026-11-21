@@ -6,7 +6,7 @@ const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 
 const serviceSlugs = ['cinematic-trailers','wedding-birthday-films','advertisements','ai-services','instagram-reels','youtube-content'];
 
 test('sitemap lists homepage and all SEO service landing pages', () => {
-  assert.match(sitemap, /<loc>https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/</loc>/);
+  assert.ok(sitemap.includes('<loc>https://map132-digitals.anji-gongadi.workers.dev/</loc>'));
   for (const slug of serviceSlugs) assert.ok(sitemap.includes('/services/' + slug + '.html'), 'missing sitemap URL: ' + slug);
   assert.equal((sitemap.match(/<loc>/g)||[]).length, 7);
 });
