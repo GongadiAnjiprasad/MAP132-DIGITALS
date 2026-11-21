@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { api } from './api';
 import { getHorizontalSwipeDirection } from './swipeGesture';
+import { DEMO_SHOWCASE } from './demoShowcase';
 import { useAmbientServiceTheme, type ServiceThemeKey } from './modules/ambient-service-themes/useAmbientServiceTheme';
 import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
 import FeedbackTranslation from './modules/feedback/FeedbackTranslation';
@@ -35,6 +36,15 @@ const serviceCards = [
   { title: 'YouTube & Podcasts', note: 'Videos · Podcasts · Interviews · News edits', number: '04', theme: 'youtube' },
   { title: 'Brand Promotions', note: 'Products · Ads · Business films', number: '05', theme: 'advertising' },
   { title: 'AI Video Creation', note: 'AI visuals · Concepts · Motion', number: '06', theme: 'ai' }
+];
+
+const demoHeroVideos = [
+  { video: 'https://videos.pexels.com/video-files/27099636/12071805_1920_1080_60fps.mp4', poster: DEMO_SHOWCASE[0].image, label: 'Cinematic demo' },
+  { video: 'https://videos.pexels.com/video-files/31245302/13345103_1920_1080_50fps.mp4', poster: DEMO_SHOWCASE[1].image, label: 'Wedding demo' },
+  { video: 'https://videos.pexels.com/video-files/7424531/7424531-uhd_3840_2160_30fps.mp4', poster: DEMO_SHOWCASE[2].image, label: 'Celebration demo' },
+  { video: 'https://videos.pexels.com/video-files/8100337/8100337-uhd_4096_2160_25fps.mp4', poster: DEMO_SHOWCASE[7].image, label: 'Editing demo' },
+  { video: 'https://videos.pexels.com/video-files/8100337/8100337-uhd_4096_2160_25fps.mp4', poster: DEMO_SHOWCASE[3].image, label: 'Reels demo' },
+  { video: 'https://videos.pexels.com/video-files/8100337/8100337-uhd_4096_2160_25fps.mp4', poster: DEMO_SHOWCASE[4].image, label: 'YouTube demo' }
 ];
 
 const workCategoryCards = [
@@ -226,11 +236,12 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     ));
   };
   const onHeroTileClick = (index: number, cardTheme: string) => {
-    if (suppressHeroTileClick.current || heroDriveVideos[index].length === 0) return;
+    if (suppressHeroTileClick.current) return;
     ambientTheme.pin(cardTheme);
     setActivePreviewVideoIndex(heroTileVideoIndices[index] || 0);
     setActivePreview(index);
   };
+  const heroDemoPreview = activePreview === null ? null : demoHeroVideos[activePreview];
   const [enquirySubmitted, setEnquirySubmitted] = useState(false);
   const [enquiryBusy, setEnquiryBusy] = useState(false);
   const [enquiryError, setEnquiryError] = useState('');
@@ -408,12 +419,12 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
                 const driveVideos = heroDriveVideos[index];
                 const driveVideo = driveVideos[heroTileVideoIndices[index] % Math.max(1, driveVideos.length)];
                 return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerUp={onHeroTilePointerUp} onPointerCancel={event => { if (heroTileGesture.current?.index === index) { event.stopPropagation(); heroTileGesture.current = null; } }} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
-                  {driveVideo?.driveFileId ? <video key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} /> : <span className="ms-service-tile-empty" aria-hidden="true"><Play size={24}/><small>YOUR WORK WILL APPEAR HERE</small></span>}
+                  {driveVideo?.driveFileId ? <video key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} /> : <video className="ms-service-tile-media ms-service-demo-media" src={demoHeroVideos[index].video} poster={demoHeroVideos[index].poster} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />}
                   <span>{card.number}</span>{driveVideos.length > 1 && <em className="ms-service-tile-count">{String((heroTileVideoIndices[index] % driveVideos.length) + 1).padStart(2, '0')} / {String(driveVideos.length).padStart(2, '0')}</em>}<b>{card.title}</b><small>{card.note}</small>
                 </button>;
               })}
             </div>
-            <p className="ms-showcase-foot">Only your published Drive videos appear here. Categories without published videos show a placeholder.</p>
+            <p className="ms-showcase-foot">Published MAP132 videos appear first. Demo footage is shown only until a matching project is published.</p>
           </div>
             <section className="ms-home-review-feed ms-live-feedback-feed" aria-label="Client feedback feed" onPointerDown={onReviewPointerDown} onPointerUp={onReviewPointerUp} onPointerCancel={()=>{reviewSwipeStart.current=null;}}>
               <div className="ms-review-feed-heading"><div><span>CLIENT LOVE / FEEDBACK FEED</span><b>Kind words. Creative stories.</b></div><span className="ms-live-label"><i/> LIVE REVIEWS</span></div>
@@ -519,12 +530,12 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       <div className="ms-preview-dialog" onClick={event => event.stopPropagation()} onPointerDown={event => { if (event.pointerType !== 'touch' && event.pointerType !== 'pen' && event.pointerType !== 'mouse') return; if ((event.target as HTMLElement).closest('button, input')) return; event.currentTarget.setPointerCapture(event.pointerId); previewGesture.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId }; }} onPointerUp={event => { const start = previewGesture.current; previewGesture.current = null; if (!start || start.pointerId !== event.pointerId) return; const dx = event.clientX - start.x; const dy = event.clientY - start.y; const direction = getHorizontalSwipeDirection(dx, dy, event.pointerType === 'mouse' ? 55 : 42, 1.15); if (direction !== 0) changePreview(direction); }} onPointerCancel={() => { previewGesture.current = null; }} onWheel={event => { if (Math.abs(event.deltaX) < Math.abs(event.deltaY) * 1.15 || Math.abs(event.deltaX) < 2) return; event.preventDefault(); if (wheelLocked.current) return; wheelTotal.current += event.deltaX; if (Math.abs(wheelTotal.current) >= 58) { changePreview(wheelTotal.current > 0 ? 1 : -1); wheelTotal.current = 0; wheelLocked.current = true; window.setTimeout(() => { wheelLocked.current = false; }, 520); } }}>
         <div className="ms-preview-dialog-head"><div><span>MAP132 DIGITALS / SHOWCASE PREVIEW</span><h2>{serviceCards[activePreview].title}</h2></div><button type="button" className="ms-preview-close" aria-label="Close video" onClick={closePreview}><X size={22}/></button></div>
         <div className="ms-preview-stage">
-          {heroDrivePreview?.driveFileId ? <video key={heroDrivePreview.id || heroDrivePreview.driveFileId} className="ms-preview-player" src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')}>Your browser does not support video playback.</video> : <div className="ms-preview-empty">No published video in this category yet.</div>}
+          {heroDrivePreview?.driveFileId ? <video key={heroDrivePreview.id || heroDrivePreview.driveFileId} className="ms-preview-player" src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')}>Your browser does not support video playback.</video> : heroDemoPreview ? <video key={heroDemoPreview.video} className="ms-preview-player" src={heroDemoPreview.video} poster={heroDemoPreview.poster} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')}>Your browser does not support video playback.</video> : <div className="ms-preview-empty">Demo preview unavailable.</div>}
           <span className="ms-preview-swipe-hint ms-preview-swipe-left" aria-hidden="true"><ArrowLeft size={25}/></span>
           <span className="ms-preview-swipe-hint ms-preview-swipe-right" aria-hidden="true"><ArrowRight size={25}/></span>
         </div>
         <div className="ms-preview-count">{String(heroDrivePreviewItems.length ? activePreviewVideoIndex + 1 : 1).padStart(2, '0')} / {String(heroDrivePreviewItems.length || 1).padStart(2, '0')}</div>
-        <p className="ms-preview-disclaimer">{heroDrivePreview ? heroDrivePreview.title + ' · Published MAP132 portfolio video' : 'No published video in this category yet.'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more videos in this category.' : 'This category has no additional published videos yet.'}</p>
+        <p className="ms-preview-disclaimer">{heroDrivePreview ? heroDrivePreview.title + ' · Published MAP132 portfolio video' : (heroDemoPreview?.label || 'Demo footage') + ' · Reference footage, not client work'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more published videos in this category.' : heroDrivePreview ? 'This is the published video for this category.' : 'Demo footage will be replaced automatically when a matching published project is available.'}</p>
       </div>
     </div>}
     <div className="ms-controls">
