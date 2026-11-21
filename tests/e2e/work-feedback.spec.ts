@@ -57,6 +57,7 @@ test('work feedback enables after service selection', async ({ page }) => {
 test('feedback drawer stays on the MAP132 brand accent across all service themes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Services', exact: true }).click();
   const themes = [
     { service: 'Cinematic Films', accent: '#FFCB78' },
     { service: 'Wedding & Celebrations', accent: '#FFB45B' },
@@ -67,8 +68,7 @@ test('feedback drawer stays on the MAP132 brand accent across all service themes
   ];
 
   for (const theme of themes) {
-    await page.getByRole('button', { name: `Play ${theme.service} sample video` }).click();
-    await page.getByRole('button', { name: 'Close video' }).click();
+    await page.locator('.ms-service-detail').filter({ has: page.getByRole('heading', { name: theme.service, exact: true }) }).click();
     await page.getByRole('button', { name: 'Give feedback' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
