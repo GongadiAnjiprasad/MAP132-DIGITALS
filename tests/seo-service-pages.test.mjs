@@ -27,6 +27,8 @@ test('Anji Gongadi profile connects the person identity to MAP132 DIGITALS', () 
   const organization = graph['@graph'].find(node => node['@type'] === 'Organization');
   assert.equal(person.name, 'Anji Gongadi');
   assert.ok(person.alternateName.includes('anji.gongadi'));
+  assert.ok(person.alternateName.includes('Anji.gongadi'));
+  assert.match(html, /Anji Gongadi \(also written as Anji\.gongadi\)/);
   assert.equal(person.url, base + '/about/anji-gongadi');
   assert.equal(person.worksFor['@id'], organization['@id']);
   assert.equal(organization.name, 'MAP132 DIGITALS');

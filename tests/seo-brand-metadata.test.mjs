@@ -44,7 +44,7 @@ test('homepage connects Anji Gongadi to MAP132 DIGITALS through Person structure
   const personNodes = graph['@graph'].filter((node) => node['@type'] === 'Person');
   assert.equal(personNodes.length, 1);
   assert.equal(personNodes[0].name, 'Anji Gongadi');
-  assert.equal(personNodes[0].alternateName, 'anji.gongadi');
+  assert.deepEqual(personNodes[0].alternateName, ['Anji.gongadi', 'anji.gongadi']);
   assert.equal(websiteNodes[0].creator['@id'], personNodes[0]['@id']);
   assert.equal(personNodes[0].url, websiteNodes[0].url);
 });
