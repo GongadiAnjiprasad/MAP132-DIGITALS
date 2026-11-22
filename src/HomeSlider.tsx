@@ -335,7 +335,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy) * 1.15 || elapsed > 450) return;
       drag.dragging = true;
       const track = trackRef.current;
-      if (track) track.style.transition = 'none';
+      if (track) { track.classList.add('ms-is-dragging'); track.style.transition = 'none'; }
     }
     event.preventDefault();
     const now = performance.now();
@@ -363,13 +363,13 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       window.location.reload();
       return;
     }
-    const direction = getHorizontalSwipeDirection(dx, dy, 44, 1.15);
+    const direction = getHorizontalSwipeDirection(dx, dy, drag?.dragging ? 8 : 44, 1.15);
     if (drag?.dragging) {
       const fastFlick = Math.abs(dx) >= 20 && Math.abs(drag.velocity) >= 0.48;
       const shouldAdvance = direction !== 0 && (Math.abs(dx) >= 44 || fastFlick);
       const next = shouldAdvance ? Math.max(0, Math.min(pages.length - 1, drag.startActive + direction)) : drag.startActive;
       const track = trackRef.current;
-      if (track) track.style.removeProperty('transition');
+      if (track) { track.classList.remove('ms-is-dragging'); track.style.removeProperty('transition'); }
       if (shouldAdvance && next !== drag.startActive) {
         suppressSwipeClick.current = true;
         swipeClickTarget.current = start.target;
@@ -401,6 +401,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     dragState.current = null;
     const track = trackRef.current;
     if (drag?.dragging && track) {
+      track.classList.remove('ms-is-dragging');
       track.style.removeProperty('transition');
       track.style.transform = `translateX(-${drag.startActive * 100}%)`;
     }
