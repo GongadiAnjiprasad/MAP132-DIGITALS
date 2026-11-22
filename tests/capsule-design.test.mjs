@@ -42,13 +42,11 @@ test('slider page navigation does not transform the selectable text ancestor', (
 });
 
 
-test('Android desktop-site document scrolling is enabled only during active text selection', () => {
+test('native text selection does not trigger slider layout reflow', () => {
   const sliderCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');
   const sliderTsx = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
-  assert.match(sliderCss, /\.map132-slider-site\.ms-native-selection\s*\{[^}]*overflow-x:\s*clip;[\s\S]*?overflow-y:\s*visible;/i);
-  assert.match(sliderCss, /\.map132-slider-site\.ms-native-selection \.ms-page\s*\{[^}]*overflow:\s*visible/i);
-  assert.match(sliderTsx, /document\.addEventListener\('selectionchange', syncSelectionMode\)/);
-  assert.match(sliderTsx, /root\.classList\.toggle\('ms-native-selection', hasPageSelection\)/);
-  assert.match(sliderTsx, /selection && !selection\.isCollapsed && selection\.toString\(\)\.trim\(\)/);
-  assert.match(sliderTsx, /stage\.style\.removeProperty\('height'\)/);
+  assert.match(sliderCss, /\.ms-track\s*\{[^}]*transition:transform\s+\.52s/i);
+  assert.match(sliderTsx, /className="ms-track"\s+style=\{\{\s*transform:/);
+  assert.doesNotMatch(sliderTsx, /ms-native-selection|selectionchange/);
+  assert.doesNotMatch(sliderCss, /ms-native-selection/);
 });
