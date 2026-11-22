@@ -127,8 +127,6 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     window.addEventListener('focus',onFocus);
     return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
   },[]);
-  const hasVideoReviews=publicReviews.some(review=>review.kind!=='Website Experience');
-  const hasWebsiteReviews=publicReviews.some(review=>review.kind==='Website Experience');
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -312,9 +310,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     };
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    // A nested carousel claims the pointer during its target-phase pointerdown.
-    // Keep the stage candidate alive, but never move the page track for that gesture.
-    if (reviewSwipeStart.current?.pointerId === event.pointerId || heroTileGesture.current?.pointerId === event.pointerId) return;
+    // Only multi-video hero tiles own a nested horizontal gesture; the feedback feed
+    // intentionally remains a page-navigation surface.
     const drag = dragState.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
@@ -351,9 +348,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     const drag = dragState.current;
     pointerStart.current = null;
     dragState.current = null;
-    // Nested review and multi-video tile handlers process their own pointerup
-    // immediately after this capture phase; do not also navigate the page.
-    if (reviewSwipeStart.current?.pointerId === event.pointerId || heroTileGesture.current?.pointerId === event.pointerId) return;
+    // Multi-video hero tiles process their own pointerup and must not also navigate.
     if (!start || start.pointerId !== event.pointerId) return;
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
