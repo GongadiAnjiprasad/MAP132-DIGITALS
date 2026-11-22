@@ -10,6 +10,7 @@ import { useAmbientServiceTheme, type ServiceThemeKey } from './modules/ambient-
 import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
 import FeedbackTranslation from './modules/feedback/FeedbackTranslation';
 import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
+import { sortPortfolioItemsByCategory } from './portfolioOrder';
 
 type PortfolioItem = {
   id: string; title: string; category: string; description: string;
@@ -261,7 +262,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const swipeClickTarget = useRef<HTMLElement | null>(null);
   const wheelTotal = useRef(0);
   const wheelLocked = useRef(false);
-  const selectedWorkItems = activeProjectCategory === null ? [] : content.items.filter(item => activeProjectCategory === 'All Projects' || Boolean(workCategoryCards.find(category => category.id === activeProjectCategory)?.pattern.test(item.category)));
+  const selectedWorkItems = activeProjectCategory === null ? [] : sortPortfolioItemsByCategory(content.items.filter(item => activeProjectCategory === 'All Projects' || Boolean(workCategoryCards.find(category => category.id === activeProjectCategory)?.pattern.test(item.category))), workCategoryCards.map(category => category.pattern));
   const projectsPerPage = 6;
   const selectedWorkPageCount = Math.max(1, Math.ceil(selectedWorkItems.length / projectsPerPage));
   const paginatedWorkItems = selectedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
