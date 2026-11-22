@@ -403,7 +403,7 @@ test('hero page can swipe to Portfolio after scrolling to the bottom', async ({ 
 
   // Start the horizontal gesture on the scrolled hero page surface, not at its top.
   await dispatchTouchSwipe(page, '.ms-home-page', 'left');
-  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\\(-100%\\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
 });
 
