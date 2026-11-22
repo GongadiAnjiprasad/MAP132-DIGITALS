@@ -352,3 +352,36 @@ test('mobile page-tab taps suppress the browser flash while preserving the activ
   expect(activeStyles.backgroundImage).not.toBe('none');
   expect(activeStyles.borderRadius).toBe('999px');
 });
+
+
+test('Android Chrome desktop-site uses document scrolling without horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 980, height: 640 });
+  await page.goto('/');
+  await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /margin-left:\s*-400%/);
+  await page.waitForTimeout(100);
+  const layout = await page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('.map132-slider-site')!;
+    const stage = document.querySelector<HTMLElement>('.ms-stage')!;
+    const activePage = document.querySelector<HTMLElement>('.ms-contact-page')!;
+    return {
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      documentHeight: document.documentElement.scrollHeight,
+      viewportHeight: window.innerHeight,
+      rootOverflowY: getComputedStyle(root).overflowY,
+      stageOverflowY: getComputedStyle(stage).overflowY,
+      pageOverflowY: getComputedStyle(activePage).overflowY,
+      pageScrollHeight: activePage.scrollHeight,
+      pageClientHeight: activePage.clientHeight,
+    };
+  });
+  expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
+  expect(layout.rootOverflowY).toBe('visible');
+  expect(layout.stageOverflowY).toBe('visible');
+  expect(layout.pageOverflowY).toBe('visible');
+  expect(layout.documentHeight).toBeGreaterThan(layout.viewportHeight);
+  await page.evaluate(() => window.scrollTo(0, 240));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('.ms-contact-page').evaluate(el => el.scrollTop)).toBe(0);
+});
