@@ -273,7 +273,7 @@ test('page swipe navigates from anywhere inside the live feedback feed', async (
 
   // Category tabs remain tap controls and do not hijack the page swipe.
   await page.locator('.ms-nav').getByRole('button', { name: 'Home', exact: true }).click();
-  await page.waitForTimeout(750);
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Home');
   await feed.getByRole('button', { name: 'Website Experience' }).click();
   await expect(feed.getByRole('button', { name: 'Website Experience' })).toHaveAttribute('aria-pressed', 'true');
   await expect(track).toHaveAttribute('style', /transform:\\s*translateX\\(0%\\)/);
