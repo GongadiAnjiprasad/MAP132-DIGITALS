@@ -322,3 +322,33 @@ test('hero tile swipe cycles published videos within the same service without ch
   await expect(tile.locator('.ms-service-tile-count')).toHaveText('01 / 02');
   await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
 });
+
+test('mobile page-tab taps suppress the browser flash while preserving the active highlight', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const nav = page.locator('.ms-nav');
+  const tabs = nav.locator('button');
+
+  for (let index = 0; index < await tabs.count(); index++) {
+    const tapHighlight = await tabs.nth(index).evaluate(
+      element => getComputedStyle(element).webkitTapHighlightColor,
+    );
+    expect(tapHighlight).toBe('rgba(0, 0, 0, 0)');
+  }
+
+  const servicesTab = nav.getByRole('button', { name: 'Services', exact: true });
+  await servicesTab.tap();
+  await expect(servicesTab).toHaveAttribute('aria-current', 'page');
+
+  const activeStyles = await servicesTab.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      tapHighlight: style.webkitTapHighlightColor,
+      backgroundImage: style.backgroundImage,
+      borderRadius: style.borderRadius,
+    };
+  });
+  expect(activeStyles.tapHighlight).toBe('rgba(0, 0, 0, 0)');
+  expect(activeStyles.backgroundImage).not.toBe('none');
+  expect(activeStyles.borderRadius).toBe('999px');
+});
