@@ -21,6 +21,6 @@ test('annotations persist locally and can create a prefilled GitHub issue report
   assert.match(preview,/Review it and press Submit on GitHub/);
 });
 test('preview annotations remain isolated from production services',()=>{
-  assert.match(preview,/Intentionally no production KV/);
-  assert.match(preview,/if \(url\.pathname\.startsWith\("\/api\/"\)/);
+  assert.match(config,/Intentionally no production KV/);
+  assert.ok(preview.includes('url.pathname.startsWith("/api/")'));
 });
