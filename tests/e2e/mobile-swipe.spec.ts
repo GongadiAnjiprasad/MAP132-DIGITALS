@@ -404,7 +404,16 @@ test('page track follows the finger before release, then settles on the next pag
     const matrix = new DOMMatrixReadOnly(getComputedStyle(element).transform);
     return Math.abs(matrix.m41);
   })).toBeGreaterThan(10);
+  await expect(page.locator('.ms-track')).toHaveClass(/ms-is-dragging/);
+  const dragMotion = await page.locator('.ms-track').evaluate(element => {
+    const style = getComputedStyle(element);
+    return { transitionDuration: style.transitionDuration, willChange: style.willChange };
+  });
+  expect(dragMotion.transitionDuration).toBe('0s');
+  expect(dragMotion.willChange).toContain('transform');
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await session.detach();
-  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\\(-100%\\)/);
+  const settleDuration = await page.locator('.ms-track').evaluate(element => getComputedStyle(element).transitionDuration);
+  expect(settleDuration).toBe('0.28s');
 });
