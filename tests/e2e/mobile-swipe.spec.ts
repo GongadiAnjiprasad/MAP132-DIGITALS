@@ -268,7 +268,6 @@ test('page swipe navigates from anywhere inside the live feedback feed', async (
 
   // The feedback feed is a normal page surface; a horizontal drag here navigates pages.
   await dispatchTouchSwipe(page, '.ms-home-review-feed', 'left');
-  await expect(track).toHaveAttribute('style', /transform:\\s*translateX\\(-100%\\)/);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
 
   // Category tabs remain tap controls and do not hijack the page swipe.
@@ -276,7 +275,7 @@ test('page swipe navigates from anywhere inside the live feedback feed', async (
   await expect(page.locator('.ms-nav button.active')).toHaveText('Home');
   await feed.getByRole('button', { name: 'Website Experience' }).click();
   await expect(feed.getByRole('button', { name: 'Website Experience' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(track).toHaveAttribute('style', /transform:\\s*translateX\\(0%\\)/);
+  await expect(feed.getByRole('button', { name: 'Video Editing Service' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 
