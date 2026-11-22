@@ -389,6 +389,24 @@ test('Android desktop-site text selection does not cause a layout mode switch', 
 });
 
 
+
+test('page swipe is detected anywhere even when nested content stops pointer bubbling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const track = page.locator('.ms-track');
+  await page.locator('.ms-home-copy').evaluate(element => {
+    for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+      element.addEventListener(type, event => event.stopPropagation());
+    }
+  });
+
+  await dispatchTouchSwipe(page, '.ms-home-copy', 'left');
+
+  await expect(track).toHaveAttribute('style', /translateX\\(-100%\\)/);
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
+});
+
+
 test('hero page can swipe to Portfolio after scrolling to the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
