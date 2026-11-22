@@ -97,6 +97,19 @@ const shell = `<!doctype html>
 .status{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #ffffff24;border-radius:999px;color:#c9d5e7;font-size:11px;white-space:nowrap}.dot{width:7px;height:7px;border-radius:50%;background:#69d6a4;box-shadow:0 0 12px #69d6a4}
 main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:17px}.eyebrow{color:#ffcb78;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.intro h1{margin:7px 0 5px;font-size:clamp(22px,3vw,32px);letter-spacing:-.04em}.intro p{margin:0;color:#aab6c8;font-size:13px;line-height:1.5}.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.controls span{margin-right:5px;color:#91a0b6;font-size:11px}.controls button{border:1px solid #ffffff25;background:#111a29;color:#dce5f2;padding:9px 13px;border-radius:9px;font-size:11px;font-weight:750;cursor:pointer}.controls button[aria-pressed=true]{background:#ffcb78;border-color:#ffcb78;color:#17120a}.frame-wrap{min-height:520px;height:calc(100vh - 225px);max-height:1000px;overflow:hidden;border:1px solid #ffffff26;border-radius:16px;background:#151b25;box-shadow:0 24px 80px #0008;padding:12px;display:flex;justify-content:center;align-items:stretch}.frame{width:100%;height:100%;border:1px solid #ffffff2a;border-radius:8px;background:#101113;transition:width .25s ease;flex:0 0 auto}.frame.mobile{width:390px;max-width:100%;border-radius:28px;border:7px solid #222c3b}.frame.tablet{width:768px;max-width:100%;border-radius:18px;border:6px solid #222c3b}.foot{display:flex;justify-content:space-between;gap:12px;margin-top:11px;color:#8190a5;font-size:10px;line-height:1.5}.foot strong{color:#ffcb78;font-weight:700}
 @media(max-width:700px){.head{padding:12px 14px}.brand img{width:38px;height:38px}.brand b{font-size:11px}.brand small{font-size:9px}.status{font-size:9px;padding:7px 9px}main{padding:18px 12px}.intro{display:block}.controls{margin-top:14px}.frame-wrap{height:calc(100vh - 255px);min-height:460px;padding:7px;border-radius:12px}.foot{display:block}.foot span{display:block;margin-top:4px}}
+
+/* Preview annotation workspace */
+.annotation-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;margin:0 0 14px;padding:13px;border:1px solid #ffffff24;border-radius:12px;background:#101827}
+.annotation-tools h2{margin:0 0 5px;font-size:13px;color:#ffcb78}.annotation-tools p{margin:0;color:#aab6c8;font-size:11px;line-height:1.5}
+.annotation-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.annotation-actions button,.annotation-tools select,.annotation-tools input{border:1px solid #ffffff2a;background:#0b101b;color:#edf2fa;padding:9px 11px;border-radius:8px;font-size:11px;min-height:36px}
+.annotation-actions button.primary{background:#ffcb78;color:#17120a;border-color:#ffcb78;font-weight:800}
+.annotation-actions button[aria-pressed=true]{border-color:#ffcb78;color:#ffcb78;box-shadow:0 0 0 1px #ffcb7833}
+.annotation-note{width:min(100%,330px)}.annotation-list{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}
+.annotation-item{display:flex;gap:8px;align-items:center;max-width:100%;padding:7px 9px;border:1px solid #ffffff1d;border-radius:8px;background:#0b101b;color:#dbe4f2;font-size:10px}
+.annotation-item span{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.annotation-item button{border:0;background:transparent;color:#ffcb78;padding:2px 4px;cursor:pointer}
+.annotation-status{grid-column:1/-1;color:#ffcb78;font-size:10px;min-height:13px}
+@media(max-width:700px){.annotation-tools{grid-template-columns:1fr;padding:11px}.annotation-actions{gap:6px}.annotation-actions button,.annotation-tools select,.annotation-tools input{font-size:10px;padding:8px}.annotation-list{gap:5px}}
 </style>
 </head>
 <body>
@@ -112,6 +125,19 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
     <div><div class="eyebrow">Latest approved preview build · Isolated from production</div><h1>Cinematic Video Editing Portfolio</h1><p>Review the website at desktop, tablet and mobile sizes before any production change.</p></div>
     <div class="controls" role="group" aria-label="Preview viewport size"><span>VIEW AS</span><button type="button" data-mode="desktop" aria-pressed="true">Desktop</button><button type="button" data-mode="tablet" aria-pressed="false">Tablet</button><button type="button" data-mode="mobile" aria-pressed="false">Mobile</button></div>
   </section>
+
+  <section class="annotation-tools" aria-label="Preview bug annotation tools">
+    <div><h2>BUG MARKING · REVIEW MODE</h2><p>Choose a marker shape, enter a note, then tap the exact element inside the preview. Markers stay visible while you review.</p></div>
+    <div class="annotation-actions">
+      <select id="annotation-shape" aria-label="Marker shape"><option value="pin">Number marker</option><option value="circle">Circle</option><option value="arrow">Arrow</option><option value="highlight">Highlight area</option></select>
+      <input id="annotation-note" class="annotation-note" maxlength="240" placeholder="What is wrong here?" aria-label="Bug comment">
+      <button type="button" id="annotation-start" class="primary" aria-pressed="false">＋ Mark area</button>
+      <button type="button" id="annotation-clear">Clear all</button>
+      <button type="button" id="annotation-report" class="primary">Create bug report ↗</button>
+    </div>
+    <div id="annotation-list" class="annotation-list" aria-live="polite"></div>
+    <div id="annotation-status" class="annotation-status" role="status">No markers yet. Mark the exact page element that needs fixing.</div>
+  </section>
   <section class="frame-wrap" aria-label="Website preview"><iframe class="frame" id="site-preview" title="MAP132 DIGITALS website preview" src="/__map132_site_preview__/" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>
   <div class="foot"><span><strong>DEMO ONLY:</strong> sample projects and placeholder visuals are used. Your actual Drive files and private portfolio data are not loaded.</span><span>Changes here do not publish to the live website.</span></div>
 </main>
@@ -122,6 +148,128 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
   frame.className='frame'+(mode==='desktop'?'':' '+mode);
   document.querySelectorAll('[data-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
 }));
+(()=>{
+  const start=document.getElementById('annotation-start'),shape=document.getElementById('annotation-shape');
+  const note=document.getElementById('annotation-note'),list=document.getElementById('annotation-list');
+  const status=document.getElementById('annotation-status'),clear=document.getElementById('annotation-clear');
+  const report=document.getElementById('annotation-report');
+  const storageKey='map132-preview-annotations-v1:'+location.pathname;
+  let annotations=[];let active=false;let frameDoc=null;
+  try{annotations=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(annotations))annotations=[];}catch{annotations=[];}
+  const say=value=>{status.textContent=value;};
+  const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(annotations));}catch{say('Browser storage is full; create the report before closing this preview.');}};
+  const selectorFor=el=>{
+    if(!el||el.nodeType!==1)return 'unknown';
+    const tag=el.tagName.toLowerCase();
+    if(el.id)return tag+'#'+el.id;
+    const classes=typeof el.className==='string'?el.className.trim().split(/\s+/).filter(Boolean).slice(0,2):[];
+    return tag+(classes.length?'.'+classes.join('.'):'');
+  };
+  const removeVisuals=()=>{
+    if(!frameDoc)return;
+    frameDoc.querySelectorAll('[data-map132-annotation]').forEach(el=>el.remove());
+  };
+  const renderVisuals=()=>{
+    if(!frameDoc||!frameDoc.body)return;
+    removeVisuals();
+    annotations.forEach((item,index)=>{
+      const el=frameDoc.createElement('div');el.dataset.map132Annotation='true';
+      const x=item.x*frameDoc.documentElement.scrollWidth,y=item.y*frameDoc.documentElement.scrollHeight;
+      el.style.cssText='position:absolute;z-index:2147483646;pointer-events:none;box-sizing:border-box;';
+      if(item.shape==='highlight'){
+        el.style.left=(item.left*frameDoc.documentElement.scrollWidth)+'px';
+        el.style.top=(item.top*frameDoc.documentElement.scrollHeight)+'px';
+        el.style.width=Math.max(22,item.width*frameDoc.documentElement.scrollWidth)+'px';
+        el.style.height=Math.max(22,item.height*frameDoc.documentElement.scrollHeight)+'px';
+        el.style.border='3px solid #ffcb78';el.style.background='#ffcb7822';el.style.borderRadius='6px';
+      }else if(item.shape==='circle'){
+        el.style.left=(x-18)+'px';el.style.top=(y-18)+'px';el.style.width='36px';el.style.height='36px';
+        el.style.border='3px solid #ff4f67';el.style.borderRadius='50%';el.style.boxShadow='0 0 0 3px #080b12';
+      }else{
+        el.textContent=item.shape==='arrow'?'➤':String(index+1);
+        el.style.left=(x-15)+'px';el.style.top=(y-15)+'px';el.style.width='30px';el.style.height='30px';
+        el.style.display='grid';el.style.placeItems='center';el.style.borderRadius='50%';
+        el.style.background=item.shape==='arrow'?'#ff4f67':'#ffcb78';el.style.color='#111';
+        el.style.font='900 15px Arial';el.style.boxShadow='0 2px 9px #0009';
+        if(item.shape==='arrow')el.style.transform='rotate(-35deg)';
+      }
+      frameDoc.body.appendChild(el);
+      if(item.shape==='highlight'){
+        const tag=frameDoc.createElement('span');tag.dataset.map132Annotation='true';tag.textContent=String(index+1);
+        tag.style.cssText='position:absolute;z-index:2147483647;left:'+(item.left*frameDoc.documentElement.scrollWidth)+'px;top:'+(item.top*frameDoc.documentElement.scrollHeight-20)+'px;background:#ffcb78;color:#111;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font:800 11px Arial;pointer-events:none';
+        frameDoc.body.appendChild(tag);
+      }
+    });
+  };
+  const renderList=()=>{
+    list.replaceChildren();
+    annotations.forEach((item,index)=>{
+      const row=document.createElement('div');row.className='annotation-item';
+      const label=document.createElement('span');label.textContent=(index+1)+'. '+item.note;
+      const del=document.createElement('button');del.type='button';del.textContent='×';del.setAttribute('aria-label','Remove marker '+(index+1));
+      del.addEventListener('click',()=>{annotations.splice(index,1);save();renderList();renderVisuals();say('Marker removed.');});
+      row.append(label,del);list.appendChild(row);
+    });
+    if(!annotations.length)list.textContent='No bug markers added yet.';
+  };
+  const connectFrame=()=>{
+    try{
+      frameDoc=frame.contentDocument;
+      if(!frameDoc||!frameDoc.body)throw new Error('Preview document not ready');
+      frameDoc.addEventListener('click',event=>{
+        if(!active)return;
+        const target=event.target instanceof frameDoc.defaultView.Element?event.target:null;
+        if(!target)return;
+        event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+        const rect=target.getBoundingClientRect(),doc=frameDoc.documentElement;
+        const x=event.clientX+frameDoc.defaultView.scrollX,y=event.clientY+frameDoc.defaultView.scrollY;
+        const item={shape:shape.value,note:note.value.trim()||'Please inspect this element',selector:selectorFor(target),
+          page:frameDoc.location.pathname,viewport:frameDoc.defaultView.innerWidth+'×'+frameDoc.defaultView.innerHeight,
+          x:x/Math.max(1,doc.scrollWidth),y:y/Math.max(1,doc.scrollHeight),
+          left:(rect.left+frameDoc.defaultView.scrollX)/Math.max(1,doc.scrollWidth),
+          top:(rect.top+frameDoc.defaultView.scrollY)/Math.max(1,doc.scrollHeight),
+          width:rect.width/Math.max(1,doc.scrollWidth),height:rect.height/Math.max(1,doc.scrollHeight)};
+        annotations.push(item);save();renderList();renderVisuals();note.value='';
+        active=false;start.setAttribute('aria-pressed','false');start.textContent='＋ Mark area';
+        frameDoc.body.style.cursor='';say('Marker '+annotations.length+' saved. Add another marker or create the report.');
+      },true);
+      renderVisuals();say(annotations.length+' saved marker(s) restored for this preview.');
+    }catch{say('Preview is still loading. Wait for the website to appear, then try again.');}
+  };
+  frame.addEventListener('load',connectFrame);
+  start.addEventListener('click',()=>{
+    if(!frameDoc){connectFrame();if(!frameDoc)return;}
+    active=!active;start.setAttribute('aria-pressed',String(active));
+    start.textContent=active?'Tap an element…':'＋ Mark area';
+    frameDoc.body.style.cursor=active?'crosshair':'';
+    say(active?'Tap the exact problem area inside the website preview.':'Marking paused.');
+  });
+  clear.addEventListener('click',()=>{
+    if(!annotations.length)return;
+    if(!confirm('Remove all bug markers for this preview?'))return;
+    annotations=[];save();renderList();renderVisuals();say('All markers cleared.');
+  });
+  report.addEventListener('click',()=>{
+    if(!annotations.length){say('Add at least one marker before creating a report.');return;}
+    const body=[
+      'MAP132 DIGITALS — Isolated Preview Bug Report','',
+      'Preview URL: '+frame.src,'Viewport mode: '+(frame.classList.contains('mobile')?'Mobile':frame.classList.contains('tablet')?'Tablet':'Desktop'),
+      'Reported at: '+new Date().toISOString(),'',
+      ...annotations.map((item,index)=>[
+        'BUG '+(index+1)+' — '+item.shape.toUpperCase(),
+        'Comment: '+item.note,'Page: '+item.page,'Element: '+item.selector,
+        'Viewport: '+item.viewport,'Position: '+Math.round(item.x*100)+'% × '+Math.round(item.y*100)+'%',
+        ''
+      ].join('\n'))
+    ].join('\n');
+    const title='MAP132 preview bug report ('+annotations.length+' marker'+(annotations.length===1?'':'s')+')';
+    const url='https://github.com/GongadiAnjiprasad/MAP132-DIGITALS/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
+    if(url.length>7500){say('Report is too large. Remove a few markers and try again.');return;}
+    window.open(url,'_blank','noopener');
+    say('GitHub issue form opened with all marker comments. Review it and press Submit on GitHub to send the report.');
+  });
+  renderList();
+})();
 </script>
 </body>
 </html>`;

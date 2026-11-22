@@ -13,8 +13,10 @@ for (const viewport of viewports) {
     await page.setViewportSize(viewport);
     await page.goto('/');
     const site = page.locator('.map132-slider-site');
+    await expect(site).toBeVisible({ timeout: 15000 });
+    await expect(site.locator('.ms-home-page')).toBeVisible({ timeout: 15000 });
     const toggle = site.locator('.ms-theme-toggle');
-    await expect(toggle).toBeVisible();
+    await expect(toggle).toBeVisible({ timeout: 15000 });
     if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
     await expect(site).toHaveAttribute('data-theme', 'light');
 
