@@ -296,8 +296,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     const target = event.target as HTMLElement;
-    // The feedback feed owns its own horizontal gesture and must not navigate pages.
-    if (target.closest('.ms-home-review-feed')) return;
+    // The feedback feed owns horizontal swipes only when both review categories exist.
+    // Otherwise its empty/single-category surface must remain available for page navigation.
+    if (target.closest('.ms-home-review-feed') && hasVideoReviews && hasWebsiteReviews) return;
     // Every new touch starts a fresh click-suppression window. Buttons and links are
     // gesture origins too: a horizontal drag should navigate, while a short tap should
     // still activate the control normally.
