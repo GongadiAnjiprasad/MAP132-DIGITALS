@@ -296,9 +296,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     const target = event.target as HTMLElement;
-    // Page navigation owns horizontal swipes across every page surface,
-    // including review feeds and showcase tiles. Capture-phase handling ensures
-    // nested components cannot silently block a page-level swipe.
+    // These two areas intentionally provide their own horizontal carousel gestures.
+    // Let their local handlers own the gesture; all other page surfaces use the
+    // stage capture handler so page navigation works even when child bubbling stops.
+    if (target.closest('.ms-home-review-feed, .ms-service-tile')) return;
     // Every new touch starts a fresh click-suppression window. Buttons and links are
     // gesture origins too: a horizontal drag should navigate, while a short tap should
     // still activate the control normally.
