@@ -269,43 +269,6 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const paginatedWorkItems = orderedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
   const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); setActiveProjectPage(1); };
   useEffect(() => { if (activeProjectPage > selectedWorkPageCount) setActiveProjectPage(selectedWorkPageCount); }, [activeProjectPage, selectedWorkPageCount]);
-  // Switch to document scrolling only during an active text selection in Android
-  // Chrome Desktop-site. This keeps normal page navigation/layout unchanged.
-  useEffect(() => {
-    const stage = stageRef.current;
-    const root = stage?.closest<HTMLElement>('.map132-slider-site');
-    if (!stage || !root) return;
-    const desktopSite = window.matchMedia('(min-width: 761px) and (max-width: 1100px)');
-    let frame = 0;
-    const syncSelectionMode = () => {
-      const selection = window.getSelection();
-      const anchor = selection?.anchorNode instanceof Element
-        ? selection.anchorNode
-        : selection?.anchorNode?.parentElement;
-      const hasPageSelection = desktopSite.matches &&
-        Boolean(selection && !selection.isCollapsed && selection.toString().trim()) &&
-        Boolean(anchor?.closest('.ms-page'));
-      root.classList.toggle('ms-native-selection', hasPageSelection);
-      if (frame) window.cancelAnimationFrame(frame);
-      if (!hasPageSelection) {
-        stage.style.removeProperty('height');
-        return;
-      }
-      frame = window.requestAnimationFrame(() => {
-        const page = stage.querySelectorAll<HTMLElement>('.ms-page')[active];
-        if (page) stage.style.height = page.scrollHeight + 'px';
-      });
-    };
-    document.addEventListener('selectionchange', syncSelectionMode);
-    window.addEventListener('resize', syncSelectionMode);
-    return () => {
-      document.removeEventListener('selectionchange', syncSelectionMode);
-      window.removeEventListener('resize', syncSelectionMode);
-      if (frame) window.cancelAnimationFrame(frame);
-      root.classList.remove('ms-native-selection');
-      stage.style.removeProperty('height');
-    };
-  }, [active]);
 
   const p = content.profile;
   const whatsappDigits = p.whatsapp.replace(/\D/g, '');
@@ -440,7 +403,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     </header>
 
     <main ref={stageRef} className="ms-stage" aria-label="MAP132 DIGITALS portfolio slider" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { pointerStart.current = null; }} onClickCapture={onClickCapture} onWheel={onWheel}>
-      <div className="ms-track" style={{ marginLeft: `-${active * 100}%` }}>
+      <div className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
         <section className="ms-page ms-home-page" aria-label="Home">
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
