@@ -27,10 +27,10 @@ test('Selecting a category filters the real project data without a separate show
 
 test('The gallery displays every matching project across pages without duplicating a featured item', () => {
   assert.ok(home.includes('const projectsPerPage = 6'));
-  assert.ok(home.includes('const selectedWorkPageCount = Math.max(1, Math.ceil(selectedWorkItems.length / projectsPerPage))'));
-  assert.ok(home.includes('const paginatedWorkItems = selectedWorkItems.slice'));
+  assert.ok(home.includes('const selectedWorkPageCount = Math.max(1, Math.ceil(orderedWorkItems.length / projectsPerPage))'));
+  assert.ok(home.includes('const paginatedWorkItems = orderedWorkItems.slice'));
   assert.ok(home.includes('paginatedWorkItems.map(item =>'));
-  assert.ok(home.includes('selectedWorkItems.length > projectsPerPage'));
+  assert.ok(home.includes('orderedWorkItems.length > projectsPerPage'));
   assert.ok(home.includes('Page {activeProjectPage} of {selectedWorkPageCount}'));
   assert.ok(homeCss.includes('.ms-work-pagination'));
 });

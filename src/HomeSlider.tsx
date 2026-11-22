@@ -10,6 +10,7 @@ import { useAmbientServiceTheme, type ServiceThemeKey } from './modules/ambient-
 import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
 import FeedbackTranslation from './modules/feedback/FeedbackTranslation';
 import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
+import { sortPortfolioItemsByCategory } from './portfolioOrder';
 
 type PortfolioItem = {
   id: string; title: string; category: string; description: string;
@@ -262,9 +263,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const wheelTotal = useRef(0);
   const wheelLocked = useRef(false);
   const selectedWorkItems = activeProjectCategory === null ? [] : content.items.filter(item => activeProjectCategory === 'All Projects' || Boolean(workCategoryCards.find(category => category.id === activeProjectCategory)?.pattern.test(item.category)));
+  const orderedWorkItems = sortPortfolioItemsByCategory(selectedWorkItems, workCategoryCards.map(category => category.pattern));
   const projectsPerPage = 6;
-  const selectedWorkPageCount = Math.max(1, Math.ceil(selectedWorkItems.length / projectsPerPage));
-  const paginatedWorkItems = selectedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
+  const selectedWorkPageCount = Math.max(1, Math.ceil(orderedWorkItems.length / projectsPerPage));
+  const paginatedWorkItems = orderedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
   const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); setActiveProjectPage(1); };
   useEffect(() => { if (activeProjectPage > selectedWorkPageCount) setActiveProjectPage(selectedWorkPageCount); }, [activeProjectPage, selectedWorkPageCount]);
   const p = content.profile;
@@ -468,7 +470,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           </div>}
           {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{item.title}</h3><p>{item.description}</p></article>)}</div>}
           {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Add projects through the workspace to populate this gallery.' : 'No published projects in this category yet. Add matching projects through the workspace to populate this gallery.'}</span></p></div>}
-          {activeProjectCategory !== null && selectedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
+          {activeProjectCategory !== null && orderedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
             <button type="button" onClick={() => setActiveProjectPage(page => Math.max(1, page - 1))} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
             <span>Page {activeProjectPage} of {selectedWorkPageCount}</span>
             <button type="button" onClick={() => setActiveProjectPage(page => Math.min(selectedWorkPageCount, page + 1))} disabled={activeProjectPage === selectedWorkPageCount}>Next <ArrowRight size={14}/></button>
