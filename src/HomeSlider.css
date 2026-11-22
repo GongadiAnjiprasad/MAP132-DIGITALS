@@ -1952,43 +1952,40 @@
 }
 
 
-/* Android Chrome Desktop-site (761–1100px):
-   make the active page part of normal document scrolling so native selection
-   actions are not anchored to a nested overflow scroller. Clip only horizontal
-   overflow; keep the festival atmosphere fixed to the viewport. */
+/* Only while text is actively selected in Android Chrome Desktop-site,
+   temporarily move the selected page into document scrolling. Normal browsing
+   retains the original fixed-stage/internal-scroll design. */
 @media (min-width: 761px) and (max-width: 1100px) {
-  .map132-slider-site {
+  .map132-slider-site.ms-native-selection {
     height: auto;
     min-height: 100svh;
     max-height: none;
     overflow-x: clip;
     overflow-y: visible;
   }
-  .map132-slider-site > .ms-stage {
+  .map132-slider-site.ms-native-selection > .ms-stage {
     flex: 0 0 auto;
     width: 100%;
-    height: auto;
-    min-height: calc(100svh - 166px);
+    min-height: 0;
     max-height: none;
-    overflow-x: clip;
-    overflow-y: visible;
+    overflow: visible;
   }
-  .map132-slider-site .ms-track {
-    height: 100%;
+  .map132-slider-site.ms-native-selection .ms-track {
+    height: auto;
     min-height: 0;
     align-items: flex-start;
   }
-  .map132-slider-site .ms-page {
+  .map132-slider-site.ms-native-selection .ms-page {
     height: auto;
     min-height: 0;
     overflow: visible;
     overscroll-behavior: auto;
   }
-  .map132-slider-site > .ms-controls {
+  .map132-slider-site.ms-native-selection > .ms-controls {
     position: static;
     flex: 0 0 58px;
   }
-  .map132-slider-site > .ms-controls .ms-arrow {
+  .map132-slider-site.ms-native-selection > .ms-controls .ms-arrow {
     position: fixed;
     top: 50vh;
     z-index: 100;
