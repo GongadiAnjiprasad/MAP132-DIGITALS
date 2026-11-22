@@ -63,31 +63,8 @@ function IndianFestivalAtmosphere({ logoUrl = '/resources/Logo.png' }: { logoUrl
   if (!campaign) return null;
 
   const { festival, isFestivalDay } = campaign;
-  const particles = festival.theme === 'snow'
-    ? ['❄', '✧', '❅']
-    : festival.theme === 'sun'
-      ? ['☀', '✦', '✨']
-      : festival.theme === 'diwali'
-        ? ['🪔', '✧', '✨']
-        : ['✨', '✦', '🙏'];
-
   return (
     <>
-      <div className={'festival-atmosphere festival-' + festival.theme} aria-hidden="true">
-        {Array.from({ length: 6 }, (_, index) => (
-          <span
-            key={index}
-            style={{
-              left: (7 + index * 17) + '%',
-              animationDuration: (24 + (index % 3) * 4) + 's',
-              animationDelay: (-index * 3.5) + 's'
-            }}
-          >
-            {particles[index % particles.length]}
-          </span>
-        ))}
-      </div>
-
       {isFestivalDay && !dismissed && (
         <aside className="ff-greeting" aria-label={'Festival wishes from MAP132 DIGITALS: ' + festival.name}>
           {greeting?.image && (
