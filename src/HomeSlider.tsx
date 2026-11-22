@@ -303,8 +303,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     // still activate the control normally.
     suppressSwipeClick.current = false;
     swipeClickTarget.current = null;
-    // Form fields and media retain their native touch behaviour and are not page-swipe origins.
-    if (target.closest('input, textarea, select, video, iframe')) return;
+    // Form fields, embedded frames and videos with native controls retain their own touch behaviour.
+    // Muted autoplay showcase videos remain valid page-swipe surfaces: a drag navigates,
+    // while a normal tap still follows the existing tile interaction.
+    if (target.closest('input, textarea, select, iframe, video[controls]')) return;
     const page = target.closest('.ms-page') as HTMLElement | null;
     const now = performance.now();
     dragState.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startActive: active, startedAt: now, lastX: event.clientX, lastAt: now, velocity: 0, dragging: false };
