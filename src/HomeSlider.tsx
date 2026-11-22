@@ -127,24 +127,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     window.addEventListener('focus',onFocus);
     return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
   },[]);
-  const hasVideoReviews=publicReviews.some(review=>review.kind!=='Website Experience');
-  const hasWebsiteReviews=publicReviews.some(review=>review.kind==='Website Experience');
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
-  const reviewSwipeStart=useRef<{x:number;y:number;pointerId:number}|null>(null);
-  const onReviewPointerDown=(event:PointerEvent<HTMLElement>)=>{
-    if((event.pointerType!=='touch'&&event.pointerType!=='pen')||!hasVideoReviews||!hasWebsiteReviews)return;
-    const target=event.target as HTMLElement;
-    if(target.closest('button,a,input,textarea,select'))return;
-    reviewSwipeStart.current={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
-    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{/* pointer capture may be unavailable */}
-  };
-  const onReviewPointerUp=(event:PointerEvent<HTMLElement>)=>{
-    const start=reviewSwipeStart.current;reviewSwipeStart.current=null;
-    if(!start||start.pointerId!==event.pointerId)return;
-    try{if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}catch{/* capture may already be released */}
-    const direction=getHorizontalSwipeDirection(event.clientX-start.x,event.clientY-start.y,44,1.15);
-    if(direction!==0)setReviewCategory(direction>0?'Website Experience':'Video Editing Service');
-  };
   const ambientTheme = useAmbientServiceTheme();
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
@@ -327,9 +310,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     };
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    // A nested carousel claims the pointer during its target-phase pointerdown.
-    // Keep the stage candidate alive, but never move the page track for that gesture.
-    if (reviewSwipeStart.current?.pointerId === event.pointerId || heroTileGesture.current?.pointerId === event.pointerId) return;
+    // Multi-video hero tiles own their nested horizontal gesture; feedback feed does not.
+    if (heroTileGesture.current?.pointerId === event.pointerId) return;
     const drag = dragState.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
@@ -366,9 +348,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     const drag = dragState.current;
     pointerStart.current = null;
     dragState.current = null;
-    // Nested review and multi-video tile handlers process their own pointerup
-    // immediately after this capture phase; do not also navigate the page.
-    if (reviewSwipeStart.current?.pointerId === event.pointerId || heroTileGesture.current?.pointerId === event.pointerId) return;
+    // Multi-video hero tiles process their own pointerup and must not also navigate.
+    if (heroTileGesture.current?.pointerId === event.pointerId) return;
     if (!start || start.pointerId !== event.pointerId) return;
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
@@ -506,7 +487,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             </div>
             <p className="ms-showcase-foot">Published MAP132 videos appear first. Demo footage is shown only until a matching project is published.</p>
           </div>
-            <section className="ms-home-review-feed ms-live-feedback-feed" aria-label="Client feedback feed" onPointerDown={onReviewPointerDown} onPointerUp={onReviewPointerUp} onPointerCancel={()=>{reviewSwipeStart.current=null;}}>
+            <section className="ms-home-review-feed ms-live-feedback-feed" aria-label="Client feedback feed">
               <div className="ms-review-feed-heading"><div><span>CLIENT LOVE / FEEDBACK FEED</span><b>Kind words. Creative stories.</b></div><span className="ms-live-label"><i/> LIVE REVIEWS</span></div>
               <div className="ms-review-tabs" role="group" aria-label="Feedback category">
                 <button type="button" className={reviewCategory==='Video Editing Service'?'active':''} aria-pressed={reviewCategory==='Video Editing Service'} onClick={()=>setReviewCategory('Video Editing Service')}>Video Editing Service</button>

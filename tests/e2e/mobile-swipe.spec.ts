@@ -94,7 +94,7 @@ test('vertical touch movement does not change the active page', async ({ page })
 
   await dispatchTouchSwipe(page, '.ms-home-copy', 'up');
 
-  await expect(track).toHaveAttribute('style', /transform:\s*translateX\(0%\)/);
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Home');
 });
 
 test('mobile preview stays on its category when only one published Drive video exists', async ({ page }) => {
@@ -250,7 +250,7 @@ test('Explore category tabs allow horizontal page swipe while category taps stil
 });
 
 
-test('feedback review feed changes category with finger swipes without changing the website page', async ({ page }) => {
+test('page swipe navigates from anywhere inside the live feedback feed', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/reviews', route => route.fulfill({
     status: 200,
@@ -265,12 +265,17 @@ test('feedback review feed changes category with finger swipes without changing 
   const track = page.locator('.ms-track');
   await feed.scrollIntoViewIfNeeded();
   await expect(feed.getByRole('button', { name: 'Video Editing Service' })).toHaveAttribute('aria-pressed', 'true');
+
+  // The feedback feed is a normal page surface; a horizontal drag here navigates pages.
   await dispatchTouchSwipe(page, '.ms-home-review-feed', 'left');
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
+
+  // Category tabs remain tap controls and do not hijack the page swipe.
+  await page.locator('.ms-nav').getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Home');
+  await feed.getByRole('button', { name: 'Website Experience' }).click();
   await expect(feed.getByRole('button', { name: 'Website Experience' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(feed.locator('.ms-review-card')).toContainText('Easy navigation and great design.');
-  await dispatchTouchSwipe(page, '.ms-home-review-feed', 'right');
-  await expect(feed.getByRole('button', { name: 'Video Editing Service' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(track).toHaveAttribute('style', /transform:\s*translateX\(0%\)/);
+  await expect(feed.getByRole('button', { name: 'Video Editing Service' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 
