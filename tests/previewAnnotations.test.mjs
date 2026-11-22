@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const preview=readFileSync(new URL('../worker/preview.ts',import.meta.url),'utf8');
+const config=readFileSync(new URL('../wrangler.preview.toml',import.meta.url),'utf8');
 test('isolated preview exposes accessible bug annotation controls',()=>{
   assert.match(preview,/aria-label="Preview bug annotation tools"/);
   assert.match(preview,/id="annotation-start"/);
