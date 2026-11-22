@@ -269,6 +269,32 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const paginatedWorkItems = orderedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
   const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); setActiveProjectPage(1); };
   useEffect(() => { if (activeProjectPage > selectedWorkPageCount) setActiveProjectPage(selectedWorkPageCount); }, [activeProjectPage, selectedWorkPageCount]);
+  // Android Chrome Desktop-site uses document scrolling instead of a nested page scroller.
+  // Match the stage height to the active page so shorter pages do not inherit the
+  // height of an inactive, longer page.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const desktopSite = window.matchMedia('(min-width: 761px) and (max-width: 1100px)');
+    const syncStageHeight = () => {
+      if (!desktopSite.matches) {
+        stage.style.removeProperty('height');
+        return;
+      }
+      const page = stage.querySelectorAll<HTMLElement>('.ms-page')[active];
+      if (page) stage.style.height = page.scrollHeight + 'px';
+    };
+    syncStageHeight();
+    const page = stage.querySelectorAll<HTMLElement>('.ms-page')[active];
+    const observer = typeof ResizeObserver !== 'undefined' && page ? new ResizeObserver(syncStageHeight) : null;
+    if (observer && page) observer.observe(page);
+    window.addEventListener('resize', syncStageHeight);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncStageHeight);
+    };
+  }, [active]);
+
   const p = content.profile;
   const whatsappDigits = p.whatsapp.replace(/\D/g, '');
   const whatsapp = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
