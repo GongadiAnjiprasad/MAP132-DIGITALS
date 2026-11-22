@@ -184,6 +184,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     };
   }, []);
   const stageRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const workPageRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -258,6 +259,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     if (activePreview === null) ambientTheme.clearPlayback('preview-modal');
   }, [activePreview, ambientTheme.clearPlayback]);
   const pointerStart = useRef<{ x: number; y: number; pointerId: number; atHomeTop: boolean; target: HTMLElement } | null>(null);
+  const dragState = useRef<{ pointerId: number; startX: number; startY: number; startActive: number; startedAt: number; lastX: number; lastAt: number; velocity: number; dragging: boolean } | null>(null);
   const suppressSwipeClick = useRef(false);
   const swipeClickTarget = useRef<HTMLElement | null>(null);
   const wheelTotal = useRef(0);
@@ -294,16 +296,21 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     const target = event.target as HTMLElement;
-    // The feedback feed owns its own horizontal gesture and must not navigate pages.
-    if (target.closest('.ms-home-review-feed')) return;
+    // The feedback feed owns horizontal swipes only when both review categories exist.
+    // Otherwise its empty/single-category surface must remain available for page navigation.
+    if (target.closest('.ms-home-review-feed') && hasVideoReviews && hasWebsiteReviews) return;
     // Every new touch starts a fresh click-suppression window. Buttons and links are
     // gesture origins too: a horizontal drag should navigate, while a short tap should
     // still activate the control normally.
     suppressSwipeClick.current = false;
     swipeClickTarget.current = null;
-    // Form fields and media retain their native touch behaviour and are not page-swipe origins.
-    if (target.closest('input, textarea, select, video, iframe')) return;
+    // Form fields, embedded frames and videos with native controls retain their own touch behaviour.
+    // Muted autoplay showcase videos remain valid page-swipe surfaces: a drag navigates,
+    // while a normal tap still follows the existing tile interaction.
+    if (target.closest('input, textarea, select, iframe, video[controls]')) return;
     const page = target.closest('.ms-page') as HTMLElement | null;
+    const now = performance.now();
+    dragState.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startActive: active, startedAt: now, lastX: event.clientX, lastAt: now, velocity: 0, dragging: false };
     // Avoid pointer capture for buttons/links so their ordinary tap still produces a
     // click on the control. Pointer-up continues to bubble through the stage for drags.
     // Other page surfaces use capture so a swipe remains detectable if the finger
@@ -320,9 +327,43 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       target,
     };
   };
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    const drag = dragState.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const elapsed = performance.now() - drag.startedAt;
+    if (!drag.dragging) {
+      // Leave vertical scrolling and long-press text selection to the browser.
+      if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy) * 1.15 || elapsed > 1500) return;
+      drag.dragging = true;
+      // Once the gesture is clearly horizontal, capture it on the stage. This keeps
+      // the swipe alive when it begins deep inside a vertically scrolled page and
+      // the finger crosses nested content while the browser preserves pan-y scrolling.
+      try {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }
+      } catch { /* the browser may already have cancelled or released this pointer */ }
+      const track = trackRef.current;
+      if (track) { track.classList.add('ms-is-dragging'); track.style.transition = 'none'; }
+    }
+    event.preventDefault();
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastAt);
+    drag.velocity = (event.clientX - drag.lastX) / dt;
+    drag.lastX = event.clientX;
+    drag.lastAt = now;
+    const atEdge = (drag.startActive === 0 && dx > 0) || (drag.startActive === pages.length - 1 && dx < 0);
+    const appliedDx = atEdge ? dx * 0.28 : dx;
+    const track = trackRef.current;
+    if (track) track.style.transform = `translate3d(calc(-${drag.startActive * 100}% + ${appliedDx}px), 0, 0)`;
+  };
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     const start = pointerStart.current;
+    const drag = dragState.current;
     pointerStart.current = null;
+    dragState.current = null;
     if (!start || start.pointerId !== event.pointerId) return;
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
@@ -333,10 +374,29 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       window.location.reload();
       return;
     }
-    const direction = getHorizontalSwipeDirection(dx, dy, 44, 1.15);
+    const direction = getHorizontalSwipeDirection(dx, dy, drag?.dragging ? 8 : 44, 1.15);
+    if (drag?.dragging) {
+      const fastFlick = Math.abs(dx) >= 20 && Math.abs(drag.velocity) >= 0.48;
+      const shouldAdvance = direction !== 0 && (Math.abs(dx) >= 44 || fastFlick);
+      const next = shouldAdvance ? Math.max(0, Math.min(pages.length - 1, drag.startActive + direction)) : drag.startActive;
+      const track = trackRef.current;
+      if (track) { track.classList.remove('ms-is-dragging'); track.style.removeProperty('transition'); }
+      if (shouldAdvance && next !== drag.startActive) {
+        suppressSwipeClick.current = true;
+        swipeClickTarget.current = start.target;
+        window.requestAnimationFrame(() => goTo(next));
+        window.setTimeout(() => {
+          suppressSwipeClick.current = false;
+          swipeClickTarget.current = null;
+        }, 250);
+      } else if (track) {
+        track.style.transform = `translateX(-${drag.startActive * 100}%)`;
+      }
+      return;
+    }
+    // A native text selection must never be mistaken for a page swipe.
+    if (window.getSelection()?.type === 'Range') return;
     if (direction !== 0) {
-      // Suppress only the synthetic click generated on the element that received
-      // the swipe. Do not swallow the visitor's next navigation/category tap.
       suppressSwipeClick.current = true;
       swipeClickTarget.current = start.target;
       goTo(active + direction);
@@ -344,6 +404,17 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         suppressSwipeClick.current = false;
         swipeClickTarget.current = null;
       }, 250);
+    }
+  };
+  const onPointerCancel = () => {
+    pointerStart.current = null;
+    const drag = dragState.current;
+    dragState.current = null;
+    const track = trackRef.current;
+    if (drag?.dragging && track) {
+      track.classList.remove('ms-is-dragging');
+      track.style.removeProperty('transition');
+      track.style.transform = `translateX(-${drag.startActive * 100}%)`;
     }
   };
   const onClickCapture = (event: MouseEvent<HTMLElement>) => {
@@ -402,8 +473,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       </button>
     </header>
 
-    <main ref={stageRef} className="ms-stage" aria-label="MAP132 DIGITALS portfolio slider" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { pointerStart.current = null; }} onClickCapture={onClickCapture} onWheel={onWheel}>
-      <div className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
+    <main ref={stageRef} className="ms-stage" aria-label="MAP132 DIGITALS portfolio slider" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
+      <div ref={trackRef} className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
         <section className="ms-page ms-home-page" aria-label="Home">
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>

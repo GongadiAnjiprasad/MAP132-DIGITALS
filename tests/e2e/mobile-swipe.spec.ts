@@ -49,7 +49,7 @@ test('mobile horizontal swipe advances the main portfolio page', async ({ page }
 
   await dispatchTouchSwipe(page, '.ms-home-copy', 'left');
 
-  await expect(track).toHaveAttribute('style', /transform:\s*translateX\(-100%\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
 });
 
 
@@ -386,4 +386,52 @@ test('Android desktop-site text selection does not cause a layout mode switch', 
   });
   expect(after).toEqual(before);
   await page.evaluate(() => window.getSelection()?.removeAllRanges());
+});
+
+
+test('hero page can swipe to Portfolio after scrolling to the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const hero = page.locator('.ms-home-page');
+  await expect(hero).toBeVisible();
+  const scroll = await hero.evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+    return { top: element.scrollTop, max: element.scrollHeight - element.clientHeight };
+  });
+  expect(scroll.max).toBeGreaterThan(0);
+  expect(scroll.top).toBeGreaterThan(0);
+
+  // Start the horizontal gesture on the scrolled hero page surface, not at its top.
+  await dispatchTouchSwipe(page, '.ms-home-page', 'left');
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
+});
+
+test('page track follows the finger before release, then settles on the next page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const target = page.locator('.ms-home-copy');
+  const box = await target.boundingBox();
+  if (!box) throw new Error('Home swipe surface is not visible');
+  const session = await page.context().newCDPSession(page);
+  const start = { x: box.x + box.width * 0.82, y: box.y + box.height * 0.55 };
+  const middle = { x: start.x - 70, y: start.y };
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, ...start }] });
+  await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 1, ...middle }] });
+  await expect.poll(() => page.locator('.ms-track').evaluate(element => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+    return Math.abs(matrix.m41);
+  })).toBeGreaterThan(10);
+  await expect(page.locator('.ms-track')).toHaveClass(/ms-is-dragging/);
+  const dragMotion = await page.locator('.ms-track').evaluate(element => {
+    const style = getComputedStyle(element);
+    return { transitionDuration: style.transitionDuration, willChange: style.willChange };
+  });
+  expect(dragMotion.transitionDuration).toBe('0s');
+  expect(dragMotion.willChange).toContain('transform');
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await session.detach();
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
+  const settleDuration = await page.locator('.ms-track').evaluate(element => getComputedStyle(element).transitionDuration);
+  expect(settleDuration).toBe('0.28s');
 });
