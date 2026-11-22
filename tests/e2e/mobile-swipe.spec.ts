@@ -354,34 +354,44 @@ test('mobile page-tab taps suppress the browser flash while preserving the activ
 });
 
 
-test('Android Chrome desktop-site uses document scrolling without horizontal overflow', async ({ page }) => {
+test('Android desktop-site switches to document scrolling only during text selection', async ({ page }) => {
   await page.setViewportSize({ width: 980, height: 640 });
   await page.goto('/');
-  await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
-  await expect(page.locator('.ms-track')).toHaveAttribute('style', /margin-left:\s*-400%/);
-  await page.waitForTimeout(100);
-  const layout = await page.evaluate(() => {
-    const root = document.querySelector<HTMLElement>('.map132-slider-site')!;
-    const stage = document.querySelector<HTMLElement>('.ms-stage')!;
-    const activePage = document.querySelector<HTMLElement>('.ms-contact-page')!;
-    return {
-      viewportWidth: window.innerWidth,
-      documentWidth: document.documentElement.scrollWidth,
-      documentHeight: document.documentElement.scrollHeight,
-      viewportHeight: window.innerHeight,
-      rootOverflowY: getComputedStyle(root).overflowY,
-      stageOverflowY: getComputedStyle(stage).overflowY,
-      pageOverflowY: getComputedStyle(activePage).overflowY,
-      pageScrollHeight: activePage.scrollHeight,
-      pageClientHeight: activePage.clientHeight,
-    };
+  const root = page.locator('.map132-slider-site');
+  const stage = page.locator('.ms-stage');
+  const activePage = page.locator('.ms-home-page');
+
+  await expect(root).not.toHaveClass(/ms-native-selection/);
+  await expect(activePage).not.toHaveCSS('overflow-y', 'visible');
+
+  await page.evaluate(() => {
+    const text = document.querySelector('.ms-home-page .ms-intro')?.firstChild;
+    if (!text || text.nodeType !== Node.TEXT_NODE) throw new Error('Selectable intro text not found');
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
   });
+
+  await expect(root).toHaveClass(/ms-native-selection/);
+  const layout = await page.evaluate(() => ({
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    documentHeight: document.documentElement.scrollHeight,
+    viewportHeight: window.innerHeight,
+    rootOverflowY: getComputedStyle(document.querySelector('.map132-slider-site')!).overflowY,
+    stageOverflowY: getComputedStyle(document.querySelector('.ms-stage')!).overflowY,
+    pageOverflowY: getComputedStyle(document.querySelector('.ms-home-page')!).overflowY,
+  }));
   expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
   expect(layout.rootOverflowY).toBe('visible');
   expect(layout.stageOverflowY).toBe('visible');
   expect(layout.pageOverflowY).toBe('visible');
   expect(layout.documentHeight).toBeGreaterThan(layout.viewportHeight);
-  await page.evaluate(() => window.scrollTo(0, 240));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await expect.poll(() => page.locator('.ms-contact-page').evaluate(el => el.scrollTop)).toBe(0);
+
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  await expect(root).not.toHaveClass(/ms-native-selection/);
+  await expect(activePage).not.toHaveCSS('overflow-y', 'visible');
 });
