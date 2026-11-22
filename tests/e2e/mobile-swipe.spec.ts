@@ -89,7 +89,9 @@ test('hero categories without a published Drive video use a neutral placeholder 
   await expect(tile.locator('.ms-service-tile-empty')).toBeVisible();
   await expect(tile.locator('video, img')).toHaveCount(0);
 
-  await tile.click();
+  // aria-disabled is intentionally used instead of the native disabled attribute so page-swipe gestures still reach the slider.
+  // Trigger the DOM click directly to verify the handler safely ignores unavailable categories.
+  await tile.evaluate((element: HTMLButtonElement) => element.click());
   await expect(page.locator('.ms-preview-dialog')).toHaveCount(0);
   expect(stockRequests).toEqual([]);
 });
