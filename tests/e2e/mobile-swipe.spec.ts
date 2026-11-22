@@ -389,6 +389,24 @@ test('Android desktop-site text selection does not cause a layout mode switch', 
 });
 
 
+test('hero page can swipe to Portfolio after scrolling to the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const hero = page.locator('.ms-home-page');
+  await expect(hero).toBeVisible();
+  const scroll = await hero.evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+    return { top: element.scrollTop, max: element.scrollHeight - element.clientHeight };
+  });
+  expect(scroll.max).toBeGreaterThan(0);
+  expect(scroll.top).toBeGreaterThan(0);
+
+  // Start the horizontal gesture on the scrolled hero page surface, not at its top.
+  await dispatchTouchSwipe(page, '.ms-home-page', 'left');
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\\(-100%\\)/);
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
+});
+
 test('page track follows the finger before release, then settles on the next page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
