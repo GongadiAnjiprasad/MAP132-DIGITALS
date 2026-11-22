@@ -76,7 +76,7 @@ test('Home showcase tile tap opens its published Drive video after page swipe na
 test('hero categories without a published Drive video use a neutral placeholder and never open demo media', async ({ page }) => {
   const stockRequests: string[] = [];
   page.on('request', request => {
-    if (/pexels\\.com|images\\.unsplash\\.com/i.test(request.url())) stockRequests.push(request.url());
+    if (/pexels\.com|images\.unsplash\.com/i.test(request.url())) stockRequests.push(request.url());
   });
   await page.route('**/api/portfolio', route => route.fulfill({
     status: 200,
