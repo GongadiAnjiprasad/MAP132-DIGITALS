@@ -296,9 +296,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     const target = event.target as HTMLElement;
-    // The feedback feed owns horizontal swipes only when both review categories exist.
-    // Otherwise its empty/single-category surface must remain available for page navigation.
-    if (target.closest('.ms-home-review-feed') && hasVideoReviews && hasWebsiteReviews) return;
+    // Start a page-level candidate on every surface. Nested review/video carousels
+    // can claim it in their target handlers; move/up below defer to those local gestures.
     // Every new touch starts a fresh click-suppression window. Buttons and links are
     // gesture origins too: a horizontal drag should navigate, while a short tap should
     // still activate the control normally.
@@ -328,6 +327,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     };
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    // A nested carousel claims the pointer during its target-phase pointerdown.
+    // Keep the stage candidate alive, but never move the page track for that gesture.
+    if (reviewSwipeStart.current?.pointerId === event.pointerId || heroTileGesture.current?.pointerId === event.pointerId) return;
     const drag = dragState.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
@@ -364,6 +366,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     const drag = dragState.current;
     pointerStart.current = null;
     dragState.current = null;
+    // Nested review and multi-video tile handlers process their own pointerup
+    // immediately after this capture phase; do not also navigate the page.
+    if (reviewSwipeStart.current?.pointerId === event.pointerId || heroTileGesture.current?.pointerId === event.pointerId) return;
     if (!start || start.pointerId !== event.pointerId) return;
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
@@ -473,7 +478,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       </button>
     </header>
 
-    <main ref={stageRef} className="ms-stage" aria-label="MAP132 DIGITALS portfolio slider" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
+    <main ref={stageRef} className="ms-stage" aria-label="MAP132 DIGITALS portfolio slider" onPointerDownCapture={onPointerDown} onPointerMoveCapture={onPointerMove} onPointerUpCapture={onPointerUp} onPointerCancelCapture={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
       <div ref={trackRef} className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
         <section className="ms-page ms-home-page" aria-label="Home">
           <div className="ms-home-copy">
