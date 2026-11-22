@@ -1938,3 +1938,10 @@
     padding-top: 22px;
   }
 }
+
+/* Remove only Android/Chrome's default tap flash on the five header page tabs.
+   Keep the existing active, hover and keyboard-focus treatments unchanged. */
+.ms-nav button,
+.ms-nav a {
+  -webkit-tap-highlight-color: transparent;
+}
