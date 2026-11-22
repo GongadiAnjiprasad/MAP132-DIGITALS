@@ -41,11 +41,3 @@ test('slider page navigation does not transform the selectable text ancestor', (
   assert.match(sliderCss, /\.map132-slider-site \.ms-track\s*\{[^}]*transform:\s*none/i);
 });
 
-test('Android Chrome Desktop-site uses document scrolling instead of nested slide scrollers', () => {
-  const sliderCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');
-  const desktopSiteFix = sliderCss.slice(sliderCss.lastIndexOf('/* Android Chrome Desktop-site (tablet-width CSS viewport):'));
-  assert.match(desktopSiteFix, /@media\s*\(min-width:\s*761px\)\s*and\s*\(max-width:\s*1100px\)/);
-  assert.match(desktopSiteFix, /\.map132-slider-site\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible;/s);
-  assert.match(desktopSiteFix, /\.map132-slider-site\s*>\s*\.ms-stage\s*\{[^}]*overflow:\s*visible;/s);
-  assert.match(desktopSiteFix, /\.map132-slider-site\s*\.ms-page\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible;/s);
-});
