@@ -334,6 +334,14 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       // Leave vertical scrolling and long-press text selection to the browser.
       if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy) * 1.15 || elapsed > 450) return;
       drag.dragging = true;
+      // Once the gesture is clearly horizontal, capture it on the stage. This keeps
+      // the swipe alive when it begins deep inside a vertically scrolled page and
+      // the finger crosses nested content while the browser preserves pan-y scrolling.
+      try {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }
+      } catch { /* the browser may already have cancelled or released this pointer */ }
       const track = trackRef.current;
       if (track) { track.classList.add('ms-is-dragging'); track.style.transition = 'none'; }
     }
