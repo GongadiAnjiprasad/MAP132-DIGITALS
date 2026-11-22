@@ -94,7 +94,7 @@ test('vertical touch movement does not change the active page', async ({ page })
 
   await dispatchTouchSwipe(page, '.ms-home-copy', 'up');
 
-  await expect(track).toHaveAttribute('style', /transform:\s*translateX\(0%\)/);
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Home');
 });
 
 test('mobile preview stays on its category when only one published Drive video exists', async ({ page }) => {
