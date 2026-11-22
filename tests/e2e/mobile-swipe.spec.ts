@@ -402,7 +402,7 @@ test('page swipe is detected anywhere even when nested content stops pointer bub
 
   await dispatchTouchSwipe(page, '.ms-home-copy', 'left');
 
-  await expect(track).toHaveAttribute('style', /translateX\\(-100%\\)/);
+  await expect(track).toHaveAttribute('style', /translateX\(-100%\)/);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
 });
 
