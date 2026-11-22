@@ -354,16 +354,18 @@ test('mobile page-tab taps suppress the browser flash while preserving the activ
 });
 
 
-test('Android desktop-site switches to document scrolling only during text selection', async ({ page }) => {
+test('Android desktop-site text selection does not cause a layout mode switch', async ({ page }) => {
   await page.setViewportSize({ width: 980, height: 640 });
   await page.goto('/');
   const root = page.locator('.map132-slider-site');
-  const stage = page.locator('.ms-stage');
   const activePage = page.locator('.ms-home-page');
-
-  await expect(root).not.toHaveClass(/ms-native-selection/);
-  await expect(activePage).not.toHaveCSS('overflow-y', 'visible');
-
+  const before = await page.evaluate(() => {
+    const root = document.querySelector('.map132-slider-site')!;
+    const stage = document.querySelector('.ms-stage')!;
+    const page = document.querySelector('.ms-home-page')!;
+    return { rootHeight: root.getBoundingClientRect().height, stageHeight: stage.getBoundingClientRect().height,
+      pageOverflow: getComputedStyle(page).overflowY, stageOverflow: getComputedStyle(stage).overflowY };
+  });
   await page.evaluate(() => {
     const text = document.querySelector('.ms-home-page .ms-intro')?.firstChild;
     if (!text || text.nodeType !== Node.TEXT_NODE) throw new Error('Selectable intro text not found');
@@ -372,26 +374,16 @@ test('Android desktop-site switches to document scrolling only during text selec
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
-    document.dispatchEvent(new Event('selectionchange'));
   });
-
-  await expect(root).toHaveClass(/ms-native-selection/);
-  const layout = await page.evaluate(() => ({
-    viewportWidth: window.innerWidth,
-    documentWidth: document.documentElement.scrollWidth,
-    documentHeight: document.documentElement.scrollHeight,
-    viewportHeight: window.innerHeight,
-    rootOverflowY: getComputedStyle(document.querySelector('.map132-slider-site')!).overflowY,
-    stageOverflowY: getComputedStyle(document.querySelector('.ms-stage')!).overflowY,
-    pageOverflowY: getComputedStyle(document.querySelector('.ms-home-page')!).overflowY,
-  }));
-  expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
-  expect(layout.rootOverflowY).toBe('visible');
-  expect(layout.stageOverflowY).toBe('visible');
-  expect(layout.pageOverflowY).toBe('visible');
-  expect(layout.documentHeight).toBeGreaterThan(layout.viewportHeight);
-
-  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  await expect(activePage).toBeVisible();
   await expect(root).not.toHaveClass(/ms-native-selection/);
-  await expect(activePage).not.toHaveCSS('overflow-y', 'visible');
+  const after = await page.evaluate(() => {
+    const root = document.querySelector('.map132-slider-site')!;
+    const stage = document.querySelector('.ms-stage')!;
+    const page = document.querySelector('.ms-home-page')!;
+    return { rootHeight: root.getBoundingClientRect().height, stageHeight: stage.getBoundingClientRect().height,
+      pageOverflow: getComputedStyle(page).overflowY, stageOverflow: getComputedStyle(stage).overflowY };
+  });
+  expect(after).toEqual(before);
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
 });
