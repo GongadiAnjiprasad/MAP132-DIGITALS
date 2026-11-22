@@ -16,3 +16,17 @@ test('MAP132 interactive controls keep the capsule radius', () => {
 test('MAP132 multiline textareas retain a usable rounded shape', () => {
   assert.match(css, /:is\(textarea\)\s*\{\s*border-radius:\s*18px/i);
 });
+
+
+test('slider copy remains selectable for Android native text actions', () => {
+  const sliderCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(sliderCss, /\.ms-track\s*\{[^}]*user-select\s*:\s*none/i);
+  assert.match(sliderCss, /\.ms-track\s*\{[^}]*user-select\s*:\s*text/i);
+  assert.match(sliderCss, /\.ms-page\s*\{[^}]*-webkit-user-select\s*:\s*text/i);
+});
+
+test('slider does not capture pointers originating on selectable page content', () => {
+  const sliderTsx = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
+  assert.match(sliderTsx, /isSelectableContent\s*=\s*!!target\.closest\([^)]*\.ms-page/);
+  assert.match(sliderTsx, /!target\.closest\('button, a'\)\s*&&\s*!isSelectableContent/);
+});
