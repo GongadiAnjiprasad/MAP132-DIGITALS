@@ -473,7 +473,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       </button>
     </header>
 
-    <main ref={stageRef} className="ms-stage" aria-label="MAP132 DIGITALS portfolio slider" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
+    <main ref={stageRef} className="ms-stage" aria-label="MAP132 DIGITALS portfolio slider" onPointerDownCapture={onPointerDown} onPointerMoveCapture={onPointerMove} onPointerUpCapture={onPointerUp} onPointerCancelCapture={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
       <div ref={trackRef} className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
         <section className="ms-page ms-home-page" aria-label="Home">
           <div className="ms-home-copy">
