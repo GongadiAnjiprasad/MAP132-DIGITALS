@@ -50,7 +50,7 @@ test('font CSS is non-blocking and the LCP stylesheet is preloaded without a sto
   assert.ok(html.includes('href="https://fonts.googleapis.com"'));
   assert.ok(html.includes('rel="preload" as="style"'));
   assert.ok(!html.includes('images.unsplash.com'));
-  assert.ok(!css.includes('@import url(\\'https://fonts.googleapis.com'));
+  assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 test('SVG and HTML favicon references use the optimized logo, not the 3.5 MB PNG', () => {
   const favicon = read('../public/favicon.svg');
