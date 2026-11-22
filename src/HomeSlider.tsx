@@ -332,7 +332,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     const elapsed = performance.now() - drag.startedAt;
     if (!drag.dragging) {
       // Leave vertical scrolling and long-press text selection to the browser.
-      if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy) * 1.15 || elapsed > 450) return;
+      if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy) * 1.15 || elapsed > 1500) return;
       drag.dragging = true;
       // Once the gesture is clearly horizontal, capture it on the stage. This keeps
       // the swipe alive when it begins deep inside a vertically scrolled page and
