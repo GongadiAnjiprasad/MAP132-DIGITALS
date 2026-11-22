@@ -1955,3 +1955,17 @@
 
 /* Finger-follow page swipe: the track is driven directly during an intentional horizontal drag. */
 .ms-track.ms-is-dragging{transition:none!important;will-change:transform}
+
+
+/* Mobile page swipe tuning: keep drag finger-led, then settle quickly without a sluggish glide. */
+@media (max-width: 760px) {
+  .map132-slider-site .ms-track {
+    transition: transform 280ms cubic-bezier(.2,.8,.2,1);
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+  .map132-slider-site .ms-track.ms-is-dragging {
+    transition: none !important;
+    will-change: transform;
+  }
+}
