@@ -6,7 +6,7 @@ const patterns = [
   /cinematic|film|trailer|teaser/i,
   /wedding|birthday|bday|celebration|event/i,
   /brand|advert|commercial|product/i,
-  /^ai\\b|artificial|futur/i,
+  /^ai|artificial|futur/i,
   /reel|short|instagram/i,
   /youtube|podcast|interview|creator|news/i
 ];
