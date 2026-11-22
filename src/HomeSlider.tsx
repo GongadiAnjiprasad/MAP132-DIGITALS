@@ -296,10 +296,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     const target = event.target as HTMLElement;
-    // These two areas intentionally provide their own horizontal carousel gestures.
-    // Let their local handlers own the gesture; all other page surfaces use the
-    // stage capture handler so page navigation works even when child bubbling stops.
-    if (target.closest('.ms-home-review-feed, .ms-service-tile')) return;
+    // Start a page-level candidate on every surface. Nested review/video carousels
+    // can claim it in their target handlers; move/up below defer to those local gestures.
     // Every new touch starts a fresh click-suppression window. Buttons and links are
     // gesture origins too: a horizontal drag should navigate, while a short tap should
     // still activate the control normally.
@@ -329,6 +327,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     };
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    // A nested carousel claims the pointer during its target-phase pointerdown.
+    // Keep the stage candidate alive, but never move the page track for that gesture.
+    if (reviewSwipeStart.current?.pointerId === event.pointerId || heroTileGesture.current?.pointerId === event.pointerId) return;
     const drag = dragState.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
@@ -365,6 +366,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     const drag = dragState.current;
     pointerStart.current = null;
     dragState.current = null;
+    // Nested review and multi-video tile handlers process their own pointerup
+    // immediately after this capture phase; do not also navigate the page.
+    if (reviewSwipeStart.current?.pointerId === event.pointerId || heroTileGesture.current?.pointerId === event.pointerId) return;
     if (!start || start.pointerId !== event.pointerId) return;
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
