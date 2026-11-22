@@ -402,7 +402,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     </header>
 
     <main ref={stageRef} className="ms-stage" aria-label="MAP132 DIGITALS portfolio slider" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { pointerStart.current = null; }} onClickCapture={onClickCapture} onWheel={onWheel}>
-      <div className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
+      <div className="ms-track" style={{ marginLeft: `-${active * 100}%` }}>
         <section className="ms-page ms-home-page" aria-label="Home">
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
