@@ -49,7 +49,7 @@ test('mobile horizontal swipe advances the main portfolio page', async ({ page }
 
   await dispatchTouchSwipe(page, '.ms-home-copy', 'left');
 
-  await expect(track).toHaveAttribute('style', /translateX\(-100%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*-100%/);
 });
 
 
@@ -77,14 +77,14 @@ test('page 5 Contact can swipe right back to page 4 Studio', async ({ page }) =>
   await page.goto('/');
   const track = page.locator('.ms-track');
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
-  await expect(track).toHaveAttribute('style', /translateX\(-400%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*-400%/);
   // Allow the slider's 680ms transition to finish before calculating touch coordinates.
   await page.waitForTimeout(750);
   await page.locator('.ms-contact-steps').scrollIntoViewIfNeeded();
 
   await dispatchTouchSwipe(page, '.ms-contact-steps', 'right');
 
-  await expect(track).toHaveAttribute('style', /translateX\(-300%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*-300%/);
 });
 
 test('vertical touch movement does not change the active page', async ({ page }) => {
@@ -94,7 +94,7 @@ test('vertical touch movement does not change the active page', async ({ page })
 
   await dispatchTouchSwipe(page, '.ms-home-copy', 'up');
 
-  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*0%/);
 });
 
 test('mobile preview stays on its category when only one published Drive video exists', async ({ page }) => {
@@ -164,7 +164,7 @@ test('page 5 enquiry panel scrolls vertically with a finger without changing pag
   // Start inside the visible enquiry heading; the full panel extends below the viewport.
   await dispatchTouchSwipe(page, '.ms-film-enquiry-heading', 'up');
   await expect.poll(() => contactPage.evaluate(el => el.scrollTop)).toBeGreaterThan(before + 10);
-  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-400%\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /margin-left:\s*-400%/);
 });
 
 
@@ -189,13 +189,13 @@ test('swiping updates a clearly selected page in both navigation indicators', as
   // by scrolling only the horizontal navigation container, not the page itself.
   const contactButton = page.locator('.ms-nav button.active');
   await dispatchTouchSwipe(page, '.ms-work-page .ms-page-heading', 'left');
-  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-200%\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /margin-left:\s*-200%/);
   await page.waitForTimeout(750);
   await dispatchTouchSwipe(page, '.ms-services-page .ms-page-heading', 'left');
-  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-300%\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /margin-left:\s*-300%/);
   await page.waitForTimeout(750);
   await dispatchTouchSwipe(page, '.ms-studio-page .ms-page-heading', 'left');
-  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-400%\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /margin-left:\s*-400%/);
   await expect(contactButton).toHaveText('Contact');
   await expect.poll(() => page.locator('.ms-nav').evaluate(nav => {
     const button = nav.querySelector<HTMLElement>('button.active');
@@ -237,13 +237,13 @@ test('Explore category tabs allow horizontal page swipe while category taps stil
 
   // A finger swipe that begins directly on an Explore category chip must still navigate pages.
   await dispatchTouchSwipe(page, '.work-category-tab:first-child', 'left');
-  await expect(track).toHaveAttribute('style', /translateX\(-200%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*-200%/);
 
   // Returning and tapping the same chip must continue to select the category normally.
   await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
   // Wait until the slider has returned to Portfolio before tapping a control
   // inside the transitioning page; otherwise the click can land mid-transition.
-  await expect(track).toHaveAttribute('style', /translateX\(-100%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*-100%/);
   await page.waitForTimeout(750);
   await firstCategory.click();
   await expect(firstCategory).toHaveAttribute('aria-pressed', 'true');
@@ -270,7 +270,7 @@ test('feedback review feed changes category with finger swipes without changing 
   await expect(feed.locator('.ms-review-card')).toContainText('Easy navigation and great design.');
   await dispatchTouchSwipe(page, '.ms-home-review-feed', 'right');
   await expect(feed.getByRole('button', { name: 'Video Editing Service' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*0%/);
 });
 
 
@@ -314,13 +314,13 @@ test('hero tile swipe cycles published videos within the same service without ch
 
   await expect(tile.locator('video')).toHaveAttribute('src', '/api/portfolio/video/drive-trailer-two');
   await expect(tile.locator('.ms-service-tile-count')).toHaveText('02 / 02');
-  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*0%/);
   await expect(page.locator('.ms-preview-dialog')).toHaveCount(0);
 
   await dispatchTouchSwipe(page, '.ms-service-tile[data-service-theme="cinematic"]', 'right');
   await expect(tile.locator('video')).toHaveAttribute('src', '/api/portfolio/video/drive-trailer-one');
   await expect(tile.locator('.ms-service-tile-count')).toHaveText('01 / 02');
-  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
+  await expect(track).toHaveAttribute('style', /margin-left:\s*0%/);
 });
 
 test('mobile page-tab taps suppress the browser flash while preserving the active highlight', async ({ page }) => {
