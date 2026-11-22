@@ -387,3 +387,24 @@ test('Android desktop-site text selection does not cause a layout mode switch', 
   expect(after).toEqual(before);
   await page.evaluate(() => window.getSelection()?.removeAllRanges());
 });
+
+
+test('page track follows the finger before release, then settles on the next page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const target = page.locator('.ms-home-copy');
+  const box = await target.boundingBox();
+  if (!box) throw new Error('Home swipe surface is not visible');
+  const session = await page.context().newCDPSession(page);
+  const start = { x: box.x + box.width * 0.82, y: box.y + box.height * 0.55 };
+  const middle = { x: start.x - 70, y: start.y };
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, ...start }] });
+  await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 1, ...middle }] });
+  await expect.poll(() => page.locator('.ms-track').evaluate(element => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+    return Math.abs(matrix.m41);
+  })).toBeGreaterThan(10);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await session.detach();
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
+});
