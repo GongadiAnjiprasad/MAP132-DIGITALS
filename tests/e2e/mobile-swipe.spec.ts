@@ -413,7 +413,7 @@ test('page track follows the finger before release, then settles on the next pag
   expect(dragMotion.willChange).toContain('transform');
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await session.detach();
-  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\\(-100%\\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
   const settleDuration = await page.locator('.ms-track').evaluate(element => getComputedStyle(element).transitionDuration);
   expect(settleDuration).toBe('0.28s');
 });
