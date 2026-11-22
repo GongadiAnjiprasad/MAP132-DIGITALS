@@ -310,8 +310,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     };
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    // Only multi-video hero tiles own a nested horizontal gesture; the feedback feed
-    // intentionally remains a page-navigation surface.
+    // Multi-video hero tiles own their nested horizontal gesture; feedback feed does not.
+    if (heroTileGesture.current?.pointerId === event.pointerId) return;
     const drag = dragState.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
@@ -349,6 +349,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     pointerStart.current = null;
     dragState.current = null;
     // Multi-video hero tiles process their own pointerup and must not also navigate.
+    if (heroTileGesture.current?.pointerId === event.pointerId) return;
     if (!start || start.pointerId !== event.pointerId) return;
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
