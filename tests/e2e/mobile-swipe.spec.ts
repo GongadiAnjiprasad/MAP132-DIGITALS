@@ -364,6 +364,11 @@ test('Android desktop-site text selection does not cause a layout mode switch', 
   await page.goto('/');
   const root = page.locator('.map132-slider-site');
   const activePage = page.locator('.ms-home-page');
+  // Wait for the slider shell and Home page to mount before measuring layout.
+  // A direct evaluate immediately after goto can race React hydration on mobile Chromium.
+  await expect(root).toBeVisible();
+  await expect(page.locator('.ms-stage')).toBeVisible();
+  await expect(activePage).toBeVisible();
   const before = await page.evaluate(() => {
     const root = document.querySelector('.map132-slider-site')!;
     const stage = document.querySelector('.ms-stage')!;
