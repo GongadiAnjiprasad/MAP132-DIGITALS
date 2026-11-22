@@ -210,11 +210,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 
+/* MAP132 Audio Stem Separator */
+.stem-panel{margin:28px 0;padding:clamp(16px,2.4vw,28px);background:linear-gradient(145deg,#171a21,#101217);border:1px solid #4b4030;min-width:0}.stem-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.stem-head h2{margin:0;font-size:22px}.stem-sub{color:var(--muted);font-size:12px;line-height:1.65;margin:9px 0 17px}.stem-upload{border:1px dashed #b99b63;background:#0b0d11;padding:18px;border-radius:10px}.stem-file-label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:116px;text-align:center;cursor:pointer;color:var(--gold)}.stem-file-label>span{font-size:26px}.stem-file-label small{font-size:10px;color:var(--muted)}.stem-selected{font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin:8px 0}.stem-controls{display:flex;gap:8px;flex-wrap:wrap}.stem-controls button{border-radius:7px;font-size:11px}.stem-controls button:disabled{opacity:.4;cursor:not-allowed}.stem-status{font-size:11px;line-height:1.6;color:var(--muted);padding:14px 0;min-height:42px}.stem-progress{margin:4px 0 16px}.stem-progress-track{height:7px;background:#292d35;border-radius:99px;overflow:hidden}.stem-progress-track span{display:block;width:0;height:100%;background:var(--gold);transition:width .2s}.stem-progress small{display:block;color:var(--muted);font-size:10px;margin-top:7px}.stem-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}.stem-card{min-width:0;padding:14px;background:#0b0d11;border:1px solid var(--line);border-radius:9px}.stem-card strong{display:block;font-size:13px;margin-bottom:8px}.stem-card audio{display:block;width:100%;height:36px;margin:8px 0}.stem-card a{display:inline-flex;color:var(--gold);font-size:11px;border:1px solid #6c593b;border-radius:6px;padding:8px 11px}.stem-note{font-size:10px;line-height:1.65;color:#9da0a8;margin:14px 0 0}@media(max-width:600px){.stem-panel{padding:16px}.stem-results{grid-template-columns:1fr}.stem-controls{flex-direction:column}.stem-controls button{width:100%}}
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <section class="welcome"><div class="kicker">Private creator area · Workspace</div><h1>Your creative control room.</h1><p>Organise your brand resources, editing references, reusable assets and project links in one place.</p></section>
 <nav class="resource-switcher" aria-label="Choose resource library">
  <button type="button" class="resource-pill active" data-resource-view="sounds" aria-pressed="true"><span class="resource-pill-icon">♫</span><strong>Cinematic Sounds</strong></button>
  <button type="button" class="resource-pill" data-resource-view="fonts" aria-pressed="false"><span class="resource-pill-icon">Aa</span><strong>Cinematic Fonts</strong></button>
+ <button type="button" class="resource-pill" data-resource-view="audio-stems" aria-pressed="false"><span class="resource-pill-icon">♫</span><strong>Audio Separator</strong></button>
  <button type="button" class="resource-pill" data-resource-view="my-drive" aria-pressed="false"><span class="resource-pill-icon">☁</span><strong>My Drive</strong></button>
 </nav>
 <div class="notice"><strong>Storage & privacy note:</strong> Free Sources remain online catalogues. My Drive reads selected Drive folders without changing the originals. Imported fonts and assets are copied into your Google Drive folder “MAP132 DIGITALS Resources” and listed from encrypted MAP132 metadata. Licences remain unverified until checked. Do not use this workspace as a client-confidential file vault.</div>
@@ -240,6 +243,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="sfx-licence">Downloads are served through MAP132 DIGITALS for sounds returned with eligible CC0 / CC-BY licences. Check the displayed licence and attribution requirements before using each sound in a client project.</div>
 </section>
 
+
+
+<section class="stem-panel resource-panel" id="audioStemSeparator" data-resource-panel="audio-stems" hidden>
+ <div class="stem-head"><div><h2>🎚 Audio Stem Separator</h2><p class="stem-sub">Separate a song into Vocals and Instrumental directly in this browser. Your audio file stays on this device.</p></div><span class="kicker">FREE · PRIVATE · ON-DEVICE</span></div>
+ <div class="stem-upload"><label class="stem-file-label" for="stemAudioFile"><span>＋</span><strong>Choose an audio file</strong><small>MP3 · WAV · FLAC · M4A · OGG · up to 30 MB / 4 minutes</small></label>
+ <input id="stemAudioFile" type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac" hidden>
+ <div class="stem-selected" id="stemSelectedFile">No audio selected</div><div class="stem-controls"><button type="button" class="primary" id="stemSeparateBtn" disabled>Separate vocals &amp; instrumental</button><button type="button" id="stemResetBtn" disabled>Reset</button></div></div>
+ <div class="stem-status" id="stemStatus" role="status" aria-live="polite">Choose a song to begin. The AI model downloads once (~67 MB) and is cached in this browser for later use.</div>
+ <div class="stem-progress" id="stemProgressWrap" hidden><div class="stem-progress-track"><span id="stemProgressBar"></span></div><small id="stemProgressLabel">Preparing…</small></div>
+ <div class="stem-results" id="stemResults" aria-live="polite"></div>
+ <p class="stem-note">Processing runs locally with an open-source ONNX model; no MAP132 server upload or account is required. The first model download needs internet. CPU-only devices may take longer. Separation quality depends on the source recording; some vocal or music bleed can remain.</p>
+</section>
 
 <section class="font-panel resource-panel" id="cinematic-fonts" data-resource-panel="fonts" hidden>
  <div class="font-head"><h2>🔤 Cinematic Fonts</h2><span class="kicker">LIVE LIBRARY · PREVIEW · SAVE · DOWNLOAD</span></div>
@@ -283,6 +298,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 // Switch the two resource libraries in-place without scrolling the workspace.
 (()=>{const buttons=[...document.querySelectorAll('[data-resource-view]')],panels=[...document.querySelectorAll('[data-resource-panel]')];if(!buttons.length||!panels.length)return;function show(view){buttons.forEach(b=>{const active=b.dataset.resourceView===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});panels.forEach(p=>{p.hidden=p.dataset.resourcePanel!==view})}document.querySelector('.resource-switcher').addEventListener('click',e=>{const b=e.target.closest('[data-resource-view]');if(b)show(b.dataset.resourceView)});show('sounds')})();
-</script><script src="my-drive-resource-manager.js" defer></script><!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
+</script><script src="my-drive-resource-manager.js" defer></script><script type="module" src="audio-stem-separator.js"></script><!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
 <!-- MAP132 Telugu preview fix deploy trigger 2026-11-05 -->
 </body></html>
