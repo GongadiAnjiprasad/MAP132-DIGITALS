@@ -269,29 +269,41 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const paginatedWorkItems = orderedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
   const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); setActiveProjectPage(1); };
   useEffect(() => { if (activeProjectPage > selectedWorkPageCount) setActiveProjectPage(selectedWorkPageCount); }, [activeProjectPage, selectedWorkPageCount]);
-  // Android Chrome Desktop-site uses document scrolling instead of a nested page scroller.
-  // Match the stage height to the active page so shorter pages do not inherit the
-  // height of an inactive, longer page.
+  // Switch to document scrolling only during an active text selection in Android
+  // Chrome Desktop-site. This keeps normal page navigation/layout unchanged.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    const root = stage?.closest<HTMLElement>('.map132-slider-site');
+    if (!stage || !root) return;
     const desktopSite = window.matchMedia('(min-width: 761px) and (max-width: 1100px)');
-    const syncStageHeight = () => {
-      if (!desktopSite.matches) {
+    let frame = 0;
+    const syncSelectionMode = () => {
+      const selection = window.getSelection();
+      const anchor = selection?.anchorNode instanceof Element
+        ? selection.anchorNode
+        : selection?.anchorNode?.parentElement;
+      const hasPageSelection = desktopSite.matches &&
+        Boolean(selection && !selection.isCollapsed && selection.toString().trim()) &&
+        Boolean(anchor?.closest('.ms-page'));
+      root.classList.toggle('ms-native-selection', hasPageSelection);
+      if (frame) window.cancelAnimationFrame(frame);
+      if (!hasPageSelection) {
         stage.style.removeProperty('height');
         return;
       }
-      const page = stage.querySelectorAll<HTMLElement>('.ms-page')[active];
-      if (page) stage.style.height = page.scrollHeight + 'px';
+      frame = window.requestAnimationFrame(() => {
+        const page = stage.querySelectorAll<HTMLElement>('.ms-page')[active];
+        if (page) stage.style.height = page.scrollHeight + 'px';
+      });
     };
-    syncStageHeight();
-    const page = stage.querySelectorAll<HTMLElement>('.ms-page')[active];
-    const observer = typeof ResizeObserver !== 'undefined' && page ? new ResizeObserver(syncStageHeight) : null;
-    if (observer && page) observer.observe(page);
-    window.addEventListener('resize', syncStageHeight);
+    document.addEventListener('selectionchange', syncSelectionMode);
+    window.addEventListener('resize', syncSelectionMode);
     return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', syncStageHeight);
+      document.removeEventListener('selectionchange', syncSelectionMode);
+      window.removeEventListener('resize', syncSelectionMode);
+      if (frame) window.cancelAnimationFrame(frame);
+      root.classList.remove('ms-native-selection');
+      stage.style.removeProperty('height');
     };
   }, [active]);
 
