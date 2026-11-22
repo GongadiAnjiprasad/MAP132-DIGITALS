@@ -269,6 +269,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const paginatedWorkItems = orderedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
   const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); setActiveProjectPage(1); };
   useEffect(() => { if (activeProjectPage > selectedWorkPageCount) setActiveProjectPage(selectedWorkPageCount); }, [activeProjectPage, selectedWorkPageCount]);
+
   const p = content.profile;
   const whatsappDigits = p.whatsapp.replace(/\D/g, '');
   const whatsapp = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
@@ -307,7 +308,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     // click on the control. Pointer-up continues to bubble through the stage for drags.
     // Other page surfaces use capture so a swipe remains detectable if the finger
     // drifts beyond the original child/page boundary. CSS keeps vertical pan native.
-    if (!target.closest('button, a')) {
+    const isSelectableContent = !!target.closest('p, h1, h2, h3, h4, h5, h6, li, label, blockquote, .ms-page');
+    if (!target.closest('button, a') && !isSelectableContent) {
       try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* browser may already own the pointer */ }
     }
     pointerStart.current = {

@@ -181,8 +181,11 @@
 
 /* Gesture navigation: keep vertical scrolling native while capturing horizontal swipes. */
 .ms-stage{touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain}
-.ms-track{user-select:none;-webkit-user-select:none}
-.ms-page{user-select:text;-webkit-user-select:text}
+/* Keep slider copy selectable so Android Chrome can open its native text-selection toolbar. */
+.ms-track{-webkit-user-select:text;user-select:text}
+.ms-page{-webkit-user-select:text;user-select:text}
+/* Only decorative motion layers are non-interactive; they must never sit above selectable copy. */
+.map132-slider-site :is(.festival-atmosphere,.ambient-background,.background-animation,.floating-background){pointer-events:none}
 @media(hover:hover) and (pointer:fine){
  .ms-stage{cursor:grab}
  .ms-stage:active{cursor:grabbing}
@@ -1606,8 +1609,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 .map132-slider-site .ms-track {
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
+  /* Keep the text-selection surface outside transformed/composited ancestors. */
+  transform: none;
+  will-change: auto;
+  backface-visibility: visible;
 }
 @media (prefers-reduced-motion: reduce) {
   .map132-slider-site .ms-track { transition: none; }
@@ -1945,3 +1950,5 @@
 .ms-nav a {
   -webkit-tap-highlight-color: transparent;
 }
+
+

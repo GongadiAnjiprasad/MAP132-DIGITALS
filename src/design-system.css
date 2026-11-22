@@ -85,3 +85,30 @@
 @media(prefers-reduced-motion:reduce){
   .map132-slider-site :is(button,a){scroll-behavior:auto;transition:none}
 }
+
+/* MAP132 global interaction finish — branded text selection and capsule controls. */
+:where(body,.map132-slider-site,.admin-shell,.login-screen) ::selection{
+  color:#17130c;
+  background:rgba(232,199,122,.82);
+  text-shadow:none;
+}
+:where(body,.map132-slider-site,.admin-shell,.login-screen) ::-moz-selection{
+  color:#17130c;
+  background:rgba(232,199,122,.82);
+  text-shadow:none;
+}
+:where(.map132-slider-site,.admin-shell,.login-screen){
+  -webkit-tap-highlight-color:transparent;
+}
+:where(.map132-slider-site,.admin-shell,.login-screen) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,
+  a.button,.ms-primary,.ms-text-button,.ms-nav a,.ms-nav button,
+  .work-category-tab,.ms-work-pagination button,.ms-review-tabs button,
+  .ms-contact-links a,.ms-theme-toggle,.admin-nav,.save-button,.gold-button,
+  .delete-button,.workspace-card-actions a,.workspace-card-actions button
+):not(.ms-pagination button):not(.ms-pagination *) {
+  border-radius:999px;
+}
+:where(.map132-slider-site,.admin-shell,.login-screen) :is(textarea){
+  border-radius:18px;
+}
