@@ -49,7 +49,7 @@ test('mobile horizontal swipe advances the main portfolio page', async ({ page }
 
   await dispatchTouchSwipe(page, '.ms-home-copy', 'left');
 
-  await expect(track).toHaveAttribute('style', /transform:\s*translateX\(-100%\)/);
+  await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
 });
 
 
