@@ -30,3 +30,13 @@ test('slider does not capture pointers originating on selectable page content', 
   assert.match(sliderTsx, /isSelectableContent\s*=\s*!!target\.closest\([^)]*\.ms-page/);
   assert.match(sliderTsx, /!target\.closest\('button, a'\)\s*&&\s*!isSelectableContent/);
 });
+
+
+test('slider page navigation does not transform the selectable text ancestor', () => {
+  const sliderTsx = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
+  const sliderCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');
+  assert.match(sliderTsx, /className="ms-track"\s+style=\{\{\s*marginLeft:/);
+  assert.doesNotMatch(sliderTsx, /className="ms-track"\s+style=\{\{\s*transform:/);
+  assert.match(sliderCss, /transition:margin-left\s+\.52s/);
+  assert.match(sliderCss, /\.map132-slider-site \.ms-track\s*\{[^}]*transform:\s*none/i);
+});
