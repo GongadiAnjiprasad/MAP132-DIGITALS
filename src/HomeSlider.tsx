@@ -262,10 +262,11 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const swipeClickTarget = useRef<HTMLElement | null>(null);
   const wheelTotal = useRef(0);
   const wheelLocked = useRef(false);
-  const selectedWorkItems = activeProjectCategory === null ? [] : sortPortfolioItemsByCategory(content.items.filter(item => activeProjectCategory === 'All Projects' || Boolean(workCategoryCards.find(category => category.id === activeProjectCategory)?.pattern.test(item.category))), workCategoryCards.map(category => category.pattern));
+  const selectedWorkItems = activeProjectCategory === null ? [] : content.items.filter(item => activeProjectCategory === 'All Projects' || Boolean(workCategoryCards.find(category => category.id === activeProjectCategory)?.pattern.test(item.category)));
+  const orderedWorkItems = sortPortfolioItemsByCategory(selectedWorkItems, workCategoryCards.map(category => category.pattern));
   const projectsPerPage = 6;
-  const selectedWorkPageCount = Math.max(1, Math.ceil(selectedWorkItems.length / projectsPerPage));
-  const paginatedWorkItems = selectedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
+  const selectedWorkPageCount = Math.max(1, Math.ceil(orderedWorkItems.length / projectsPerPage));
+  const paginatedWorkItems = orderedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
   const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); setActiveProjectPage(1); };
   useEffect(() => { if (activeProjectPage > selectedWorkPageCount) setActiveProjectPage(selectedWorkPageCount); }, [activeProjectPage, selectedWorkPageCount]);
   const p = content.profile;
