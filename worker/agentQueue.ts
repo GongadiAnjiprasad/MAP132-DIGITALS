@@ -117,7 +117,7 @@ export class AgentQueue extends DurableObject<any> {
       "SELECT reserved_neurons FROM agent_daily_budget WHERE day = ?", dayKey()
     ).toArray()[0];
     return json({
-      available: Boolean(this.env.AI),
+      available: this.env.AGENT_QUEUE_TEST_MODE === "true" || (Boolean(this.env.AI) && this.env.AGENT_AI_ENABLED === "true"),
       provider: "Cloudflare Workers AI",
       primaryModel: MODEL_PRIMARY,
       fallbackModel: MODEL_FALLBACK,
@@ -135,7 +135,7 @@ export class AgentQueue extends DurableObject<any> {
     const prompt = String(body?.prompt || "").trim();
     if (!ROLE_GUIDANCE[role]) return json({ error: "Unknown agent role." }, 400);
     if (!prompt || prompt.length > MAX_PROMPT_CHARS) return json({ error: "Task prompt must be 1–6,000 characters." }, 400);
-    if (!this.env.AI && this.env.AGENT_QUEUE_TEST_MODE !== "true") return json({ error: "Workers AI is not connected. Task was not queued." }, 503);
+    if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) return json({ error: "AI execution is disabled until the zero-cost account and quota settings are verified. Task was not queued." }, 503);
     const now = Date.now();
     const id = crypto.randomUUID();
     this.ctx.storage.sql.exec(
@@ -169,7 +169,7 @@ export class AgentQueue extends DurableObject<any> {
 
   async alarm() {
     await this.ready;
-    if (!this.env.AI && this.env.AGENT_QUEUE_TEST_MODE !== "true") return;
+    if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) return;
     const now = Date.now();
     this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = 'queued', updated_at = ? WHERE status = 'waiting_for_free_quota' AND next_run_at <= ?", now, now);
     const task = this.ctx.storage.transactionSync(() => {
