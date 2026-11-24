@@ -41,3 +41,10 @@ test("all queue API routes are protected by the MAP132 admin session", () => {
   assert.match(worker, /path\.startsWith\('\/api\/agent-queue\/'\)/);
   assert.match(worker, /if\(!await validSession\(req,env\)\)return json\(\{error:'MAP132 Admin login required\.'\},401\)/);
 });
+
+test("real Workers AI inference is disabled unless explicitly enabled after zero-cost verification", () => {
+  const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  assert.match(source, /AGENT_AI_ENABLED === "true"/);
+  assert.match(source, /AI execution is disabled until the zero-cost account and quota settings are verified/);
+  assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
+});
