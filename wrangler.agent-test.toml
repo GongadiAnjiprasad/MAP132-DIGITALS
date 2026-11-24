@@ -1,0 +1,18 @@
+# Local Vitest runtime configuration only. Do not deploy this file.
+# It deliberately has no production KV, R2, AI binding, cron, or Cloudflare secrets.
+name = "map132-digitals-agent-tests"
+main = "worker/index.ts"
+compatibility_date = "2026-10-31"
+workers_dev = false
+
+[vars]
+ADMIN_PASSWORD = "local-agent-test-only-password"
+AGENT_QUEUE_TEST_MODE = "true"
+
+[[durable_objects.bindings]]
+name = "AGENT_QUEUE"
+class_name = "AgentQueue"
+
+[[migrations]]
+tag = "v1-agent-test-only"
+new_sqlite_classes = ["AgentQueue"]
