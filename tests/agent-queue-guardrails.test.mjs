@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(new URL("../worker/agentQueue.ts", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
+
+test("agent queue is based on SQLite Durable Objects, not eventually-consistent KV", () => {
+  assert.match(source, /extends DurableObject/);
+  assert.match(source, /this\.ctx\.storage\.sql\.exec/);
+  assert.match(source, /transactionSync/);
+  assert.doesNotMatch(source, /MAP132_KV/);
+});
+
+test("agent execution is limited to verified Workers AI free-compatible models", () => {
+  assert.match(source, /@cf\/zai-org\/glm-4\.7-flash/);
+  assert.match(source, /@cf\/google\/gemma-4-26b-a4b-it/);
+  assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
+  assert.match(source, /RESERVED_NEURONS_PER_TASK = 200/);
+  assert.match(source, /MAX_OUTPUT_TOKENS = 320/);
+  assert.match(source, /₹0 only/);
+  assert.doesNotMatch(source, /OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY/);
+});
+
+test("quota-exhausted tasks are paused until UTC reset and then re-queued", () => {
+  assert.match(source, /waiting_for_free_quota/);
+  assert.match(source, /nextUtcReset/);
+  assert.match(source, /next_run_at <= \?/);
+  assert.match(source, /setAlarm\(next\)/);
+});
+
+test("task execution has bounded retries, lease recovery, and checkpoints", () => {
+  assert.match(source, /MAX_ATTEMPTS = 5/);
+  assert.match(source, /lease_until/);
+  assert.match(source, /primary_model_started/);
+  assert.match(source, /free_model_fallback_started/);
+  assert.match(source, /retry_wait/);
+});
+
+test("all queue API routes are protected by the MAP132 admin session", () => {
+  assert.match(worker, /path\.startsWith\('\/api\/agent-queue\/'\)/);
+  assert.match(worker, /if\(!await validSession\(req,env\)\)return json\(\{error:'MAP132 Admin login required\.'\},401\)/);
+});
