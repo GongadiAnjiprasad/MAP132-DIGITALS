@@ -30,7 +30,7 @@ const MODEL_FALLBACK = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_PROMPT_CHARS = 6000;
 const MAX_OUTPUT_TOKENS = 320;
 const DAILY_AGENT_NEURONS = 2000;
-const RESERVED_NEURONS_PER_TASK = 100;
+const RESERVED_NEURONS_PER_TASK = 200;
 const MAX_ATTEMPTS = 5;
 
 function json(body: unknown, status = 200) {
@@ -218,6 +218,10 @@ export class AgentQueue extends DurableObject<any> {
       { role: "system", content: system },
       { role: "user", content: task.prompt }
     ];
+    this.ctx.storage.sql.exec(
+      "UPDATE agent_tasks SET checkpoint = ?, updated_at = ? WHERE id = ?",
+      JSON.stringify({ stage: "primary_model_started", attempt: task.attempts }), Date.now(), task.id
+    );
     let output = "";
     let usedModel = MODEL_PRIMARY;
     try {
@@ -233,6 +237,10 @@ export class AgentQueue extends DurableObject<any> {
         return;
       }
       try {
+        this.ctx.storage.sql.exec(
+          "UPDATE agent_tasks SET checkpoint = ?, updated_at = ? WHERE id = ?",
+          JSON.stringify({ stage: "free_model_fallback_started", primaryError: message.slice(0, 300) }), Date.now(), task.id
+        );
         usedModel = MODEL_FALLBACK;
         const result: any = await this.env.AI.run(MODEL_FALLBACK, {
           messages, max_completion_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2
