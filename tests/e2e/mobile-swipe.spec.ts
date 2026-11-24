@@ -73,6 +73,29 @@ test('Home showcase tile tap opens its published Drive video after page swipe na
   await expect(page.locator('.ms-preview-player')).toHaveAttribute('src', '/api/portfolio/video/drive-hero-tile');
 });
 
+test('hero categories without a published Drive video use a neutral placeholder and never open demo media', async ({ page }) => {
+  const stockRequests: string[] = [];
+  page.on('request', request => {
+    if (/pexels\.com|images\.unsplash\.com/i.test(request.url())) stockRequests.push(request.url());
+  });
+  await page.route('**/api/portfolio', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ content: { items: [] } }),
+  }));
+  await page.goto('/');
+  const tile = page.locator('.ms-service-tile[data-service-theme="cinematic"]');
+  await expect(tile).toHaveAttribute('aria-disabled', 'true');
+  await expect(tile.locator('.ms-service-tile-empty')).toBeVisible();
+  await expect(tile.locator('video, img')).toHaveCount(0);
+
+  // aria-disabled is intentionally used instead of the native disabled attribute so page-swipe gestures still reach the slider.
+  // Trigger the DOM click directly to verify the handler safely ignores unavailable categories.
+  await tile.evaluate((element: HTMLButtonElement) => element.click());
+  await expect(page.locator('.ms-preview-dialog')).toHaveCount(0);
+  expect(stockRequests).toEqual([]);
+});
+
 test('page 5 Contact can swipe right back to page 4 Studio', async ({ page }) => {
   await page.goto('/');
   const track = page.locator('.ms-track');
