@@ -204,7 +204,7 @@
       state.authenticated = false;
       gate.hidden = false; content.hidden = true;
       state.connected = false; state.assets = []; state.cursor = null; renderAssets();
-      showMessage(error.status === 401 ? 'Enter your MAP132 Admin password to open My Drive.' : (error.message || 'Admin login required. Please try again.'), true);
+      showMessage(error.status === 401 ? 'Sign in through the Admin Dashboard to open My Drive.' : (error.message || 'Admin session could not be checked. Please retry.'), true);
     } finally {
       state.refreshing = false;
       state.refreshPromise = null;
