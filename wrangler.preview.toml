@@ -9,3 +9,13 @@ workers_dev = true
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/media/*"]
+
+
+# Isolated preview namespace only; no task routes are enabled in preview.
+[[durable_objects.bindings]]
+name = "AGENT_QUEUE"
+class_name = "AgentQueue"
+
+[[migrations]]
+tag = "v1-agent-queue-preview-2026-11-24"
+new_sqlite_classes = ["AgentQueue"]
