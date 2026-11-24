@@ -23,23 +23,30 @@ test('The main Editor Workspace route opens the persistent Google Drive workspac
   assert.ok(appSource.includes('href="/workspace.html"><Film size={14}/> Editor Workspace'));
 });
 
-test('My Drive uses the Admin Dashboard session with a simple Login and Logout UI', () => {
-  assert.ok(rootHtml.includes('id="myDriveLoginForm"'));
-  assert.ok(rootHtml.includes('id="myDriveLogout"'));
+test('My Drive reuses the Admin Dashboard session without a second login or logout UI', () => {
+  assert.ok(!rootHtml.includes('id="myDriveLoginForm"'));
+  assert.ok(!rootHtml.includes('id="myDriveAdminPassword"'));
+  assert.ok(!rootHtml.includes('id="myDriveLogout"'));
+  assert.ok(rootHtml.includes('Admin Dashboard sign-in required'));
+  assert.ok(rootHtml.includes('href="/#admin"'));
   assert.ok(!rootHtml.includes('myDriveSetupForm'));
   assert.ok(!rootHtml.includes('myDriveUnlockForm'));
   assert.ok(!rootHtml.includes('myDriveSetupPassword'));
   assert.ok(!rootHtml.includes('myDriveUnlockPassword'));
   assert.ok(source.includes("request('/api/admin/session')"));
-  assert.ok(source.includes("post('/api/admin/logout')"));
-  assert.ok(source.includes('async function logout()'));
+  assert.doesNotMatch(source, /api\/admin\/(login|logout)/);
+  assert.doesNotMatch(source, /async function (login|logout)\(/);
 });
 
 test('My Drive login gate and content are driven by the active admin session', () => {
   assert.ok(source.includes('state.authenticated = Boolean(session.authenticated)'));
   assert.ok(source.includes('gate.hidden = state.authenticated'));
   assert.ok(source.includes('content.hidden = !state.authenticated'));
-  assert.ok(rootHtml.includes('Login to MAP132 My Drive'));
+  assert.ok(rootHtml.includes('Admin Dashboard sign-in required'));
+  assert.ok(rootHtml.includes('Sign in once through the MAP132 Admin Dashboard'));
+  assert.ok(rootHtml.includes('href="/#admin"'));
+  assert.ok(!rootHtml.includes('myDriveLoginForm'));
+  assert.ok(!rootHtml.includes('myDriveAdminPassword'));
 });
 
 test('Admin dashboard password input has a working show/hide control', () => {
@@ -81,8 +88,9 @@ test('root and published workspace pages remain byte-for-byte synchronized', () 
   assert.ok(rootHtml.includes('MAP132 Workspace'));
   assert.ok(rootHtml.includes('Choose one folder from your Google Drive'));
   assert.ok(rootHtml.includes('id="myDriveRefresh"'));
-  assert.ok(rootHtml.includes('myDriveLogin'));
-  assert.ok(rootHtml.includes('myDriveLogout'));
+  assert.ok(rootHtml.includes('Admin Dashboard sign-in required'));
+  assert.ok(!rootHtml.includes('myDriveLoginForm'));
+  assert.ok(!rootHtml.includes('myDriveLogout'));
 });
 
 test('My Drive server access is bound to the Admin Dashboard session', () => {
