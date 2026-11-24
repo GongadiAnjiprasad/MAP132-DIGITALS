@@ -93,6 +93,51 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(persisted.tasks.find(item => item.id === acceptedBody.id)?.status).toBe("completed");
   });
 
+  it("uses the local fallback after a simulated primary-model failure", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:fallback] Exercise the fallback path.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+    expect(await runDurableObjectAlarm(queueStub())).toBe(true);
+
+    const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; output: string; checkpoint: string }> };
+    const task = data.tasks.find(item => item.id === body.id);
+    expect(task?.status).toBe("completed");
+    expect(task?.output).toContain("LOCAL TEST MOCK FALLBACK");
+    expect(task?.checkpoint).toContain("gemma-4-26b-a4b-it");
+  });
+
+  it("pauses at quota errors without attempting the fallback model", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:quota] Exercise the quota pause.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+    expect(await runDurableObjectAlarm(queueStub())).toBe(true);
+
+    const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; error: string; checkpoint: string }> };
+    const task = data.tasks.find(item => item.id === body.id);
+    expect(task?.status).toBe("waiting_for_free_quota");
+    expect(task?.error).toContain("Daily Neurons limit exceeded");
+    expect(task?.checkpoint).toContain("waiting_for_free_quota");
+  });
+
+  it("schedules a bounded retry after a simulated transient failure", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:retry] Exercise the retry path.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+    expect(await runDurableObjectAlarm(queueStub())).toBe(true);
+
+    const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; attempts: number; error: string }> };
+    const task = data.tasks.find(item => item.id === body.id);
+    expect(task?.status).toBe("retry_wait");
+    expect(task?.attempts).toBe(1);
+    expect(task?.error).toContain("Simulated provider connection failure");
+  });
+
   it("pauses additional tasks at the configured local daily reserve without calling a paid provider", async () => {
     const cookie = await loginCookie();
     for (let index = 0; index < 11; index += 1) {
