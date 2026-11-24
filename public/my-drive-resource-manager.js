@@ -229,6 +229,7 @@
       await post('/api/admin/login', { password: loginPassword.value });
       loginPassword.value = '';
       await refreshState(true);
+      window.dispatchEvent(new Event('map132:admin-session-changed'));
     } catch (error) {
       showMessage(error.message || 'Admin login failed. Check the password and try again.', true);
       setBusy(false);
@@ -244,6 +245,7 @@
       state.authenticated = false; state.connected = false; state.assets = []; state.cursor = null;
       gate.hidden = false; content.hidden = true; logoutButton.hidden = true;
       renderAssets();
+      window.dispatchEvent(new Event('map132:admin-session-changed'));
       showMessage('Logged out. My Drive is now locked.');
     } catch (error) {
       showMessage(error.message || 'Could not log out. Please retry.', true);
