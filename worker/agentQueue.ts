@@ -189,6 +189,9 @@ export class AgentQueue extends DurableObject<any> {
       return parseTask({ ...row, status: "running", attempts: Number(row.attempts || 0) + 1 });
     });
     if (!task) return;
+    // If the Worker is interrupted during inference, the lease alarm wakes the queue
+    // and safely re-queues this task after the three-minute lease expires.
+    await this.ctx.storage.setAlarm(now + 180000);
 
     const budgetDay = dayKey();
     const budget = this.ctx.storage.transactionSync(() => {
