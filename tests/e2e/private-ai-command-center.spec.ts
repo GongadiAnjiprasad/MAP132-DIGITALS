@@ -18,8 +18,9 @@ test('valid admin session reveals the AI Command Center and its setup shell', as
   await expect(panel).toBeVisible();
   await expect(panel.getByText('ADMIN SESSION VERIFIED')).toBeVisible();
   await expect(panel.getByText('Private durable task queue connected after deployment. Tasks can pause safely at free limits and resume after reset; daily recurring jobs are not enabled yet.')).toBeVisible();
-  await expect(panel.getByText('What should MAP132 work on?')).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'Start task' })).toBeVisible();
+  await expect(panel.locator('#aiQueueForm')).toBeHidden();
+  await expect(panel.locator('#aiQueueStatus')).toContainText('paused');
+  await expect(panel.locator('#aiQueueStatus')).toContainText('No paid service will be used.');
   await expect(panel.locator('.ai-agent-card')).toHaveCount(0);
   await expect(panel.getByText(/Provider:|Neurons|GLM-4.7-Flash/)).toHaveCount(0);
 });
