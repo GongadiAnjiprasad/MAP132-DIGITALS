@@ -251,6 +251,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .resource-pill{min-height:64px;padding:8px 5px}
  .resource-pill strong{font-size:11px}
 }
+
+/* Private AI Command Center — uses the existing MAP132 workspace palette. */
+.ai-queue-panel{margin:18px 0 22px;padding:16px;border:1px solid var(--line);background:#0b0d11;border-radius:8px}
+.ai-queue-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ai-queue-head h3{margin:0;font-size:16px}.ai-queue-head p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+.ai-queue-form{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(0,2fr) auto;gap:8px;margin:13px 0}
+.ai-queue-form select,.ai-queue-form textarea{width:100%;min-width:0;padding:10px;background:#090b10;color:var(--ink);border:1px solid var(--line);font:inherit;font-size:11px}
+.ai-queue-form textarea{min-height:44px;resize:vertical}.ai-queue-form button{align-self:stretch;min-width:90px}
+.ai-queue-meta{display:flex;gap:8px 14px;flex-wrap:wrap;color:var(--muted);font-size:10px}
+.ai-queue-list{display:grid;gap:7px;margin-top:12px}
+.ai-queue-task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;border:1px solid var(--line);border-radius:7px}
+.ai-queue-task strong{font-size:11px}.ai-queue-task p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-queue-task small{color:var(--gold);font-size:9px;letter-spacing:.06em;text-align:right}
+@media(max-width:650px){.ai-queue-form{grid-template-columns:1fr}.ai-queue-form button{min-height:42px}}
+
+[hidden]{display:none!important}
+.ai-command-panel{margin:28px 0;padding:clamp(17px,2.4vw,28px);background:linear-gradient(145deg,#171a21,#101217);border:1px solid var(--line);min-width:0}
+.ai-command-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}.ai-command-head h2{margin:7px 0;font-size:clamp(23px,3vw,30px)}.ai-command-head p,.ai-section-title p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.ai-private-pill{padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.1em}
+.ai-command-notice{display:grid;gap:5px;margin:18px 0;padding:14px 16px;border:1px solid var(--line);background:#0b0d11;color:var(--ink);font-size:12px;line-height:1.55}.ai-command-notice strong{color:var(--gold)}.ai-command-notice span{color:var(--muted)}
+.ai-command-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 26px}.ai-command-stats article,.ai-agent-card,.ai-command-lower article{min-width:0;border:1px solid var(--line);background:#0b0d11;padding:14px;border-radius:8px}.ai-command-stats small{display:block;color:var(--muted);font-size:9px;letter-spacing:.1em}.ai-command-stats strong{display:block;margin:7px 0 4px;font-size:15px}.ai-command-stats span{display:block;color:var(--muted);font-size:10px;line-height:1.5}
+.ai-section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}.ai-section-title h3,.ai-command-lower h3{margin:0 0 4px;font-size:17px}.ai-section-title>span{color:var(--gold);font-size:9px;letter-spacing:.1em}.ai-agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ai-agent-card{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px 10px;align-items:start}.ai-agent-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid var(--line);border-radius:7px;color:var(--gold);font-size:15px}.ai-agent-card strong{font-size:12px}.ai-agent-card p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}.ai-agent-card>small{grid-column:2;color:var(--gold);font-size:8px;font-weight:800;letter-spacing:.09em}
+.ai-command-lower{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}.ai-command-lower article{padding:16px}.ai-command-lower ul{margin:10px 0 0;padding-left:17px;color:var(--muted);font-size:10px;line-height:1.8}.ai-empty{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.6}.ai-command-foot{margin:15px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:650px){.ai-command-stats{grid-template-columns:1fr}.ai-agent-grid,.ai-command-lower{grid-template-columns:1fr}.ai-agent-card{padding:12px}}
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <section class="welcome"><div class="kicker">Private creator area · Workspace</div><h1>Your creative control room.</h1><p>Organise your brand resources, editing references, reusable assets and project links in one place.</p></section>
 <nav class="resource-switcher" aria-label="Choose resource library">
@@ -258,7 +281,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <button type="button" class="resource-pill" data-resource-view="fonts" aria-pressed="false"><span class="resource-pill-icon">Aa</span><strong>Cinematic Fonts</strong></button>
  <button type="button" class="resource-pill" data-resource-view="audio-stems" aria-pressed="false"><span class="resource-pill-icon">♫</span><strong>Audio Separator</strong></button>
  <button type="button" class="resource-pill" data-resource-view="my-drive" aria-pressed="false"><span class="resource-pill-icon">☁</span><strong>My Drive</strong></button>
+ <button type="button" class="resource-pill ai-command-tab" id="aiCommandCenterTab" data-resource-view="ai-command-center" aria-pressed="false" hidden><span class="resource-pill-icon">✦</span><strong>AI Command Center</strong></button>
 </nav>
+
+<section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" hidden>
+ <div class="ai-command-head"><div><div class="kicker">MAP132 · PRIVATE WORKSPACE</div><h2>AI Command Center</h2><p>Tell MAP132 what you want done. The coordinator will organise the work and show you a simple result.</p></div><span class="ai-private-pill">PRIVATE</span></div>
+ <div class="ai-command-notice" role="status"><strong id="aiCommandCenterAccess">Checking private access…</strong><span id="aiCommandCenterRuntime">Your work stays inside the private Editor Workspace.</span></div>
+ <section class="ai-queue-panel" aria-labelledby="aiQueueTitle">
+  <div class="ai-queue-head"><div><h3 id="aiQueueTitle">Your tasks</h3><p>Only the task and its result are shown here.</p></div><button type="button" id="aiQueueRefresh">Refresh</button></div>
+  <form class="ai-queue-form" id="aiQueueForm" hidden>
+   <select id="aiQueueRole" aria-label="Task coordinator" hidden><option value="coordinator" selected>Coordinator</option></select>
+   <label for="aiQueuePrompt">What should MAP132 work on?</label>
+   <textarea id="aiQueuePrompt" maxlength="6000" required placeholder="Example: Check my website on mobile and tell me what needs improvement…" aria-label="Describe your task"></textarea>
+   <button type="submit" class="primary" id="aiQueueSubmit">Start task</button>
+  </form>
+  <div class="ai-queue-meta" id="aiQueueStatus" role="status">Checking private workspace…</div>
+  <div class="ai-queue-list" id="aiQueueTasks"><p class="ai-empty">Your recent tasks will appear here.</p></div>
+ </section>
+</section>
+
 <div class="notice"><strong>Storage & privacy note:</strong> Free Sources remain online catalogues. My Drive reads selected Drive folders without changing the originals. Imported fonts and assets are copied into your Google Drive folder “MAP132 DIGITALS Resources” and listed from encrypted MAP132 metadata. Licences remain unverified until checked. Do not use this workspace as a client-confidential file vault.</div>
 
 <section class="sfx-panel resource-panel" id="cinematic-sfx" data-resource-panel="sounds">
@@ -337,6 +378,84 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 // Switch the two resource libraries in-place without scrolling the workspace.
 (()=>{const buttons=[...document.querySelectorAll('[data-resource-view]')],panels=[...document.querySelectorAll('[data-resource-panel]')];if(!buttons.length||!panels.length)return;function show(view){buttons.forEach(b=>{const active=b.dataset.resourceView===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});panels.forEach(p=>{p.hidden=p.dataset.resourcePanel!==view})}document.querySelector('.resource-switcher').addEventListener('click',e=>{const b=e.target.closest('[data-resource-view]');if(b)show(b.dataset.resourceView)});show('sounds')})();
-</script><script src="my-drive-resource-manager.js" defer></script><script type="importmap">{"imports":{"onnxruntime-web":"https://esm.sh/onnxruntime-web@1.29.0"}}</script><script type="module" src="audio-stem-separator.js"></script><!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
+</script><script>
+// Show the AI Command Center tab only for a valid MAP132 admin session.
+// The isolated preview has a preview-only, read-only marker endpoint; production does not.
+(async()=>{
+ const tab=document.getElementById('aiCommandCenterTab');
+ const panel=document.getElementById('aiCommandCenterPanel');
+ const access=document.getElementById('aiCommandCenterAccess');
+ const runtime=document.getElementById('aiCommandCenterRuntime');
+ if(!tab||!panel)return;
+ const reveal=(mode)=>{
+  tab.hidden=false;
+  if(mode==='preview'){
+   access.textContent='ISOLATED PREVIEW · UI REVIEW ONLY';
+   runtime.textContent='No production data, admin actions or AI execution are available in this preview.';
+  }else{
+   access.textContent='ADMIN SESSION VERIFIED';
+   runtime.textContent='Private durable task queue connected after deployment. Tasks can pause safely at free limits and resume after reset; daily recurring jobs are not enabled yet.';
+  }
+ };
+ try{
+  const session=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});
+  if(session.ok){const data=await session.json();if(data.authenticated===true){reveal('admin');return;}}
+ }catch{}
+ try{
+  const preview=await fetch('/api/_workspace-preview',{cache:'no-store'});
+  if(preview.ok){const data=await preview.json();if(data.preview===true){reveal('preview');return;}}
+ }catch{}
+ tab.hidden=true;panel.hidden=true;
+})();
+</script>
+<script src="my-drive-resource-manager.js" defer></script><script type="importmap">{"imports":{"onnxruntime-web":"https://esm.sh/onnxruntime-web@1.29.0"}}</script><script type="module" src="/audio-stem-separator.js"></script><script>
+// Private, admin-only task queue controls. Preview remains read-only.
+(()=> {
+ const form=document.getElementById('aiQueueForm');
+ const role=document.getElementById('aiQueueRole');
+ const prompt=document.getElementById('aiQueuePrompt');
+ const submit=document.getElementById('aiQueueSubmit');
+ const refresh=document.getElementById('aiQueueRefresh');
+ const status=document.getElementById('aiQueueStatus');
+ const list=document.getElementById('aiQueueTasks');
+ if(!form||!status||!list)return;
+ const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const setStatus=value=>{status.textContent=value;};
+ const load=async()=>{
+  try{
+   const [stateResponse,tasksResponse]=await Promise.all([
+    fetch('/api/agent-queue/status',{credentials:'same-origin',cache:'no-store'}),
+    fetch('/api/agent-queue/tasks?limit=12',{credentials:'same-origin',cache:'no-store'})
+   ]);
+   if(!stateResponse.ok||!tasksResponse.ok)throw new Error('Queue service is not available yet.');
+   const state=await stateResponse.json(),data=await tasksResponse.json();
+   const counts=state.counts||{};const total=Object.values(counts).reduce((sum,value)=>sum+Number(value||0),0);form.hidden=!state.available;setStatus(state.available?'Ready for your next task. '+total+' task(s) in your history.':'AI tasks are paused while the free account setup is verified. No paid service will be used.');
+   const tasks=Array.isArray(data.tasks)?data.tasks:[];
+   list.innerHTML=tasks.length?tasks.map(task=>'<article class="ai-queue-task"><div><strong>'+escapeHtml(task.prompt||'MAP132 task')+'</strong><p>'+escapeHtml(task.output||task.error||'Your task is being processed.')+'</p></div><small>'+escapeHtml(task.status==='completed'?'DONE':task.status==='failed'?'NEEDS ATTENTION':task.status==='quota_paused'?'WAITING':'IN PROGRESS')+'</small></article>').join(''):'<p class="ai-empty">No tasks yet. Your completed work will appear here.</p>';
+  }catch(error){setStatus(error.message||'Queue status unavailable.');}
+ };
+ const session=async()=>{
+  try{const r=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();return r.ok&&d.authenticated===true;}catch{return false;}
+ };
+ session().then(ok=>{
+  if(!ok){form.hidden=true;submit.disabled=true;setStatus('Admin session required. Preview mode is read-only.');return;}
+  load();
+ });
+ refresh.addEventListener('click',load);
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const text=prompt.value.trim();if(!text)return;
+  submit.disabled=true;setStatus('Saving task to the private queue…');
+  try{
+   const response=await fetch('/api/agent-queue/tasks',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:role.value,prompt:text})});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Could not queue this task.');
+   prompt.value='';setStatus('Task saved. It will run when free capacity is available.');await load();
+  }catch(error){setStatus(error.message||'Task could not be saved.');}
+  finally{submit.disabled=false;}
+ });
+})();
+</script>
+<!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
 <!-- MAP132 Telugu preview fix deploy trigger 2026-11-05 -->
 </body></html>

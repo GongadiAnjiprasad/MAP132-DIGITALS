@@ -189,6 +189,10 @@ test('Inline Admin login retries session check if the initial signed-out check i
   let releaseInitialSession: (() => void) | undefined;
   const initialSessionStarted = new Promise<void>(resolve => { signalInitialSessionStarted = resolve; });
   const initialSessionGate = new Promise<void>(resolve => { releaseInitialSession = resolve; });
+  let signalLoginStarted: (() => void) | undefined;
+  let releaseLoginResponse: (() => void) | undefined;
+  const loginStarted = new Promise<void>(resolve => { signalLoginStarted = resolve; });
+  const loginResponseGate = new Promise<void>(resolve => { releaseLoginResponse = resolve; });
 
   await page.route('**/api/admin/session', async route => {
     sessionCalls += 1;
@@ -211,6 +215,8 @@ test('Inline Admin login retries session check if the initial signed-out check i
   });
   await page.route('**/api/admin/login', async route => {
     authenticated = route.request().postDataJSON().password === 'correct-password';
+    signalLoginStarted?.();
+    await loginResponseGate;
     await route.fulfill({
       status: authenticated ? 200 : 401,
       contentType: 'application/json',
@@ -227,7 +233,9 @@ test('Inline Admin login retries session check if the initial signed-out check i
   await initialSessionStarted;
   await page.locator('#myDriveAdminPassword').fill('correct-password');
   await page.locator('#myDriveLoginSubmit').click();
+  await loginStarted;
   await expect(page.locator('#myDriveLoginSubmit')).toBeDisabled();
+  releaseLoginResponse?.();
   releaseInitialSession?.();
 
   await expect(page.locator('#myDriveContent')).toBeVisible();

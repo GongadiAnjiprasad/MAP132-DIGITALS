@@ -3,8 +3,9 @@ main = "worker/preview.ts"
 compatibility_date = "2026-10-31"
 workers_dev = true
 
-# Intentionally no production KV, R2, secrets, variables, or cron bindings.
-# The preview serves the built frontend and blocks backend/media requests.
+# Intentionally no production KV, R2, secrets, variables, cron triggers, AI binding,
+# or Durable Object namespace. The preview serves the built frontend and blocks
+# backend/media requests; it cannot execute or persist agent tasks.
 [assets]
 directory = "./dist"
 binding = "ASSETS"

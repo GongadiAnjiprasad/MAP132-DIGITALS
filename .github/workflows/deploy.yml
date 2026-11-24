@@ -21,24 +21,36 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
       - name: Generate optimized transparent brand logo
         run: npx --yes sharp-cli@6.1.0 -i public/resources/Logo.png -o public/resources/Logo.webp -f webp -q 90 --alphaQuality 100 resize 1200
       - name: Verify optimized brand logo
         run: test -s public/resources/Logo.webp && du -h public/resources/Logo.png public/resources/Logo.webp
       - name: Test swipe navigation
         run: set -o pipefail; npm test 2>&1 | tee test-output.log
-      - name: Upload unit test output on failure
-        if: failure()
+      - name: Upload unit test output
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-output-${{ github.run_id }}
           path: test-output.log
           if-no-files-found: ignore
+      - name: Test private AI queue in isolated local Workers runtime
+        run: npm run test:agents
       - name: Install mobile browser
         run: npx playwright install chromium
       - name: Test mobile swipe interactions
-        run: npm run test:e2e
+        run: set -o pipefail; npm run test:e2e 2>&1 | tee playwright-output.log
+      - name: Upload Playwright diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics-${{ github.run_id }}
+          path: |
+            playwright-output.log
+            test-results/**
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Build website
         run: npm run build
       - name: Validate Cloudflare Worker bundle
@@ -51,7 +63,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.160.1"
           command: deploy --config wrangler.preview.toml
-      - name: Deploy Worker and static website
+      - name: Deploy Worker and static website to production
         if: github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v3
         with:

@@ -1,3 +1,5 @@
+export { AgentQueue } from './agentQueue';
+
 interface Env {
   ASSETS: Fetcher;
 }
@@ -320,6 +322,14 @@ export default {
         );
       }
     }
+    if (url.pathname === "/api/_workspace-preview" && request.method === "GET") {
+      // UI-only access marker for the isolated preview. No production session or data is exposed.
+      return Response.json(
+        { preview: true, authenticated: false, readOnly: true },
+        { headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "isolated-ui-only" } },
+      );
+    }
+
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/media/")) {
       return blockedResponse();
     }
