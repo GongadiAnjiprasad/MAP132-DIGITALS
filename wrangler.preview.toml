@@ -3,19 +3,10 @@ main = "worker/preview.ts"
 compatibility_date = "2026-10-31"
 workers_dev = true
 
-# Intentionally no production KV, R2, secrets, variables, or cron bindings.
-# The preview serves the built frontend and blocks backend/media requests.
+# Intentionally no production KV, R2, secrets, variables, cron triggers, AI binding,
+# or Durable Object namespace. The preview serves the built frontend and blocks
+# backend/media requests; it cannot execute or persist agent tasks.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/media/*"]
-
-
-# Isolated preview namespace only; no task routes are enabled in preview.
-[[durable_objects.bindings]]
-name = "AGENT_QUEUE"
-class_name = "AgentQueue"
-
-[[migrations]]
-tag = "v1-agent-queue-preview-2026-11-24"
-new_sqlite_classes = ["AgentQueue"]
