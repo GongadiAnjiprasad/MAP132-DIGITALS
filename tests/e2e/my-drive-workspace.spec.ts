@@ -86,6 +86,11 @@ test('Inline Admin login persists the HttpOnly session cookie across real same-o
   await expect(page.locator('#myDriveLoginForm')).toBeHidden();
   await expect(page.locator('#myDriveLogout')).toBeVisible();
   await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === 'map132_admin' && cookie.value === cookieValue && cookie.httpOnly && cookie.secure)).toBe(true);
+  const aiTab = page.locator('#aiCommandCenterTab');
+  await expect(aiTab).toBeVisible();
+  await aiTab.click();
+  await expect(page.locator('#aiCommandCenterPanel')).toBeVisible();
+  await expect(page.locator('#aiCommandCenterAccess')).toHaveText('ADMIN SESSION VERIFIED');
   expect(loginRequests).toBe(1);
   expect(sessionRequests).toBeGreaterThanOrEqual(2);
 
@@ -93,6 +98,8 @@ test('Inline Admin login persists the HttpOnly session cookie across real same-o
   await expect(page.locator('#myDriveContent')).toBeHidden();
   await expect(page.locator('#myDriveLoginForm')).toBeVisible();
   await expect(page.locator('#myDriveStatus')).toContainText('Logged out');
+  await expect(page.locator('#aiCommandCenterTab')).toBeHidden();
+  await expect(page.locator('#aiCommandCenterPanel')).toBeHidden();
   await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === 'map132_admin' && cookie.value === '')).toBe(false);
   expect(logoutRequests).toBe(1);
 });
@@ -242,4 +249,28 @@ test('Inline Admin login retries session check if the initial signed-out check i
   await expect(page.locator('#myDriveLoginForm')).toBeHidden();
   await expect(page.locator('#myDriveStatus')).toContainText('Connect Google Drive');
   expect(sessionCalls).toBeGreaterThanOrEqual(2);
+});
+
+test('AI Command Center remains inside Editor Workspace and fits mobile after Admin login', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/admin/session', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
+  }));
+  await page.route('**/api/agent-queue/status', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, counts: {} })
+  }));
+  await page.route('**/api/agent-queue/tasks**', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] })
+  }));
+  await page.goto('/workspace.html');
+  const tab = page.locator('#aiCommandCenterTab');
+  await expect(tab).toBeVisible();
+  await expect(tab.locator('xpath=..')).toHaveClass(/resource-switcher/);
+  await tab.click();
+  await expect(page.locator('#aiCommandCenterPanel')).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
