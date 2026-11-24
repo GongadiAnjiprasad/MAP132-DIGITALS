@@ -17,7 +17,7 @@ test('valid admin session reveals the AI Command Center and its setup shell', as
   const panel = page.locator('#aiCommandCenterPanel');
   await expect(panel).toBeVisible();
   await expect(panel.getByText('ADMIN SESSION VERIFIED')).toBeVisible();
-  await expect(panel.getByText('No AI calls, scheduled jobs, website edits or deployments are active.')).toBeVisible();
+  await expect(panel.getByText('Private durable task queue connected after deployment. Tasks can pause safely at free limits and resume after reset; daily recurring jobs are not enabled yet.')).toBeVisible();
   await expect(panel.getByText('Chief Coordinator')).toBeVisible();
 });
 
