@@ -7,11 +7,6 @@
 
   const state = { authenticated: false, connected: false, busy: false, refreshing: false, assets: [], cursor: null, pickerPromise: null, refreshPromise: null };
   const status = $('myDriveStatus');
-  const loginForm = $('myDriveLoginForm');
-  const loginPassword = $('myDriveAdminPassword');
-  const loginSubmit = $('myDriveLoginSubmit');
-  const passwordToggle = $('myDrivePasswordToggle');
-  const logoutButton = $('myDriveLogout');
   const gate = $('myDriveGate');
   const content = $('myDriveContent');
   const items = $('myDriveItems');
@@ -47,7 +42,7 @@
 
   function setBusy(value) {
     state.busy = value;
-    ['myDriveConnect', 'myDrivePicker', 'myDriveLogout', 'myDriveLoginSubmit'].forEach(id => {
+    ['myDriveConnect', 'myDrivePicker'].forEach(id => {
       const button = $(id);
       if (!button) return;
       const requiresConnection = id === 'myDrivePicker';
@@ -179,10 +174,9 @@
       state.authenticated = Boolean(session.authenticated);
       gate.hidden = state.authenticated;
       content.hidden = !state.authenticated;
-      logoutButton.hidden = !state.authenticated;
       if (!state.authenticated) {
         state.connected = false; state.assets = []; state.cursor = null; renderAssets();
-        showMessage('Enter your MAP132 Admin password to open My Drive.');
+        showMessage('Sign in through the Admin Dashboard to open My Drive.');
         return;
       }
       try {
@@ -209,7 +203,6 @@
     } catch (error) {
       state.authenticated = false;
       gate.hidden = false; content.hidden = true;
-      logoutButton.hidden = true;
       state.connected = false; state.assets = []; state.cursor = null; renderAssets();
       showMessage(error.status === 401 ? 'Enter your MAP132 Admin password to open My Drive.' : (error.message || 'Admin login required. Please try again.'), true);
     } finally {
@@ -218,38 +211,6 @@
       setBusy(false);
       finishRefresh();
     }
-  }
-
-  async function login(event) {
-    if (event) event.preventDefault();
-    if (state.busy || !loginPassword || !loginPassword.value) return;
-    setBusy(true);
-    showMessage('Signing in to MAP132…');
-    try {
-      await post('/api/admin/login', { password: loginPassword.value });
-      loginPassword.value = '';
-      await refreshState(true);
-      window.dispatchEvent(new Event('map132:admin-session-changed'));
-    } catch (error) {
-      showMessage(error.message || 'Admin login failed. Check the password and try again.', true);
-      setBusy(false);
-      if (loginPassword) loginPassword.focus();
-    }
-  }
-
-  async function logout() {
-    if (state.busy) return;
-    setBusy(true);
-    try {
-      await post('/api/admin/logout');
-      state.authenticated = false; state.connected = false; state.assets = []; state.cursor = null;
-      gate.hidden = false; content.hidden = true; logoutButton.hidden = true;
-      renderAssets();
-      window.dispatchEvent(new Event('map132:admin-session-changed'));
-      showMessage('Logged out. My Drive is now locked.');
-    } catch (error) {
-      showMessage(error.message || 'Could not log out. Please retry.', true);
-    } finally { setBusy(false); }
   }
 
   async function connectDrive() {
@@ -582,16 +543,6 @@
     finally { setBusy(false); }
   }
 
-  if (loginForm) loginForm.addEventListener('submit', login);
-  if (passwordToggle && loginPassword) passwordToggle.addEventListener('click', () => {
-    const reveal = loginPassword.type === 'password';
-    loginPassword.type = reveal ? 'text' : 'password';
-    passwordToggle.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
-    passwordToggle.setAttribute('aria-pressed', String(reveal));
-    passwordToggle.innerHTML = reveal
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4-.8"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-  });
   $('myDriveConnect').addEventListener('click', connectDrive);
   $('myDrivePicker').addEventListener('click', openFolderPicker);
   $('myDriveChooseZip').addEventListener('click', () => $('myDriveLocalZip').click());
