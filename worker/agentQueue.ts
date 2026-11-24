@@ -1,3 +1,5 @@
+import { DurableObject } from "cloudflare:workers";
+
 type QueueTask = {
   id: string;
   role: string;
@@ -56,15 +58,12 @@ function parseTask(row: any): QueueTask {
   };
 }
 
-export class AgentQueue {
-  private state: any;
-  private env: any;
+export class AgentQueue extends DurableObject<any> {
   private ready: Promise<void>;
 
-  constructor(state: any, env: any) {
-    this.state = state;
-    this.env = env;
-    this.ready = state.blockConcurrencyWhile(async () => {
+  constructor(ctx: any, env: any) {
+    super(ctx, env);
+    this.ready = ctx.blockConcurrencyWhile(async () => {
       state.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_tasks (
         id TEXT PRIMARY KEY,
         role TEXT NOT NULL,
@@ -94,7 +93,7 @@ export class AgentQueue {
     if (request.method === "GET" && path === "/status") return this.status();
     if (request.method === "GET" && path === "/tasks") {
       const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit") || 20)));
-      const rows = this.state.storage.sql.exec(
+      const rows = this.ctx.storage.sql.exec(
         "SELECT * FROM agent_tasks ORDER BY created_at DESC LIMIT ?", limit
       ).toArray();
       return json({ tasks: rows.map(parseTask) });
@@ -109,12 +108,12 @@ export class AgentQueue {
   }
 
   private async status() {
-    const rows = this.state.storage.sql.exec(
+    const rows = this.ctx.storage.sql.exec(
       "SELECT status, COUNT(*) AS count FROM agent_tasks GROUP BY status"
     ).toArray();
     const counts: Record<string, number> = {};
     for (const row of rows) counts[String(row.status)] = Number(row.count);
-    const budget = this.state.storage.sql.exec(
+    const budget = this.ctx.storage.sql.exec(
       "SELECT reserved_neurons FROM agent_daily_budget WHERE day = ?", dayKey()
     ).toArray()[0];
     return json({
@@ -139,11 +138,11 @@ export class AgentQueue {
     if (!this.env.AI) return json({ error: "Workers AI is not connected. Task was not queued." }, 503);
     const now = Date.now();
     const id = crypto.randomUUID();
-    this.state.storage.sql.exec(
+    this.ctx.storage.sql.exec(
       "INSERT INTO agent_tasks (id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, ?, ?, 'queued', 0, ?, ?, ?)",
       id, role, prompt, now, now, now
     );
-    await this.state.storage.setAlarm(now + 1000);
+    await this.ctx.storage.setAlarm(now + 1000);
     return json({ accepted: true, id, status: "queued" }, 202);
   }
 
@@ -152,7 +151,7 @@ export class AgentQueue {
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
     const checkpoint = JSON.stringify(body?.checkpoint ?? {});
     if (checkpoint.length > 12000) return json({ error: "Checkpoint is too large." }, 413);
-    this.state.storage.sql.exec(
+    this.ctx.storage.sql.exec(
       "UPDATE agent_tasks SET checkpoint = ?, updated_at = ? WHERE id = ?",
       checkpoint, Date.now(), id
     );
@@ -160,11 +159,11 @@ export class AgentQueue {
   }
 
   private async retry(id: string) {
-    const result = this.state.storage.sql.exec(
+    const result = this.ctx.storage.sql.exec(
       "UPDATE agent_tasks SET status = 'queued', attempts = 0, next_run_at = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ? AND status IN ('failed','waiting_for_free_quota')",
       Date.now(), Date.now(), id
     );
-    await this.state.storage.setAlarm(Date.now() + 1000);
+    await this.ctx.storage.setAlarm(Date.now() + 1000);
     return json({ retried: true, changed: Number((result as any).rowsWritten || 0) > 0 });
   }
 
@@ -172,18 +171,18 @@ export class AgentQueue {
     await this.ready;
     if (!this.env.AI) return;
     const now = Date.now();
-    this.state.storage.sql.exec("UPDATE agent_tasks SET status = 'queued', updated_at = ? WHERE status = 'waiting_for_free_quota' AND next_run_at <= ?", now, now);
-    const task = this.state.storage.transactionSync(() => {
-      this.state.storage.sql.exec(
+    this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = 'queued', updated_at = ? WHERE status = 'waiting_for_free_quota' AND next_run_at <= ?", now, now);
+    const task = this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec(
         "UPDATE agent_tasks SET status = 'queued', lease_until = 0, next_run_at = ?, updated_at = ? WHERE status = 'running' AND lease_until < ?",
         now, now, now
       );
-      const row = this.state.storage.sql.exec(
+      const row = this.ctx.storage.sql.exec(
         "SELECT * FROM agent_tasks WHERE status IN ('queued','retry_wait') AND next_run_at <= ? ORDER BY created_at ASC LIMIT 1",
         now
       ).toArray()[0];
       if (!row) return null;
-      this.state.storage.sql.exec(
+      this.ctx.storage.sql.exec(
         "UPDATE agent_tasks SET status = 'running', attempts = attempts + 1, lease_until = ?, updated_at = ? WHERE id = ?",
         now + 180000, now, row.id
       );
@@ -192,20 +191,20 @@ export class AgentQueue {
     if (!task) return;
 
     const budgetDay = dayKey();
-    const budget = this.state.storage.transactionSync(() => {
-      const row = this.state.storage.sql.exec(
+    const budget = this.ctx.storage.transactionSync(() => {
+      const row = this.ctx.storage.sql.exec(
         "SELECT reserved_neurons FROM agent_daily_budget WHERE day = ?", budgetDay
       ).toArray()[0];
       const used = Number(row?.reserved_neurons || 0);
       if (used + RESERVED_NEURONS_PER_TASK > DAILY_AGENT_NEURONS) return false;
-      this.state.storage.sql.exec(
+      this.ctx.storage.sql.exec(
         "INSERT INTO agent_daily_budget (day, reserved_neurons) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET reserved_neurons = excluded.reserved_neurons",
         budgetDay, used + RESERVED_NEURONS_PER_TASK
       );
       return true;
     });
     if (!budget) {
-      this.state.storage.sql.exec(
+      this.ctx.storage.sql.exec(
         "UPDATE agent_tasks SET status = 'waiting_for_free_quota', lease_until = 0, next_run_at = ?, error = 'Daily agent allowance reached; waiting for UTC reset.', updated_at = ? WHERE id = ?",
         nextUtcReset(now), now, task.id
       );
@@ -251,7 +250,7 @@ export class AgentQueue {
       }
     }
 
-    this.state.storage.sql.exec(
+    this.ctx.storage.sql.exec(
       "UPDATE agent_tasks SET status = 'completed', output = ?, checkpoint = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ?",
       output.slice(0, 50000), JSON.stringify({ stage: "completed", model: usedModel }), Date.now(), task.id
     );
@@ -260,18 +259,18 @@ export class AgentQueue {
 
   private async waitForQuota(task: QueueTask, detail: string) {
     const next = nextUtcReset();
-    this.state.storage.sql.exec(
+    this.ctx.storage.sql.exec(
       "UPDATE agent_tasks SET status = 'waiting_for_free_quota', lease_until = 0, next_run_at = ?, error = ?, checkpoint = ?, updated_at = ? WHERE id = ?",
       next, detail.slice(0, 1000), JSON.stringify({ stage: "waiting_for_free_quota" }), Date.now(), task.id
     );
-    await this.state.storage.setAlarm(next);
+    await this.ctx.storage.setAlarm(next);
   }
 
   private async retryOrFail(task: QueueTask, detail: string) {
     const now = Date.now();
     const failed = task.attempts >= MAX_ATTEMPTS;
     const delay = Math.min(60 * 60 * 1000, 30000 * (2 ** Math.max(0, task.attempts - 1)));
-    this.state.storage.sql.exec(
+    this.ctx.storage.sql.exec(
       "UPDATE agent_tasks SET status = ?, next_run_at = ?, lease_until = 0, error = ?, checkpoint = ?, updated_at = ? WHERE id = ?",
       failed ? "failed" : "retry_wait", failed ? now : now + delay, detail.slice(0, 1000),
       JSON.stringify({ stage: failed ? "failed" : "retry_wait", attempt: task.attempts }), now, task.id
@@ -280,9 +279,9 @@ export class AgentQueue {
   }
 
   private async scheduleNext() {
-    const row = this.state.storage.sql.exec(
+    const row = this.ctx.storage.sql.exec(
       "SELECT MIN(next_run_at) AS next_run_at FROM agent_tasks WHERE status IN ('queued','retry_wait','waiting_for_free_quota')"
     ).toArray()[0];
-    if (row?.next_run_at) await this.state.storage.setAlarm(Math.max(Date.now() + 1000, Number(row.next_run_at)));
+    if (row?.next_run_at) await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, Number(row.next_run_at)));
   }
 }
