@@ -4,30 +4,26 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('critical showcase image is preloaded at the exact optimized URL', () => {
+test('hero showcase uses only published Drive videos and never loads stock/demo thumbnails', () => {
   const html = read('../index.html');
-  const showcase = read('../src/demoShowcase.ts');
-  const sourceUrl = 'photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=720&q=72';
-  const htmlUrl = 'photo-1519608487953-e999c86e7455?auto=format&amp;fit=crop&amp;w=720&amp;q=72';
-  assert.ok(html.includes(htmlUrl));
-  assert.ok(showcase.includes(sourceUrl));
-});
-
-test('showcase photos use reduced delivery dimensions and quality', () => {
-  const source = read('../src/demoShowcase.ts');
-  assert.equal(source.split('w=720&q=72').length - 1, 8);
-  assert.ok(!source.includes('w=1100&q=85'));
-});
-
-test('hero service tiles prefer published Drive videos and fall back to labelled demo footage', () => {
   const source = read('../src/HomeSlider.tsx');
   assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)}"));
-  assert.ok(source.includes('DEMO_SHOWCASE'));
-  assert.ok(source.includes('demoHeroVideos[index].video'));
-  assert.ok(source.includes('heroDemoPreview'));
-  assert.ok(source.includes('Reference footage, not client work'));
-  assert.ok(source.includes('Published MAP132 videos appear first'));
-  assert.ok(!source.includes('YOUR WORK WILL APPEAR HERE'));
+  assert.ok(source.includes('ms-service-tile-empty'));
+  assert.ok(source.includes('aria-disabled={!driveVideos.length}'));
+  assert.ok(!source.includes('demoHeroVideos'));
+  assert.ok(!source.includes('heroDemoPreview'));
+  assert.ok(!source.includes('DEMO_SHOWCASE'));
+  assert.ok(!source.includes('pexels.com'));
+  assert.ok(!html.includes('images.unsplash.com'));
+});
+
+test('font stylesheet is preloaded without a stock image request', () => {
+  const html = read('../index.html');
+  const css = read('../src/index.css');
+  assert.ok(html.includes('href="https://fonts.googleapis.com"'));
+  assert.ok(html.includes('rel="preload" as="style"'));
+  assert.ok(!html.includes('images.unsplash.com'));
+  assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 
 test('brand logo uses generated transparent WebP while retaining PNG fallback', () => {
@@ -57,13 +53,13 @@ test('feedback launcher reveal avoids animated layout and paint-heavy properties
   assert.ok(!block.includes('transition:padding'));
 });
 
-test('font CSS is non-blocking and the LCP image has an early connection and preload', () => {
+test('font CSS is non-blocking and LCP stylesheet is preloaded without stock images', () => {
   const html = read('../index.html');
   const css = read('../src/index.css');
-  assert.ok(html.includes('href="https://images.unsplash.com"'));
-  assert.ok(html.includes('rel="preload" as="image"'));
+  assert.ok(html.includes('href="https://fonts.googleapis.com"'));
   assert.ok(html.includes('rel="preload" as="style"'));
-  assert.ok(!css.includes('@import url(\'https://fonts.googleapis.com'));
+  assert.ok(!html.includes('images.unsplash.com'));
+  assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 test('SVG and HTML favicon references use the optimized logo, not the 3.5 MB PNG', () => {
   const favicon = read('../public/favicon.svg');
