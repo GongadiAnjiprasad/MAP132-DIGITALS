@@ -231,7 +231,7 @@ export class AgentQueue extends DurableObject<any> {
       // Deterministic failure/success simulation is available only in the local test config.
       // It never calls a provider and cannot be enabled by a production request.
       if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
-        const scenario = task.prompt.match(/^\\[TEST:([a-z-]+)\\]/)?.[1] || "success";
+        const scenario = task.prompt.match(/^\[TEST:([a-z-]+)\]/)?.[1] || "success";
         if (scenario === "quota" && model === MODEL_PRIMARY) {
           throw new Error("Daily Neurons limit exceeded (local test simulation).");
         }
