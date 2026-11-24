@@ -215,18 +215,6 @@ export class AgentQueue extends DurableObject<any> {
       return;
     }
 
-    // This branch is enabled only by wrangler.agent-test.toml for local Vitest runs.
-    // That test config has no AI binding, secrets, KV, R2, or production resources.
-    if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
-      const output = "LOCAL TEST MOCK — " + task.role + ": " + task.prompt.slice(0, 240);
-      this.ctx.storage.sql.exec(
-        "UPDATE agent_tasks SET status = 'completed', output = ?, checkpoint = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ?",
-        output, JSON.stringify({ stage: "completed", model: "local-test-mock" }), Date.now(), task.id
-      );
-      await this.scheduleNext();
-      return;
-    }
-
     const system = ROLE_GUIDANCE[task.role] +
       " You are one role in the private MAP132 DIGITALS agent team. Use only zero-cost resources. Do not claim actions you did not perform. Do not access or expose client-private information. Never deploy, publish, spend money, enable billing, or change production. Return concise, actionable output and clearly label uncertainty.";
     const messages = [
@@ -239,10 +227,29 @@ export class AgentQueue extends DurableObject<any> {
     );
     let output = "";
     let usedModel = MODEL_PRIMARY;
-    try {
-      const result: any = await this.env.AI.run(MODEL_PRIMARY, {
+    const runModel = async (model: string) => {
+      // Deterministic failure/success simulation is available only in the local test config.
+      // It never calls a provider and cannot be enabled by a production request.
+      if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
+        const scenario = task.prompt.match(/^\\[TEST:([a-z-]+)\\]/)?.[1] || "success";
+        if (scenario === "quota" && model === MODEL_PRIMARY) {
+          throw new Error("Daily Neurons limit exceeded (local test simulation).");
+        }
+        if (scenario === "fallback" && model === MODEL_PRIMARY) {
+          throw new Error("Simulated primary model unavailable.");
+        }
+        if (scenario === "retry") {
+          throw new Error("Simulated provider connection failure.");
+        }
+        const label = scenario === "fallback" && model === MODEL_FALLBACK ? "FALLBACK" : "PRIMARY";
+        return { response: "LOCAL TEST MOCK " + label + " — " + task.role + ": " + task.prompt.slice(0, 240) };
+      }
+      return this.env.AI.run(model, {
         messages, max_completion_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2
       });
+    };
+    try {
+      const result: any = await runModel(MODEL_PRIMARY);
       output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
       if (!output) throw new Error("Workers AI returned an empty response.");
     } catch (primaryError) {
@@ -257,9 +264,7 @@ export class AgentQueue extends DurableObject<any> {
           JSON.stringify({ stage: "free_model_fallback_started", primaryError: message.slice(0, 300) }), Date.now(), task.id
         );
         usedModel = MODEL_FALLBACK;
-        const result: any = await this.env.AI.run(MODEL_FALLBACK, {
-          messages, max_completion_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2
-        });
+        const result: any = await runModel(MODEL_FALLBACK);
         output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
         if (!output) throw new Error("Free fallback model returned an empty response.");
       } catch (fallbackError) {
