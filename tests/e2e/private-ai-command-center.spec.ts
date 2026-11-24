@@ -10,6 +10,8 @@ test('AI Command Center stays hidden without a valid admin session or preview ma
 
 test('valid admin session reveals the AI Command Center and its setup shell', async ({ page }) => {
   await page.route('**/api/admin/session', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true }) }));
+  await page.route('**/api/agent-queue/status', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, counts: {} }) }));
+  await page.route('**/api/agent-queue/tasks**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] }) }));
   await page.goto('/workspace.html');
   const tab = page.locator('#aiCommandCenterTab');
   await expect(tab).toBeVisible();
