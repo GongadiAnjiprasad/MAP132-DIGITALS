@@ -64,7 +64,7 @@ export class AgentQueue extends DurableObject<any> {
   constructor(ctx: any, env: any) {
     super(ctx, env);
     this.ready = ctx.blockConcurrencyWhile(async () => {
-      state.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_tasks (
+      this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_tasks (
         id TEXT PRIMARY KEY,
         role TEXT NOT NULL,
         prompt TEXT NOT NULL,
@@ -78,11 +78,11 @@ export class AgentQueue extends DurableObject<any> {
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )`);
-      state.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_daily_budget (
+      this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_daily_budget (
         day TEXT PRIMARY KEY,
         reserved_neurons INTEGER NOT NULL DEFAULT 0
       )`);
-      state.storage.sql.exec("CREATE INDEX IF NOT EXISTS agent_tasks_due ON agent_tasks(status, next_run_at, created_at)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS agent_tasks_due ON agent_tasks(status, next_run_at, created_at)");
     });
   }
 
