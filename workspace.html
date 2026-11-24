@@ -251,6 +251,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .resource-pill{min-height:64px;padding:8px 5px}
  .resource-pill strong{font-size:11px}
 }
+
+/* Private AI Command Center — uses the existing MAP132 workspace palette. */
+[hidden]{display:none!important}
+.ai-command-panel{margin:28px 0;padding:clamp(17px,2.4vw,28px);background:linear-gradient(145deg,#171a21,#101217);border:1px solid var(--line);min-width:0}
+.ai-command-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}.ai-command-head h2{margin:7px 0;font-size:clamp(23px,3vw,30px)}.ai-command-head p,.ai-section-title p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.ai-private-pill{padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.1em}
+.ai-command-notice{display:grid;gap:5px;margin:18px 0;padding:14px 16px;border:1px solid var(--line);background:#0b0d11;color:var(--ink);font-size:12px;line-height:1.55}.ai-command-notice strong{color:var(--gold)}.ai-command-notice span{color:var(--muted)}
+.ai-command-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 26px}.ai-command-stats article,.ai-agent-card,.ai-command-lower article{min-width:0;border:1px solid var(--line);background:#0b0d11;padding:14px;border-radius:8px}.ai-command-stats small{display:block;color:var(--muted);font-size:9px;letter-spacing:.1em}.ai-command-stats strong{display:block;margin:7px 0 4px;font-size:15px}.ai-command-stats span{display:block;color:var(--muted);font-size:10px;line-height:1.5}
+.ai-section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}.ai-section-title h3,.ai-command-lower h3{margin:0 0 4px;font-size:17px}.ai-section-title>span{color:var(--gold);font-size:9px;letter-spacing:.1em}.ai-agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ai-agent-card{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px 10px;align-items:start}.ai-agent-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid var(--line);border-radius:7px;color:var(--gold);font-size:15px}.ai-agent-card strong{font-size:12px}.ai-agent-card p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}.ai-agent-card>small{grid-column:2;color:var(--gold);font-size:8px;font-weight:800;letter-spacing:.09em}
+.ai-command-lower{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}.ai-command-lower article{padding:16px}.ai-command-lower ul{margin:10px 0 0;padding-left:17px;color:var(--muted);font-size:10px;line-height:1.8}.ai-empty{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.6}.ai-command-foot{margin:15px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:650px){.ai-command-stats{grid-template-columns:1fr}.ai-agent-grid,.ai-command-lower{grid-template-columns:1fr}.ai-agent-card{padding:12px}}
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <section class="welcome"><div class="kicker">Private creator area · Workspace</div><h1>Your creative control room.</h1><p>Organise your brand resources, editing references, reusable assets and project links in one place.</p></section>
 <nav class="resource-switcher" aria-label="Choose resource library">
@@ -258,7 +268,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <button type="button" class="resource-pill" data-resource-view="fonts" aria-pressed="false"><span class="resource-pill-icon">Aa</span><strong>Cinematic Fonts</strong></button>
  <button type="button" class="resource-pill" data-resource-view="audio-stems" aria-pressed="false"><span class="resource-pill-icon">♫</span><strong>Audio Separator</strong></button>
  <button type="button" class="resource-pill" data-resource-view="my-drive" aria-pressed="false"><span class="resource-pill-icon">☁</span><strong>My Drive</strong></button>
+ <button type="button" class="resource-pill ai-command-tab" id="aiCommandCenterTab" data-resource-view="ai-command-center" aria-pressed="false" hidden><span class="resource-pill-icon">✦</span><strong>AI Command Center</strong></button>
 </nav>
+
+<section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" hidden>
+ <div class="ai-command-head"><div><div class="kicker">MAP132 · PRIVATE CONTROL ROOM</div><h2>AI Command Center</h2><p>One place to coordinate website research, quality checks and personal creative experiments.</p></div><span class="ai-private-pill">PRIVATE WORKSPACE</span></div>
+ <div class="ai-command-notice" role="status"><strong id="aiCommandCenterAccess">Checking private access…</strong><span id="aiCommandCenterRuntime">This is the initial setup screen. No AI agents are running.</span></div>
+ <div class="ai-command-stats">
+  <article><small>AI RUNTIME</small><strong>Not connected</strong><span>No model or agent execution enabled</span></article>
+  <article><small>AUTOMATIONS</small><strong>Not active</strong><span>No background schedules enabled</span></article>
+  <article><small>BUDGET POLICY</small><strong>₹0 only</strong><span>No paid API or billing fallback</span></article>
+ </div>
+ <div class="ai-section-title"><div><h3>Agent team</h3><p>Role definitions for the first build stage — not active agents yet.</p></div><span>7 ROLES</span></div>
+ <div class="ai-agent-grid">
+  <article class="ai-agent-card"><span class="ai-agent-icon">✦</span><div><strong>Chief Coordinator</strong><p>Organises work, prioritises tasks and prepares one clear report.</p></div><small>NOT CONNECTED</small></article>
+  <article class="ai-agent-card"><span class="ai-agent-icon">⌘</span><div><strong>Website Monitor & QA</strong><p>Checks availability, broken links, errors and mobile behaviour.</p></div><small>NOT CONNECTED</small></article>
+  <article class="ai-agent-card"><span class="ai-agent-icon">◈</span><div><strong>Design Research</strong><p>Studies strong global website references and suggests useful UX improvements.</p></div><small>NOT CONNECTED</small></article>
+  <article class="ai-agent-card"><span class="ai-agent-icon">⌕</span><div><strong>SEO & Discovery</strong><p>Reviews technical SEO, indexing signals and relevant search opportunities.</p></div><small>NOT CONNECTED</small></article>
+  <article class="ai-agent-card"><span class="ai-agent-icon">▶</span><div><strong>Creative Editing Lab</strong><p>Supports personal editing experiments and learning — not client work.</p></div><small>NOT CONNECTED</small></article>
+  <article class="ai-agent-card"><span class="ai-agent-icon">♫</span><div><strong>Asset & Licence Scout</strong><p>Finds free fonts, music and effects, then checks source licence details.</p></div><small>NOT CONNECTED</small></article>
+  <article class="ai-agent-card"><span class="ai-agent-icon">▤</span><div><strong>Reports & Quota Guard</strong><p>Tracks task results and stops work when free limits are reached.</p></div><small>NOT CONNECTED</small></article>
+ </div>
+ <div class="ai-command-lower">
+  <article><h3>Activity</h3><p class="ai-empty">No agent tasks have run yet. Activity will appear here after the runtime is built and connected.</p></article>
+  <article><h3>Safety rules</h3><ul><li>₹0 budget — no paid services or automatic upgrades.</li><li>Website changes stay in an isolated preview and test branch.</li><li>Live production deployment always requires your approval.</li><li>MAP132 logo colours and current workspace tools stay unchanged.</li></ul></article>
+ </div>
+ <p class="ai-command-foot">Setup stage 1 · Dashboard shell only · No AI calls, scheduled jobs, website edits or deployments are active.</p>
+</section>
+
 <div class="notice"><strong>Storage & privacy note:</strong> Free Sources remain online catalogues. My Drive reads selected Drive folders without changing the originals. Imported fonts and assets are copied into your Google Drive folder “MAP132 DIGITALS Resources” and listed from encrypted MAP132 metadata. Licences remain unverified until checked. Do not use this workspace as a client-confidential file vault.</div>
 
 <section class="sfx-panel resource-panel" id="cinematic-sfx" data-resource-panel="sounds">
@@ -337,6 +374,36 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 // Switch the two resource libraries in-place without scrolling the workspace.
 (()=>{const buttons=[...document.querySelectorAll('[data-resource-view]')],panels=[...document.querySelectorAll('[data-resource-panel]')];if(!buttons.length||!panels.length)return;function show(view){buttons.forEach(b=>{const active=b.dataset.resourceView===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});panels.forEach(p=>{p.hidden=p.dataset.resourcePanel!==view})}document.querySelector('.resource-switcher').addEventListener('click',e=>{const b=e.target.closest('[data-resource-view]');if(b)show(b.dataset.resourceView)});show('sounds')})();
-</script><script src="my-drive-resource-manager.js" defer></script><script type="importmap">{"imports":{"onnxruntime-web":"https://esm.sh/onnxruntime-web@1.29.0"}}</script><script type="module" src="audio-stem-separator.js"></script><!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
+</script><script>
+// Show the AI Command Center tab only for a valid MAP132 admin session.
+// The isolated preview has a preview-only, read-only marker endpoint; production does not.
+(async()=>{
+ const tab=document.getElementById('aiCommandCenterTab');
+ const panel=document.getElementById('aiCommandCenterPanel');
+ const access=document.getElementById('aiCommandCenterAccess');
+ const runtime=document.getElementById('aiCommandCenterRuntime');
+ if(!tab||!panel)return;
+ const reveal=(mode)=>{
+  tab.hidden=false;
+  if(mode==='preview'){
+   access.textContent='ISOLATED PREVIEW · UI REVIEW ONLY';
+   runtime.textContent='No production data, admin actions or AI execution are available in this preview.';
+  }else{
+   access.textContent='ADMIN SESSION VERIFIED';
+   runtime.textContent='This is the initial setup screen. No AI agents are running yet.';
+  }
+ };
+ try{
+  const session=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});
+  if(session.ok){const data=await session.json();if(data.authenticated===true){reveal('admin');return;}}
+ }catch{}
+ try{
+  const preview=await fetch('/api/_workspace-preview',{cache:'no-store'});
+  if(preview.ok){const data=await preview.json();if(data.preview===true){reveal('preview');return;}}
+ }catch{}
+ tab.hidden=true;panel.hidden=true;
+})();
+</script>
+<script src="my-drive-resource-manager.js" defer></script><script type="importmap">{"imports":{"onnxruntime-web":"https://esm.sh/onnxruntime-web@1.29.0"}}</script><script type="module" src="audio-stem-separator.js"></script><!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
 <!-- MAP132 Telugu preview fix deploy trigger 2026-11-05 -->
 </body></html>
