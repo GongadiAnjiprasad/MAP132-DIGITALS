@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      approve_production:
+        description: "Explicitly approve deploying this tested main-branch commit to production"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,8 +57,8 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.160.1"
           command: deploy --config wrangler.preview.toml
-      - name: Deploy Worker and static website
-        if: github.event_name != 'pull_request'
+      - name: Deploy Worker and static website to production (manual approval only)
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approve_production
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
