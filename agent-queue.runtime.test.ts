@@ -1,0 +1,113 @@
+import { env, exports } from "cloudflare:workers";
+import { afterEach, describe, expect, it } from "vitest";
+import { evictDurableObject, reset, runDurableObjectAlarm } from "cloudflare:test";
+
+const worker = (exports as any).default;
+const TEST_PASSWORD = "local-agent-test-only-password";
+const queueNamespace = (env as any).AGENT_QUEUE;
+
+async function request(path: string, init: RequestInit = {}) {
+  return worker.fetch(new Request("https://map132-agent-test.local" + path, init));
+}
+
+async function loginCookie(): Promise<string> {
+  const response = await request("/api/admin/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: TEST_PASSWORD }),
+  });
+  expect(response.status).toBe(200);
+  const cookie = response.headers.get("Set-Cookie")?.split(";")[0];
+  expect(cookie).toBeTruthy();
+  return cookie as string;
+}
+
+async function adminRequest(path: string, init: RequestInit = {}) {
+  const cookie = await loginCookie();
+  const headers = new Headers(init.headers);
+  headers.set("Cookie", cookie);
+  return request(path, { ...init, headers });
+}
+
+function queueStub() {
+  const id = queueNamespace.idFromName("map132-private-agent-queue");
+  return queueNamespace.get(id);
+}
+
+async function enqueue(cookie: string, prompt = "Check the private workspace task flow.") {
+  return request("/api/agent-queue/tasks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ role: "coordinator", prompt }),
+  });
+}
+
+afterEach(async () => {
+  await reset();
+});
+
+describe.sequential("MAP132 private agent queue — local Workers runtime", () => {
+  it("rejects queue access without an authenticated admin session", async () => {
+    const response = await request("/api/agent-queue/status");
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ error: "MAP132 Admin login required." });
+  });
+
+  it("validates agent roles and prompt length before accepting work", async () => {
+    const cookie = await loginCookie();
+    const badRole = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "visitor", prompt: "Do not accept this role." }),
+    });
+    expect(badRole.status).toBe(400);
+
+    const longPrompt = await enqueue(cookie, "x".repeat(6001));
+    expect(longPrompt.status).toBe(400);
+  });
+
+  it("processes a task with local mock inference and preserves SQLite state after eviction", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie);
+    expect(accepted.status).toBe(202);
+    const acceptedBody = await accepted.json() as { id: string; status: string };
+    expect(acceptedBody.status).toBe("queued");
+
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const tasksResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    expect(tasksResponse.status).toBe(200);
+    const tasksBody = await tasksResponse.json() as { tasks: Array<{ id: string; status: string; output: string }> };
+    const task = tasksBody.tasks.find(item => item.id === acceptedBody.id);
+    expect(task?.status).toBe("completed");
+    expect(task?.output).toContain("LOCAL TEST MOCK");
+
+    const statusResponse = await request("/api/agent-queue/status", { headers: { Cookie: cookie } });
+    const status = await statusResponse.json() as { reservedNeuronsToday: number };
+    expect(status.reservedNeuronsToday).toBe(200);
+
+    await evictDurableObject(stub);
+    const afterEviction = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const persisted = await afterEviction.json() as { tasks: Array<{ id: string; status: string }> };
+    expect(persisted.tasks.find(item => item.id === acceptedBody.id)?.status).toBe("completed");
+  });
+
+  it("pauses additional tasks at the configured local daily reserve without calling a paid provider", async () => {
+    const cookie = await loginCookie();
+    for (let index = 0; index < 11; index += 1) {
+      const accepted = await enqueue(cookie, "Quota guard test task " + index);
+      expect(accepted.status).toBe(202);
+    }
+
+    const stub = queueStub();
+    for (let index = 0; index < 11; index += 1) {
+      expect(await runDurableObjectAlarm(stub)).toBe(true);
+    }
+
+    const statusResponse = await request("/api/agent-queue/status", { headers: { Cookie: cookie } });
+    const status = await statusResponse.json() as { reservedNeuronsToday: number; counts: Record<string, number> };
+    expect(status.reservedNeuronsToday).toBe(2000);
+    expect(status.counts.waiting_for_free_quota).toBe(1);
+  });
+});
