@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
       - name: Generate optimized transparent brand logo
         run: npx --yes sharp-cli@6.1.0 -i public/resources/Logo.png -o public/resources/Logo.webp -f webp -q 90 --alphaQuality 100 resize 1200
       - name: Verify optimized brand logo
