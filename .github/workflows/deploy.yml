@@ -41,6 +41,8 @@ jobs:
           name: unit-test-output-${{ github.run_id }}
           path: test-output.log
           if-no-files-found: ignore
+      - name: Test private AI queue in isolated local Workers runtime
+        run: npm run test:agents
       - name: Install mobile browser
         run: npx playwright install chromium
       - name: Test mobile swipe interactions
