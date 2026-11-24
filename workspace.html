@@ -379,15 +379,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 // Switch the two resource libraries in-place without scrolling the workspace.
 (()=>{const buttons=[...document.querySelectorAll('[data-resource-view]')],panels=[...document.querySelectorAll('[data-resource-panel]')];if(!buttons.length||!panels.length)return;function show(view){buttons.forEach(b=>{const active=b.dataset.resourceView===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});panels.forEach(p=>{p.hidden=p.dataset.resourcePanel!==view})}document.querySelector('.resource-switcher').addEventListener('click',e=>{const b=e.target.closest('[data-resource-view]');if(b)show(b.dataset.resourceView)});show('sounds')})();
 </script><script>
-// Show the AI Command Center tab only for a valid MAP132 admin session.
-// The isolated preview has a preview-only, read-only marker endpoint; production does not.
-(async()=>{
+// Keep the private AI tab in sync with the live Admin session without reloading Workspace.
+(()=>{
  const tab=document.getElementById('aiCommandCenterTab');
  const panel=document.getElementById('aiCommandCenterPanel');
  const access=document.getElementById('aiCommandCenterAccess');
  const runtime=document.getElementById('aiCommandCenterRuntime');
  if(!tab||!panel)return;
- const reveal=(mode)=>{
+ let checkVersion=0;
+ const reveal=mode=>{
   tab.hidden=false;
   if(mode==='preview'){
    access.textContent='ISOLATED PREVIEW · UI REVIEW ONLY';
@@ -397,15 +397,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    runtime.textContent='Private durable task queue connected after deployment. Tasks can pause safely at free limits and resume after reset; daily recurring jobs are not enabled yet.';
   }
  };
- try{
-  const session=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});
-  if(session.ok){const data=await session.json();if(data.authenticated===true){reveal('admin');return;}}
- }catch{}
- try{
-  const preview=await fetch('/api/_workspace-preview',{cache:'no-store'});
-  if(preview.ok){const data=await preview.json();if(data.preview===true){reveal('preview');return;}}
- }catch{}
- tab.hidden=true;panel.hidden=true;
+ const refreshAccess=async()=>{
+  const version=++checkVersion;
+  let mode='';
+  try{
+   const session=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});
+   if(session.ok){const data=await session.json();if(data.authenticated===true)mode='admin';}
+  }catch{}
+  if(!mode){
+   try{
+    const preview=await fetch('/api/_workspace-preview',{cache:'no-store'});
+    if(preview.ok){const data=await preview.json();if(data.preview===true)mode='preview';}
+   }catch{}
+  }
+  if(version!==checkVersion)return;
+  if(mode)reveal(mode);
+  else{tab.hidden=true;panel.hidden=true;}
+ };
+ window.addEventListener('map132:admin-session-changed',refreshAccess);
+ window.addEventListener('focus',refreshAccess);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAccess();});
+ void refreshAccess();
 })();
 </script>
 <script src="my-drive-resource-manager.js" defer></script><script type="importmap">{"imports":{"onnxruntime-web":"https://esm.sh/onnxruntime-web@1.29.0"}}</script><script type="module" src="/audio-stem-separator.js"></script><script>
@@ -437,10 +449,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const session=async()=>{
   try{const r=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();return r.ok&&d.authenticated===true;}catch{return false;}
  };
- session().then(ok=>{
+ const syncSession=async()=>{
+  const ok=await session();
   if(!ok){form.hidden=true;submit.disabled=true;setStatus('Admin session required. Preview mode is read-only.');return;}
-  load();
- });
+  submit.disabled=false;
+  await load();
+ };
+ window.addEventListener('map132:admin-session-changed',syncSession);
+ void syncSession();
  refresh.addEventListener('click',load);
  form.addEventListener('submit',async event=>{
   event.preventDefault();
