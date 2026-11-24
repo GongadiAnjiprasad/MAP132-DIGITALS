@@ -16,85 +16,48 @@ test('My Drive remains an independent tab and does not replace Free Sources', as
   await expect(sounds).toBeVisible();
 });
 
-test('Signed-out users see inline Admin login and cannot access My Drive content', async ({ page }) => {
+test('Signed-out Workspace points to the existing Admin Dashboard login and never asks for a second password', async ({ page }) => {
   await page.route('**/api/admin/session', route => route.fulfill({
     status: 401, contentType: 'application/json', body: JSON.stringify({ authenticated: false, error: 'Admin session required.' })
   }));
   await page.goto('/workspace.html');
   await page.locator('[data-resource-view="my-drive"]').click();
   await expect(page.locator('#myDriveGate')).toBeVisible();
-  await expect(page.locator('#myDriveLoginForm')).toBeVisible();
-  await expect(page.locator('#myDriveAdminPassword')).toHaveAttribute('type', 'password');
-  await expect(page.locator('#myDriveLoginSubmit')).toHaveText('Login');
+  await expect(page.locator('#myDriveGate')).toContainText('Sign in once through the MAP132 Admin Dashboard');
+  await expect(page.locator('#myDriveGate a')).toHaveAttribute('href', '/#admin');
+  await expect(page.locator('#myDriveLoginForm')).toHaveCount(0);
+  await expect(page.locator('#myDriveAdminPassword')).toHaveCount(0);
+  await expect(page.locator('#myDriveLogout')).toHaveCount(0);
   await expect(page.locator('#myDriveContent')).toBeHidden();
-  await expect(page.locator('#myDriveLogout')).toBeHidden();
-  await expect(page.locator('#myDriveStatus')).toContainText('Admin password');
 });
-
-test('Inline Admin login persists the HttpOnly session cookie across real same-origin requests and Logout clears it', async ({ page }) => {
-  const cookieValue = 'browser-session-regression-token';
-  let loginRequests = 0;
-  let sessionRequests = 0;
-  let logoutRequests = 0;
-
+test('Workspace reuses the existing Admin Dashboard session cookie without a second login', async ({ page, context }) => {
+  await context.addCookies([{
+    name: 'map132_admin', value: 'existing-dashboard-session', url: 'http://127.0.0.1:5173',
+    httpOnly: true, secure: false, sameSite: 'Lax'
+  }]);
+  let sessionCookieSeen = false;
   await page.route('**/api/admin/session', async route => {
-    sessionRequests += 1;
-    const cookie = route.request().headers()['cookie'] || '';
-    const authenticated = cookie.split(';').some(part => part.trim() === 'map132_admin=' + cookieValue);
+    sessionCookieSeen = (route.request().headers()['cookie'] || '').includes('map132_admin=existing-dashboard-session');
     await route.fulfill({
-      status: authenticated ? 200 : 401,
+      status: sessionCookieSeen ? 200 : 401,
       contentType: 'application/json',
-      body: JSON.stringify({ authenticated })
-    });
-  });
-  await page.route('**/api/admin/login', async route => {
-    loginRequests += 1;
-    const body = route.request().postDataJSON();
-    if (body.password !== 'correct-password') {
-      await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Incorrect admin password.' }) });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'Set-Cookie': 'map132_admin=' + cookieValue + '; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800' },
-      body: JSON.stringify({ authenticated: true })
+      body: JSON.stringify({ authenticated: sessionCookieSeen })
     });
   });
   await page.route('**/api/my-drive/session', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ connected: false, expiresAt: null })
   }));
-  await page.route('**/api/admin/logout', async route => {
-    logoutRequests += 1;
-    const cookie = route.request().headers()['cookie'] || '';
-    expect(cookie).toContain('map132_admin=' + cookieValue);
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'Set-Cookie': 'map132_admin=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0' },
-      body: JSON.stringify({ signedOut: true })
-    });
-  });
-
   await page.goto('/workspace.html');
-  await page.locator('[data-resource-view="my-drive"]').click();
-  await page.locator('#myDriveAdminPassword').fill('correct-password');
-  await page.locator('#myDriveLoginSubmit').click();
-
+  await expect(page.locator('#myDriveGate')).toBeHidden();
   await expect(page.locator('#myDriveContent')).toBeVisible();
-  await expect(page.locator('#myDriveLoginForm')).toBeHidden();
-  await expect(page.locator('#myDriveLogout')).toBeVisible();
-  await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === 'map132_admin' && cookie.value === cookieValue && cookie.httpOnly && cookie.secure)).toBe(true);
-  expect(loginRequests).toBe(1);
-  expect(sessionRequests).toBeGreaterThanOrEqual(2);
-
-  await page.locator('#myDriveLogout').click();
-  await expect(page.locator('#myDriveContent')).toBeHidden();
-  await expect(page.locator('#myDriveLoginForm')).toBeVisible();
-  await expect(page.locator('#myDriveStatus')).toContainText('Logged out');
-  await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === 'map132_admin' && cookie.value === '')).toBe(false);
-  expect(logoutRequests).toBe(1);
+  await expect(page.locator('#myDriveStatus')).toContainText('Connect Google Drive');
+  await expect(page.locator('#myDriveLoginForm')).toHaveCount(0);
+  await expect(page.locator('#myDriveAdminPassword')).toHaveCount(0);
+  await expect(page.locator('#myDriveLogout')).toHaveCount(0);
+  await expect(page.locator('#aiCommandCenterTab')).toBeVisible();
+  await expect(page.locator('#aiCommandCenterAccess')).toHaveText('ADMIN SESSION VERIFIED');
+  expect(sessionCookieSeen).toBe(true);
 });
 
 test('A disconnected Google Drive session does not log out MAP132 Admin', async ({ page }) => {
@@ -108,8 +71,8 @@ test('A disconnected Google Drive session does not log out MAP132 Admin', async 
   await page.goto('/workspace.html');
   await page.locator('[data-resource-view="my-drive"]').click();
   await expect(page.locator('#myDriveContent')).toBeVisible();
-  await expect(page.locator('#myDriveLoginForm')).toBeHidden();
-  await expect(page.locator('#myDriveLogout')).toBeVisible();
+  await expect(page.locator('#myDriveLoginForm')).toHaveCount(0);
+  await expect(page.locator('#myDriveLogout')).toHaveCount(0);
   await expect(page.locator('#myDriveConnect')).toHaveText('Connect Google Drive');
   await expect(page.locator('#myDriveStatus')).toContainText('You are logged in');
 });
@@ -137,7 +100,7 @@ test('Connected My Drive displays saved persistent assets', async ({ page }) => 
   await expect(page.locator('#myDriveConnect')).toHaveText('Reconnect Google Drive');
 });
 
-test('My Drive tab and inline login controls fit a narrow mobile viewport', async ({ page }) => {
+test('My Drive tab and shared-session gate fit a narrow mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/admin/session', route => route.fulfill({
     status: 401, contentType: 'application/json', body: JSON.stringify({ authenticated: false })
@@ -150,8 +113,8 @@ test('My Drive tab and inline login controls fit a narrow mobile viewport', asyn
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
-  await expect(page.locator('#myDriveLoginForm')).toBeVisible();
-  await expect(page.locator('#myDriveAdminPassword')).toBeVisible();
+  await expect(page.locator('#myDriveGate a')).toBeVisible();
+  await expect(page.locator('#myDriveAdminPassword')).toHaveCount(0);
 });
 
 test('Main Editor Workspace navigation opens the persistent My Drive page', async ({ page }) => {
@@ -162,7 +125,7 @@ test('Main Editor Workspace navigation opens the persistent My Drive page', asyn
   await expect(page).toHaveURL(/\/workspace\.html$/);
   await expect(page.locator('#myDrivePanel')).toBeAttached();
   await page.locator('[data-resource-view="my-drive"]').click();
-  await expect(page.locator('#myDriveLoginForm')).toBeVisible();
+  await expect(page.locator('#myDriveGate a')).toBeVisible();
 });
 
 test('Admin dashboard password field can be shown and hidden', async ({ page }) => {
@@ -182,64 +145,26 @@ test('Admin dashboard password field can be shown and hidden', async ({ page }) 
 });
 
 
-test('Inline Admin login retries session check if the initial signed-out check is still in flight', async ({ page }) => {
-  let authenticated = false;
-  let sessionCalls = 0;
-  let signalInitialSessionStarted: (() => void) | undefined;
-  let releaseInitialSession: (() => void) | undefined;
-  const initialSessionStarted = new Promise<void>(resolve => { signalInitialSessionStarted = resolve; });
-  const initialSessionGate = new Promise<void>(resolve => { releaseInitialSession = resolve; });
-  let signalLoginStarted: (() => void) | undefined;
-  let releaseLoginResponse: (() => void) | undefined;
-  const loginStarted = new Promise<void>(resolve => { signalLoginStarted = resolve; });
-  const loginResponseGate = new Promise<void>(resolve => { releaseLoginResponse = resolve; });
-
-  await page.route('**/api/admin/session', async route => {
-    sessionCalls += 1;
-    if (sessionCalls === 1) {
-      const wasAuthenticated = authenticated;
-      signalInitialSessionStarted?.();
-      await initialSessionGate;
-      await route.fulfill({
-        status: wasAuthenticated ? 200 : 401,
-        contentType: 'application/json',
-        body: JSON.stringify({ authenticated: wasAuthenticated })
-      });
-      return;
-    }
-    await route.fulfill({
-      status: authenticated ? 200 : 401,
-      contentType: 'application/json',
-      body: JSON.stringify({ authenticated })
-    });
-  });
-  await page.route('**/api/admin/login', async route => {
-    authenticated = route.request().postDataJSON().password === 'correct-password';
-    signalLoginStarted?.();
-    await loginResponseGate;
-    await route.fulfill({
-      status: authenticated ? 200 : 401,
-      contentType: 'application/json',
-      body: JSON.stringify({ authenticated, error: authenticated ? undefined : 'Incorrect admin password.' })
-    });
-  });
-  await page.route('**/api/my-drive/session', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ connected: false, expiresAt: null })
+test('AI Command Center remains inside Editor Workspace and fits mobile with the shared Admin session', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/admin/session', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
   }));
-
+  await page.route('**/api/agent-queue/status', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, counts: {} })
+  }));
+  await page.route('**/api/agent-queue/tasks**', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] })
+  }));
   await page.goto('/workspace.html');
-  await page.locator('[data-resource-view="my-drive"]').click();
-  await initialSessionStarted;
-  await page.locator('#myDriveAdminPassword').fill('correct-password');
-  await page.locator('#myDriveLoginSubmit').click();
-  await loginStarted;
-  await expect(page.locator('#myDriveLoginSubmit')).toBeDisabled();
-  releaseLoginResponse?.();
-  releaseInitialSession?.();
-
-  await expect(page.locator('#myDriveContent')).toBeVisible();
-  await expect(page.locator('#myDriveLoginForm')).toBeHidden();
-  await expect(page.locator('#myDriveStatus')).toContainText('Connect Google Drive');
-  expect(sessionCalls).toBeGreaterThanOrEqual(2);
+  const tab = page.locator('#aiCommandCenterTab');
+  await expect(tab).toBeVisible();
+  await expect(tab.locator('xpath=..')).toHaveClass(/resource-switcher/);
+  await tab.click();
+  await expect(page.locator('#aiCommandCenterPanel')).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
 });

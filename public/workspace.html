@@ -351,15 +351,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div class="mydrive-head"><h2>☁ My Drive Resource Library</h2><span class="kicker">PRIVATE · READ ONLY · IMPORT</span></div>
  <p class="mydrive-sub">Choose one folder from your Google Drive. MAP132 scans only that folder and its nested folders, sorts supported files into categories, and saves copies in your private “MAP132 Workspace” folder. Original Drive files are never changed.</p>
  <div class="mydrive-gate" id="myDriveGate">
-  <p>Login to MAP132 My Drive</p>
-  <form class="mydrive-form" id="myDriveLoginForm">
-   <div class="mydrive-password-field"><input type="password" id="myDriveAdminPassword" name="password" placeholder="Admin password" autocomplete="current-password" required aria-label="MAP132 Admin password"><button class="mydrive-password-toggle" id="myDrivePasswordToggle" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-   <button class="primary" id="myDriveLoginSubmit" type="submit">Login</button>
-  </form>
+  <p>Admin Dashboard sign-in required</p>
+  <p class="mydrive-sub">Sign in once through the MAP132 Admin Dashboard. Editor Workspace automatically reuses that secure session; no second password is needed here.</p>
+  <a class="mydrive-admin-link" href="/#admin">Open Admin Dashboard</a>
  </div>
  <div class="mydrive-status" id="myDriveStatus" role="status" aria-live="polite">Checking My Drive connection…</div>
  <div id="myDriveContent" hidden>
-  <div class="mydrive-actions"><button type="button" id="myDriveRefresh">Refresh resources</button><button type="button" id="myDriveConnect">Connect Google Drive</button><button type="button" id="myDrivePicker" disabled>Choose a Drive folder</button><button type="button" class="mydrive-upload" id="myDriveChooseZip" disabled>Import ZIP from device</button><input type="file" id="myDriveLocalZip" accept=".zip,application/zip,application/x-zip-compressed" hidden><button type="button" id="myDriveLogout" hidden>Logout</button></div>
+  <div class="mydrive-actions"><button type="button" id="myDriveRefresh">Refresh resources</button><button type="button" id="myDriveConnect">Connect Google Drive</button><button type="button" id="myDrivePicker" disabled>Choose a Drive folder</button><button type="button" class="mydrive-upload" id="myDriveChooseZip" disabled>Import ZIP from device</button><input type="file" id="myDriveLocalZip" accept=".zip,application/zip,application/x-zip-compressed" hidden></div>
   <div class="mydrive-browse-list" id="myDriveBrowseList"></div>
   <p class="mydrive-sub">Select one folder only. Nested folders are scanned automatically; supported resources are sorted into Sound Effects, Wedding, Birthday, Trailer BGMs, Plugins, Fonts, Images and Videos. Device ZIP import safely extracts supported files from nested archives and saves them into the matching categories.</p>
   <div class="mydrive-library-nav" aria-label="Resource library sections"><a href="#myDriveCategoryFonts">Fonts Library</a><a href="#myDriveCategorySoundEffects">Sound Effects Library</a></div><h3>Saved resources</h3><div class="mydrive-items" id="myDriveItems"><p class="mydrive-empty">No assets imported yet.</p></div>
@@ -379,15 +377,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 // Switch the two resource libraries in-place without scrolling the workspace.
 (()=>{const buttons=[...document.querySelectorAll('[data-resource-view]')],panels=[...document.querySelectorAll('[data-resource-panel]')];if(!buttons.length||!panels.length)return;function show(view){buttons.forEach(b=>{const active=b.dataset.resourceView===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});panels.forEach(p=>{p.hidden=p.dataset.resourcePanel!==view})}document.querySelector('.resource-switcher').addEventListener('click',e=>{const b=e.target.closest('[data-resource-view]');if(b)show(b.dataset.resourceView)});show('sounds')})();
 </script><script>
-// Show the AI Command Center tab only for a valid MAP132 admin session.
-// The isolated preview has a preview-only, read-only marker endpoint; production does not.
-(async()=>{
+// Keep the private AI tab in sync with the live Admin session without reloading Workspace.
+(()=>{
  const tab=document.getElementById('aiCommandCenterTab');
  const panel=document.getElementById('aiCommandCenterPanel');
  const access=document.getElementById('aiCommandCenterAccess');
  const runtime=document.getElementById('aiCommandCenterRuntime');
  if(!tab||!panel)return;
- const reveal=(mode)=>{
+ let checkVersion=0;
+ const reveal=mode=>{
   tab.hidden=false;
   if(mode==='preview'){
    access.textContent='ISOLATED PREVIEW · UI REVIEW ONLY';
@@ -397,15 +395,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    runtime.textContent='Private durable task queue connected after deployment. Tasks can pause safely at free limits and resume after reset; daily recurring jobs are not enabled yet.';
   }
  };
- try{
-  const session=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});
-  if(session.ok){const data=await session.json();if(data.authenticated===true){reveal('admin');return;}}
- }catch{}
- try{
-  const preview=await fetch('/api/_workspace-preview',{cache:'no-store'});
-  if(preview.ok){const data=await preview.json();if(data.preview===true){reveal('preview');return;}}
- }catch{}
- tab.hidden=true;panel.hidden=true;
+ const refreshAccess=async()=>{
+  const version=++checkVersion;
+  let mode='';
+  try{
+   const session=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});
+   if(session.ok){const data=await session.json();if(data.authenticated===true)mode='admin';}
+  }catch{}
+  if(!mode){
+   try{
+    const preview=await fetch('/api/_workspace-preview',{cache:'no-store'});
+    if(preview.ok){const data=await preview.json();if(data.preview===true)mode='preview';}
+   }catch{}
+  }
+  if(version!==checkVersion)return;
+  if(mode)reveal(mode);
+  else{tab.hidden=true;panel.hidden=true;}
+ };
+ 
+ window.addEventListener('focus',refreshAccess);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAccess();});
+ void refreshAccess();
 })();
 </script>
 <script src="my-drive-resource-manager.js" defer></script><script type="importmap">{"imports":{"onnxruntime-web":"https://esm.sh/onnxruntime-web@1.29.0"}}</script><script type="module" src="/audio-stem-separator.js"></script><script>
@@ -437,10 +447,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const session=async()=>{
   try{const r=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();return r.ok&&d.authenticated===true;}catch{return false;}
  };
- session().then(ok=>{
+ const syncSession=async()=>{
+  const ok=await session();
   if(!ok){form.hidden=true;submit.disabled=true;setStatus('Admin session required. Preview mode is read-only.');return;}
-  load();
- });
+  submit.disabled=false;
+  await load();
+ };
+ 
+ window.addEventListener('focus',syncSession);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSession();});
+ void syncSession();
  refresh.addEventListener('click',load);
  form.addEventListener('submit',async event=>{
   event.preventDefault();
