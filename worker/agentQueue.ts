@@ -135,7 +135,7 @@ export class AgentQueue extends DurableObject<any> {
     const prompt = String(body?.prompt || "").trim();
     if (!ROLE_GUIDANCE[role]) return json({ error: "Unknown agent role." }, 400);
     if (!prompt || prompt.length > MAX_PROMPT_CHARS) return json({ error: "Task prompt must be 1–6,000 characters." }, 400);
-    if (!this.env.AI) return json({ error: "Workers AI is not connected. Task was not queued." }, 503);
+    if (!this.env.AI && this.env.AGENT_QUEUE_TEST_MODE !== "true") return json({ error: "Workers AI is not connected. Task was not queued." }, 503);
     const now = Date.now();
     const id = crypto.randomUUID();
     this.ctx.storage.sql.exec(
@@ -169,7 +169,7 @@ export class AgentQueue extends DurableObject<any> {
 
   async alarm() {
     await this.ready;
-    if (!this.env.AI) return;
+    if (!this.env.AI && this.env.AGENT_QUEUE_TEST_MODE !== "true") return;
     const now = Date.now();
     this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = 'queued', updated_at = ? WHERE status = 'waiting_for_free_quota' AND next_run_at <= ?", now, now);
     const task = this.ctx.storage.transactionSync(() => {
@@ -210,6 +210,18 @@ export class AgentQueue extends DurableObject<any> {
       this.ctx.storage.sql.exec(
         "UPDATE agent_tasks SET status = 'waiting_for_free_quota', lease_until = 0, next_run_at = ?, error = 'Daily agent allowance reached; waiting for UTC reset.', updated_at = ? WHERE id = ?",
         nextUtcReset(now), now, task.id
+      );
+      await this.scheduleNext();
+      return;
+    }
+
+    // This branch is enabled only by wrangler.agent-test.toml for local Vitest runs.
+    // That test config has no AI binding, secrets, KV, R2, or production resources.
+    if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
+      const output = "LOCAL TEST MOCK — " + task.role + ": " + task.prompt.slice(0, 240);
+      this.ctx.storage.sql.exec(
+        "UPDATE agent_tasks SET status = 'completed', output = ?, checkpoint = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ?",
+        output, JSON.stringify({ stage: "completed", model: "local-test-mock" }), Date.now(), task.id
       );
       await this.scheduleNext();
       return;
