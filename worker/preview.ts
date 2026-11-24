@@ -1,3 +1,5 @@
+export { AgentQueue } from './agentQueue';
+
 interface Env {
   ASSETS: Fetcher;
 }
