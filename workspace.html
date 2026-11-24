@@ -454,6 +454,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   await load();
  };
  
+ window.addEventListener('focus',syncSession);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSession();});
  void syncSession();
  refresh.addEventListener('click',load);
  form.addEventListener('submit',async event=>{
