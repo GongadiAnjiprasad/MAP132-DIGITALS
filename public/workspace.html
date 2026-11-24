@@ -285,40 +285,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </nav>
 
 <section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" hidden>
- <div class="ai-command-head"><div><div class="kicker">MAP132 · PRIVATE CONTROL ROOM</div><h2>AI Command Center</h2><p>One place to coordinate website research, quality checks and personal creative experiments.</p></div><span class="ai-private-pill">PRIVATE WORKSPACE</span></div>
- <div class="ai-command-notice" role="status"><strong id="aiCommandCenterAccess">Checking private access…</strong><span id="aiCommandCenterRuntime">This is the initial setup screen. No AI agents are running.</span></div>
- <div class="ai-command-stats">
-  <article><small>AI RUNTIME</small><strong>Free model queue</strong><span>GLM-4.7-Flash with a verified free-model fallback</span></article>
-  <article><small>AUTOMATIONS</small><strong>On-demand queue</strong><span>Durable retries and quota-resume; recurring daily jobs remain disabled</span></article>
-  <article><small>BUDGET POLICY</small><strong>₹0 only</strong><span>2,000-Neuron internal daily agent reserve; no paid fallback</span></article>
- </div>
+ <div class="ai-command-head"><div><div class="kicker">MAP132 · PRIVATE WORKSPACE</div><h2>AI Command Center</h2><p>Tell MAP132 what you want done. The coordinator will organise the work and show you a simple result.</p></div><span class="ai-private-pill">PRIVATE</span></div>
+ <div class="ai-command-notice" role="status"><strong id="aiCommandCenterAccess">Checking private access…</strong><span id="aiCommandCenterRuntime">Your work stays inside the private Editor Workspace.</span></div>
  <section class="ai-queue-panel" aria-labelledby="aiQueueTitle">
-  <div class="ai-queue-head"><div><h3 id="aiQueueTitle">Resumable task queue</h3><p>Tasks are saved in private SQLite storage. Quota-paused tasks wait for the next free reset.</p></div><button type="button" id="aiQueueRefresh">Refresh status</button></div>
-  <form class="ai-queue-form" id="aiQueueForm">
-   <select id="aiQueueRole" aria-label="Agent role">
-    <option value="coordinator">Chief Coordinator</option><option value="website_qa">Website Monitor & QA</option><option value="design_research">Design Research</option><option value="seo_discovery">SEO & Discovery</option><option value="creative_lab">Creative Editing Lab</option><option value="asset_licence">Asset & Licence Scout</option><option value="quota_guard">Reports & Quota Guard</option>
-   </select>
-   <textarea id="aiQueuePrompt" maxlength="6000" required placeholder="Describe one task for the selected agent…" aria-label="Task instructions"></textarea>
-   <button type="submit" class="primary" id="aiQueueSubmit">Queue task</button>
+  <div class="ai-queue-head"><div><h3 id="aiQueueTitle">Your tasks</h3><p>Only the task and its result are shown here.</p></div><button type="button" id="aiQueueRefresh">Refresh</button></div>
+  <form class="ai-queue-form" id="aiQueueForm" hidden>
+   <select id="aiQueueRole" aria-label="Task coordinator" hidden><option value="coordinator" selected>Coordinator</option></select>
+   <label for="aiQueuePrompt">What should MAP132 work on?</label>
+   <textarea id="aiQueuePrompt" maxlength="6000" required placeholder="Example: Check my website on mobile and tell me what needs improvement…" aria-label="Describe your task"></textarea>
+   <button type="submit" class="primary" id="aiQueueSubmit">Start task</button>
   </form>
-  <div class="ai-queue-meta" id="aiQueueStatus" role="status">Checking queue connection…</div>
-  <div class="ai-queue-list" id="aiQueueTasks"><p class="ai-empty">No task records loaded.</p></div>
+  <div class="ai-queue-meta" id="aiQueueStatus" role="status">Checking private workspace…</div>
+  <div class="ai-queue-list" id="aiQueueTasks"><p class="ai-empty">Your recent tasks will appear here.</p></div>
  </section>
- <div class="ai-section-title"><div><h3>Agent team</h3><p>Role-based workflows run on demand through the private queue.</p></div><span>7 ROLES</span></div>
- <div class="ai-agent-grid">
-  <article class="ai-agent-card"><span class="ai-agent-icon">✦</span><div><strong>Chief Coordinator</strong><p>Organises work, prioritises tasks and prepares one clear report.</p></div><small>ON-DEMAND · PRIVATE</small></article>
-  <article class="ai-agent-card"><span class="ai-agent-icon">⌘</span><div><strong>Website Monitor & QA</strong><p>Checks availability, broken links, errors and mobile behaviour.</p></div><small>ON-DEMAND · PRIVATE</small></article>
-  <article class="ai-agent-card"><span class="ai-agent-icon">◈</span><div><strong>Design Research</strong><p>Studies strong global website references and suggests useful UX improvements.</p></div><small>ON-DEMAND · PRIVATE</small></article>
-  <article class="ai-agent-card"><span class="ai-agent-icon">⌕</span><div><strong>SEO & Discovery</strong><p>Reviews technical SEO, indexing signals and relevant search opportunities.</p></div><small>ON-DEMAND · PRIVATE</small></article>
-  <article class="ai-agent-card"><span class="ai-agent-icon">▶</span><div><strong>Creative Editing Lab</strong><p>Supports personal editing experiments and learning — not client work.</p></div><small>ON-DEMAND · PRIVATE</small></article>
-  <article class="ai-agent-card"><span class="ai-agent-icon">♫</span><div><strong>Asset & Licence Scout</strong><p>Finds free fonts, music and effects, then checks source licence details.</p></div><small>ON-DEMAND · PRIVATE</small></article>
-  <article class="ai-agent-card"><span class="ai-agent-icon">▤</span><div><strong>Reports & Quota Guard</strong><p>Tracks task results and stops work when free limits are reached.</p></div><small>ON-DEMAND · PRIVATE</small></article>
- </div>
- <div class="ai-command-lower">
-  <article><h3>Activity</h3><p class="ai-empty">Task history, retry states and completed outputs appear in the resumable queue above.</p></article>
-  <article><h3>Safety rules</h3><ul><li>₹0 budget — no paid services or automatic upgrades.</li><li>Website changes stay in an isolated preview and test branch.</li><li>Live production deployment always requires your approval.</li><li>MAP132 logo colours and current workspace tools stay unchanged.</li></ul></article>
- </div>
- <p class="ai-command-foot">Stage 2 · Durable task queue and free-model fallback · Recurring daily schedules are not enabled · Production activation requires the normal approval process.</p>
 </section>
 
 <div class="notice"><strong>Storage & privacy note:</strong> Free Sources remain online catalogues. My Drive reads selected Drive folders without changing the originals. Imported fonts and assets are copied into your Google Drive folder “MAP132 DIGITALS Resources” and listed from encrypted MAP132 metadata. Licences remain unverified until checked. Do not use this workspace as a client-confidential file vault.</div>
@@ -450,9 +429,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    ]);
    if(!stateResponse.ok||!tasksResponse.ok)throw new Error('Queue service is not available yet.');
    const state=await stateResponse.json(),data=await tasksResponse.json();
-   setStatus('Provider: '+state.provider+' · Reserved today: '+state.reservedNeuronsToday+'/'+state.dailyAgentNeuronCap+' Neurons · '+Object.entries(state.counts||{}).map(([k,v])=>k+': '+v).join(' · '));
+   const counts=state.counts||{};const total=Object.values(counts).reduce((sum,value)=>sum+Number(value||0),0);form.hidden=!state.available;setStatus(state.available?'Ready for your next task. '+total+' task(s) in your history.':'AI tasks are paused while the free account setup is verified. No paid service will be used.');
    const tasks=Array.isArray(data.tasks)?data.tasks:[];
-   list.innerHTML=tasks.length?tasks.map(task=>'<article class="ai-queue-task"><div><strong>'+escapeHtml(task.role.replaceAll('_',' '))+'</strong><p>'+escapeHtml(task.output||task.error||task.prompt)+'</p></div><small>'+escapeHtml(task.status.replaceAll('_',' ').toUpperCase())+'</small></article>').join(''):'<p class="ai-empty">No queued tasks yet.</p>';
+   list.innerHTML=tasks.length?tasks.map(task=>'<article class="ai-queue-task"><div><strong>'+escapeHtml(task.prompt||'MAP132 task')+'</strong><p>'+escapeHtml(task.output||task.error||'Your task is being processed.')+'</p></div><small>'+escapeHtml(task.status==='completed'?'DONE':task.status==='failed'?'NEEDS ATTENTION':task.status==='quota_paused'?'WAITING':'IN PROGRESS')+'</small></article>').join(''):'<p class="ai-empty">No tasks yet. Your completed work will appear here.</p>';
   }catch(error){setStatus(error.message||'Queue status unavailable.');}
  };
  const session=async()=>{
