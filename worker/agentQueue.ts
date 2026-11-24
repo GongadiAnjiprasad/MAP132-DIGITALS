@@ -172,6 +172,7 @@ export class AgentQueue {
     await this.ready;
     if (!this.env.AI) return;
     const now = Date.now();
+    this.state.storage.sql.exec("UPDATE agent_tasks SET status = 'queued', updated_at = ? WHERE status = 'waiting_for_free_quota' AND next_run_at <= ?", now, now);
     const task = this.state.storage.transactionSync(() => {
       this.state.storage.sql.exec(
         "UPDATE agent_tasks SET status = 'queued', lease_until = 0, next_run_at = ?, updated_at = ? WHERE status = 'running' AND lease_until < ?",
@@ -228,7 +229,7 @@ export class AgentQueue {
       if (!output) throw new Error("Workers AI returned an empty response.");
     } catch (primaryError) {
       const message = String(primaryError instanceof Error ? primaryError.message : primaryError);
-      if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade/i.test(message)) {
+      if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade|out of capacity|capacity|too many requests|429|5035/i.test(message)) {
         await this.waitForQuota(task, message);
         return;
       }
@@ -241,7 +242,7 @@ export class AgentQueue {
         if (!output) throw new Error("Free fallback model returned an empty response.");
       } catch (fallbackError) {
         const detail = String(fallbackError instanceof Error ? fallbackError.message : fallbackError);
-        if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade/i.test(detail)) {
+        if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade|out of capacity|capacity|too many requests|429|5035/i.test(detail)) {
           await this.waitForQuota(task, detail);
           return;
         }
