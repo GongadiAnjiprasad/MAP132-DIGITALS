@@ -34,8 +34,8 @@ jobs:
         run: test -s public/resources/Logo.webp && du -h public/resources/Logo.png public/resources/Logo.webp
       - name: Test swipe navigation
         run: set -o pipefail; npm test 2>&1 | tee test-output.log
-      - name: Upload unit test output on failure
-        if: failure()
+      - name: Upload unit test output
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-output-${{ github.run_id }}
@@ -44,7 +44,17 @@ jobs:
       - name: Install mobile browser
         run: npx playwright install chromium
       - name: Test mobile swipe interactions
-        run: npm run test:e2e
+        run: set -o pipefail; npm run test:e2e 2>&1 | tee playwright-output.log
+      - name: Upload Playwright diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics-${{ github.run_id }}
+          path: |
+            playwright-output.log
+            test-results/**
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Build website
         run: npm run build
       - name: Validate Cloudflare Worker bundle
