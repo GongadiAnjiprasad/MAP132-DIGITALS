@@ -17,7 +17,7 @@ test("agent execution is limited to verified Workers AI free-compatible models",
   assert.match(source, /@cf\/google\/gemma-4-26b-a4b-it/);
   assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
   assert.match(source, /RESERVED_NEURONS_PER_TASK = 200/);
-  assert.match(source, /MAX_OUTPUT_TOKENS = 320/);
+  assert.match(source, /MAX_OUTPUT_TOKENS = 192/);
   assert.match(source, /₹0 only/);
   assert.doesNotMatch(source, /OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY/);
 });
@@ -29,12 +29,12 @@ test("quota-exhausted tasks are paused until UTC reset and then re-queued", () =
   assert.match(source, /setAlarm\(next\)/);
 });
 
-test("task execution has bounded retries, lease recovery, and checkpoints", () => {
-  assert.match(source, /MAX_ATTEMPTS = 5/);
+test("task execution makes one provider attempt, with lease recovery and checkpoints", () => {
+  assert.match(source, /MAX_ATTEMPTS = 1/);
   assert.match(source, /lease_until/);
   assert.match(source, /primary_model_started/);
-  assert.match(source, /free_model_fallback_started/);
-  assert.match(source, /retry_wait/);
+  assert.doesNotMatch(source, /free_model_fallback_started|MODEL_FALLBACK|gemma-4-26b-a4b-it/);
+  assert.match(source, /One provider attempt per task/);
 });
 
 test("all queue API routes are protected by the MAP132 admin session", () => {
