@@ -163,7 +163,7 @@ export class AgentQueue extends DurableObject<any> {
 
   private async retry(id: string) {
     const result = this.ctx.storage.sql.exec(
-      "UPDATE agent_tasks SET status = 'queued', attempts = 0, next_run_at = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ? AND status IN ('failed','waiting_for_free_quota')",
+      "UPDATE agent_tasks SET status = 'queued', attempts = 0, next_run_at = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ? AND status = 'failed'",
       Date.now(), Date.now(), id
     );
     await this.ctx.storage.setAlarm(Date.now() + 1000);
