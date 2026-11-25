@@ -44,7 +44,7 @@ function dayKey(now = new Date()) {
 }
 function nextUtcReset(now = Date.now()) {
   const date = new Date(now);
-  date.setUTCHours(24, 5, 0, 0);
+  date.setUTCHours(24, 0, 0, 0);
   return date.getTime();
 }
 function parseTask(row: any): QueueTask {
