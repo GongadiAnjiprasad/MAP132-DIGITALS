@@ -51,3 +51,14 @@ test('Passport print layout calculates full-size fit instead of shrinking reques
   assert.match(html, /will not shrink a required photo size/i);
   assert.match(html, /@page\{size:/);
 });
+
+
+test('Photo Studio includes multi-photo heart, memory mosaic and wedding compositions', () => {
+  for (const direction of ['heartcollage', 'memorymosaic', 'weddinglux']) {
+    assert.ok(html.includes('layout:"' + direction + '"'), 'missing multi-photo layout ' + direction);
+  }
+  assert.match(html, /id="photoSet"[^>]*multiple/);
+  assert.match(html, /uploadedPhotos/);
+  assert.match(html, /c\.filter="blur\(1\.8px\) brightness\(\.58\)"/);
+  assert.match(html, /c\.bezierCurveTo/);
+});
