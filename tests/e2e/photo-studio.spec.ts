@@ -4,7 +4,9 @@ test('Photo Studio supports category selection and editable live canvas', async 
   await page.goto('/photo-studio.html');
   await expect(page.getByRole('heading', { name: 'Photo & Poster Studio' })).toBeVisible();
   await page.getByRole('button', { name: 'Birthday', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Birthday Celebration' })).toBeVisible();
+  const birthdayTemplate = page.getByRole('button', { name: 'Birthday Celebration' });
+  await expect(birthdayTemplate).toBeVisible();
+  await birthdayTemplate.click();
   await page.getByLabel('MAIN TEXT · TELUGU / ENGLISH').fill('శుభాకాంక్షలు MAP132');
   await expect(page.locator('#art')).toHaveAttribute('width', '1600');
   await expect(page.locator('#templateName')).toContainText('Birthday Celebration');
