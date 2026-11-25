@@ -227,7 +227,7 @@ export class AgentQueue extends DurableObject<any> {
     const runModel = async () => {
       // Deterministic simulation is confined to the isolated local test runtime.
       if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
-        const scenario = task.prompt.match(/^\\[TEST:([a-z-]+)\\]/)?.[1] || "success";
+        const scenario = task.prompt.match(/^\[TEST:([a-z-]+)\]/)?.[1] || "success";
         if (scenario === "quota") throw new Error("Daily Neurons limit exceeded (local test simulation).");
         if (scenario === "fallback") throw new Error("Simulated primary model unavailable.");
         if (scenario === "retry") throw new Error("Simulated provider connection failure.");
