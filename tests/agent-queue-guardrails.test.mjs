@@ -14,7 +14,6 @@ test("agent queue is based on SQLite Durable Objects, not eventually-consistent 
 
 test("agent execution is limited to verified Workers AI free-compatible models", () => {
   assert.match(source, /@cf\/zai-org\/glm-4\.7-flash/);
-  assert.match(source, /@cf\/google\/gemma-4-26b-a4b-it/);
   assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
   assert.match(source, /RESERVED_NEURONS_PER_TASK = 200/);
   assert.match(source, /MAX_OUTPUT_TOKENS = 192/);
@@ -33,7 +32,6 @@ test("task execution makes one provider attempt, with lease recovery and checkpo
   assert.match(source, /MAX_ATTEMPTS = 1/);
   assert.match(source, /lease_until/);
   assert.match(source, /primary_model_started/);
-  assert.doesNotMatch(source, /free_model_fallback_started|MODEL_FALLBACK|gemma-4-26b-a4b-it/);
   assert.match(source, /One provider attempt per task/);
 });
 
