@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
 
-test('AI Command Center stays hidden without a valid admin session or preview marker', async ({ page }) => {
+test('Agent Health tab stays discoverable but private panel stays hidden without an admin session or preview marker', async ({ page }) => {
   await page.route('**/api/admin/session', route => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ authenticated: false }) }));
   await page.route('**/api/_workspace-preview', route => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
   await page.goto('/workspace.html');
-  await expect(page.locator('#aiCommandCenterTab')).toBeHidden();
+  await expect(page.locator('#aiCommandCenterTab')).toBeVisible();
   await expect(page.locator('#aiCommandCenterPanel')).toBeHidden();
+  await expect(page.locator('#aiCommandCenterAccess')).toHaveText('ADMIN SESSION REQUIRED');
 });
 
 test('valid admin session reveals the AI Command Center and its setup shell', async ({ page }) => {
