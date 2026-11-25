@@ -93,11 +93,54 @@ let current=defs[0],nodes=[],selected=null,drag=null,history=[],future=[],counte
 const categoryNames=["All","Birthday","Wedding & Albums","YouTube","Telugu Thumbnails","Ads & Posters"];
 function elNode(type,opts){return {id:"n"+(++counter),type,...opts}}
 function templateNodes(d){
- const photoNode=elNode("photo",{name:"Main photo",x:(d.style==="mass"||d.style==="review") ? .48 : .53,y:.08,w:.45,h:.84,src:d.photo,rotation:0});
- const brand=elNode("text",{name:"MAP132 brand",text:"MAP132 · DIGITALS",x:.055,y:.075,w:.34,h:.07,size:18,font:"Manrope",color:d.accent,align:"left",rotation:0,weight:800});
- const headline=elNode("text",{name:"Headline",text:d.headline.replace(/\\n/g,"\n"),x:.055,y:.31,w:.57,h:.36,size:d.style==="mass"?58:54,font:d.font,color:d.color,align:"left",rotation:0,weight:900});
- const subtitle=elNode("text",{name:"Subtitle",text:d.sub,x:.06,y:.78,w:.5,h:.1,size:18,font:d.font,color:d.accent,align:"left",rotation:0,weight:700});
- return [photoNode,brand,headline,subtitle];
+ const a=[];
+ const shape=(name,x,y,w,h,background,radius="0px",border="")=>a.push(elNode("shape",{name,x,y,w,h,background,radius,border}));
+ const txt=(name,text,x,y,w,h,size,font,color,extra={})=>a.push(elNode("text",{name,text,x,y,w,h,size,font,color,align:"left",rotation:0,weight:800,...extra}));
+ if(["mass","review","cinema"].includes(d.style)){
+  shape("Cinematic colour field",0,0,1,1,d.bg);
+  shape("Dark editorial panel",0,0,.58,1,"linear-gradient(100deg,#050609 0%,#10131b 78%,#10131b00 100%)");
+  a.push(elNode("photo",{name:"Hero movie still",x:.605,y:.075,w:.34,h:.79,src:d.photo,rotation:0}));
+  shape("Gold photo frame",.59,.055,.37,.83,"transparent","2px","2px solid "+d.accent);
+  shape("Gold divider",.565,.08,.006,.84,d.accent);
+  shape("Footer bar",0,.91,1,.09,"#080a0fee");
+  txt("Brand lockup","MAP132  /  DIGITALS",.06,.07,.43,.065,16,"Manrope",d.accent);
+  shape("Kicker rule",.06,.205,.16,.009,d.accent);
+  txt("Genre label",d.style==="mass"?"POWER  •  ACTION  •  ELEVATION":"TELUGU CINEMA  /  REVIEW",.06,.235,.47,.06,11,"Manrope","#e9d39c");
+  txt("Main Telugu headline",d.headline.replace(/\\n/g,"\n"),.055,.34,.49,.34,d.style==="mass"?58:50,d.font,d.color,{weight:900});
+  txt("Subtitle",d.sub,.06,.76,.47,.09,14,"Manrope",d.accent);
+  txt("Footer edition","EXCLUSIVE  /  2026",.06,.925,.30,.04,9,"Manrope","#d6d0c3");
+  shape("Accent seal",.52,.12,.045,.045,d.accent,"50%");
+ }else if(d.style==="birthday"){
+  shape("Birthday gradient",0,0,1,1,"radial-gradient(circle at 76% 30%,#f4bdd488,transparent 43%),linear-gradient(145deg,#301629,#8c4667)");
+  a.push(elNode("photo",{name:"Birthday hero portrait",x:.37,y:.12,w:.57,h:.66,src:d.photo,rotation:2}));
+  shape("Portrait mat",.35,.10,.61,.70,"transparent","3px","7px solid #f6dce5");
+  shape("Vertical ribbon",.08,.13,.012,.72,d.accent);
+  txt("Brand lockup","MAP132  ·  CELEBRATIONS",.11,.07,.62,.055,12,"Manrope","#fff0f5");
+  txt("Birthday headline",d.headline.replace(/\\n/g,"\n"),.07,.61,.63,.20,42,"Cinzel","#fff8f2");
+  txt("Subtitle",d.sub,.08,.84,.82,.07,10,"Manrope","#ffe4ed");
+  shape("Round seal",.78,.79,.12,.12,"#f6dce5","50%");
+  txt("Seal lettering","HAPPY\nDAY",.79,.81,.10,.08,11,"Cinzel","#6d2c4c",{align:"center"});
+ }else if(d.style==="wedding"||d.style==="album"){
+  shape("Warm textured field",0,0,1,1,"linear-gradient(135deg,#17130f,#4a3929)");
+  a.push(elNode("photo",{name:"Main wedding photograph",x:.07,y:.12,w:.54,h:.76,src:d.photo,rotation:-1}));
+  a.push(elNode("photo",{name:"Second album photograph",x:.66,y:.20,w:.27,h:.34,src:d.photo,rotation:2}));
+  shape("Main image gold mat",.045,.095,.59,.81,"transparent","1px","2px solid "+d.accent);
+  shape("Fine gold rule",.68,.62,.22,.004,d.accent);
+  txt("Collection label","THE WEDDING EDIT",.67,.10,.27,.06,10,"Manrope",d.accent);
+  txt("Wedding headline",d.headline.replace(/\\n/g,"\n"),.67,.68,.29,.15,24,"Cinzel","#fff0d1");
+  txt("Subtitle",d.sub,.67,.85,.28,.07,8,"Manrope","#e8d8bf");
+  txt("Brand signature","MAP132",.07,.91,.25,.04,12,"Cinzel",d.accent);
+ }else{
+  shape("Campaign colour field",0,0,1,1,"linear-gradient(125deg,#071c20,#1c5651)");
+  a.push(elNode("photo",{name:"Product campaign photograph",x:.48,y:.10,w:.46,h:.78,src:d.photo,rotation:0}));
+  shape("Product frame",.46,.08,.50,.82,"transparent","2px","1px solid "+d.accent);
+  shape("Top label rule",.07,.22,.22,.008,d.accent);
+  txt("Brand lockup","MAP132  /  STUDIO",.07,.08,.36,.06,13,"Manrope",d.accent);
+  txt("Campaign headline",d.headline.replace(/\\n/g,"\n"),.07,.32,.42,.27,42,d.font,d.color);
+  txt("Subtitle",d.sub,.07,.68,.36,.13,12,"Manrope",d.accent);
+  txt("Footer","DESIGNED TO BE REMEMBERED",.07,.91,.55,.04,9,"Manrope","#d8eee7");
+ }
+ return a;
 }
 function snapshot(){history.push(JSON.stringify({nodes,selected,background:$("background").value,current:current.id}));if(history.length>35)history.shift();future=[]}
 function loadTemplate(d){current=d;nodes=templateNodes(d);$("background").value=d.bg;$("format").value=d.format;$("designTitle").textContent=d.name;$("designFormat").textContent=({thumbnail:"YouTube thumbnail · 16:9",poster:"Poster · 4:5",square:"Square · 1:1",story:"Story · 9:16"})[d.format];$("artboard").style.background=d.bg;selected=null;render();drawLayers();syncProps();snapshot()}
