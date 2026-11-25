@@ -148,11 +148,36 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(await runDurableObjectAlarm(queueStub())).toBe(true);
 
     const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
-    const data = await response.json() as { tasks: Array<{ id: string; status: string; error: string; checkpoint: string }> };
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; error: string; checkpoint: string; nextRunAt: number }> };
     const task = data.tasks.find(item => item.id === body.id);
     expect(task?.status).toBe("waiting_for_free_quota");
+    const expectedReset = new Date();
+    expectedReset.setUTCHours(24, 0, 0, 0);
+    expect(task?.nextRunAt).toBe(expectedReset.getTime());
     expect(task?.error).toContain("Daily Neurons limit exceeded");
     expect(task?.checkpoint).toContain("waiting_for_free_quota");
+  });
+
+  it("does not allow manual retry to bypass a free-quota pause", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:quota] Manual retry must not bypass quota wait.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const retryResponse = await request("/api/agent-queue/tasks/" + body.id + "/retry", {
+      method: "POST",
+      headers: { Cookie: cookie },
+    });
+    expect(retryResponse.status).toBe(200);
+    expect(await retryResponse.json()).toMatchObject({ retried: true, changed: false });
+
+    const tasksResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const tasks = await tasksResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number }> };
+    const paused = tasks.tasks.find(item => item.id === body.id);
+    expect(paused?.status).toBe("waiting_for_free_quota");
+    expect(paused?.attempts).toBe(1);
   });
 
   it("resumes a quota-paused task after the next UTC reset without fallback", async () => {
