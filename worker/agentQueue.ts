@@ -121,6 +121,7 @@ export class AgentQueue extends DurableObject<any> {
       primaryModel: MODEL_PRIMARY,
       dailyAgentNeuronCap: DAILY_AGENT_NEURONS,
       reservedNeuronsToday: Number(budget?.reserved_neurons || 0),
+      budgetBasis: "Application-side reservation estimate; not an account-wide Cloudflare AI usage meter.",
       counts,
       policy: "₹0 only; no paid providers, paid fallback, or automatic upgrades"
     });
@@ -132,7 +133,7 @@ export class AgentQueue extends DurableObject<any> {
     const role = String(body?.role || "");
     const prompt = String(body?.prompt || "").trim();
     if (!ROLE_GUIDANCE[role]) return json({ error: "Unknown agent role." }, 400);
-    if (!prompt || prompt.length > MAX_PROMPT_CHARS) return json({ error: "Task prompt must be 1–6,000 characters." }, 400);
+    if (!prompt || prompt.length > MAX_PROMPT_CHARS) return json({ error: "Task prompt must be 1–3,000 characters." }, 400);
     if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) return json({ error: "AI execution is disabled until the zero-cost account and quota settings are verified. Task was not queued." }, 503);
     const now = Date.now();
     const id = crypto.randomUUID();
