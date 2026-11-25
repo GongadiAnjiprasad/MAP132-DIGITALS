@@ -63,7 +63,7 @@ test('Photo Studio builds a layered PSD download with separate typography and ar
   expect(layers).toContain('Background · gradient');
 });
 
-test('Photo Studio supports direct canvas dragging and layer transform controls on touch and desktop', async ({ page }) => {
+test('Photo Studio supports direct canvas dragging and layer transform controls on touch and desktop', async ({ page }, testInfo) => {
   await page.goto('/photo-studio.html');
   await expect(page.locator('#layerList')).toContainText('Headline');
   await expect(page.locator('#undoEdit')).toBeVisible();
@@ -72,12 +72,32 @@ test('Photo Studio supports direct canvas dragging and layer transform controls 
   const before = await canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
   const rect = await canvas.boundingBox();
   if (!rect) throw new Error('Canvas is not visible');
-  // The default cinematic template places its headline in the left-middle text panel.
-  // Drag within the actual headline hit-box rather than the decorative footer.
-  await page.mouse.move(rect.x + rect.width * 0.18, rect.y + rect.height * 0.35);
-  await page.mouse.down();
-  await page.mouse.move(rect.x + rect.width * 0.24, rect.y + rect.height * 0.29, { steps: 4 });
-  await page.mouse.up();
+  // Start inside the visible headline bounds, away from the resize handle.
+  // Use real Chromium touch input on the mobile project instead of mouse input
+  // against an iPhone-emulated page; keep desktop coverage on the mouse path.
+  const start = { x: rect.x + rect.width * 0.18, y: rect.y + rect.height * 0.405 };
+  const end = { x: rect.x + rect.width * 0.24, y: rect.y + rect.height * 0.345 };
+  if (testInfo.project.name === 'mobile-chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: start.x, y: start.y, id: 1 }],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: end.x, y: end.y, id: 1 }],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await cdp.detach();
+  } else {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 4 });
+    await page.mouse.up();
+  }
   const after = await canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
   expect(after).not.toBe(before);
   await page.getByRole('button', { name: 'Text forward' }).click();
