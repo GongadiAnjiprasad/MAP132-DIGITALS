@@ -6,7 +6,7 @@ test('Agent Health tab stays discoverable but private panel stays hidden without
   await page.goto('/workspace.html');
   await expect(page.locator('#aiCommandCenterTab')).toBeVisible();
   await expect(page.locator('#aiCommandCenterPanel')).toBeHidden();
-  await expect(page.getByText('ADMIN SESSION REQUIRED')).toBeVisible();
+  await expect(page.locator('#aiCommandCenterAccess')).toHaveText('ADMIN SESSION REQUIRED');
 });
 
 test('valid admin session reveals the AI Command Center and its setup shell', async ({ page }) => {
