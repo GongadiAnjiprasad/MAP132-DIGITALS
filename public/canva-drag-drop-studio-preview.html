@@ -15,7 +15,7 @@
 .left,.right{background:#10151d;padding:16px;min-width:0}.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
 h2{font:700 14px Manrope;margin:0 0 12px}.muted{color:var(--muted);font-size:11px;line-height:1.55}
 .cats{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.cat,.tool,.ghost{border:1px solid var(--line);background:#171e29;color:#e9e6df;border-radius:9px;padding:8px 10px;font-size:10px}.cat.active,.tool.active{border-color:var(--gold);background:#e8c77a19;color:#f2d99e}
-.templates{display:grid;grid-template-columns:1fr 1fr;gap:8px}.template{border:1px solid var(--line);background:#0b1018;border-radius:10px;padding:6px;text-align:left;color:var(--ink);min-width:0}.template.active{border-color:var(--gold);box-shadow:0 0 0 1px #e8c77a55}.template .thumb{aspect-ratio:16/10;border-radius:6px;overflow:hidden;position:relative;background-size:cover;background-position:center;border:1px solid #ffffff26}.thumb-copy{position:absolute;left:8px;bottom:8px;max-width:78%;font:800 12px "Noto Sans Telugu",sans-serif;color:#fff4d8;text-shadow:0 2px 8px #000;line-height:1.05}.thumb-stamp{position:absolute;right:6px;top:6px;font:700 7px Manrope;color:#f3dca5;letter-spacing:.08em;font-style:normal;border:1px solid #f3dca588;padding:3px}.template strong{display:block;font-size:10px;margin:7px 2px 2px}.template small{font-size:9px;color:var(--muted)}
+.templates{display:grid;grid-template-columns:1fr 1fr;gap:8px}.template{border:1px solid var(--line);background:#0b1018;border-radius:10px;padding:6px;text-align:left;color:var(--ink);min-width:0}.template.active{border-color:var(--gold);box-shadow:0 0 0 1px #e8c77a55}.template .thumb{aspect-ratio:16/10;border-radius:6px;overflow:hidden;position:relative;background-size:cover;background-position:center;border:1px solid #ffffff26;isolation:isolate}.thumb-layer{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:pre-line;line-height:1.02;text-shadow:0 2px 5px #0009;pointer-events:none}.thumb-layer.photo{background-size:cover;background-position:center}.thumb-layer.text{font-weight:900;padding:2px}.thumb-layer.shape{display:block}.thumb-copy{position:absolute;left:8px;bottom:8px;max-width:78%;font:800 12px "Noto Sans Telugu",sans-serif;color:#fff4d8;text-shadow:0 2px 8px #000;line-height:1.05}.thumb-stamp{position:absolute;right:6px;top:6px;font:700 7px Manrope;color:#f3dca5;letter-spacing:.08em;font-style:normal;border:1px solid #f3dca588;padding:3px}.template strong{display:block;font-size:10px;margin:7px 2px 2px}.template small{font-size:9px;color:var(--muted)}
 .workspace{min-width:0;padding:14px 18px 26px;display:flex;flex-direction:column;gap:12px}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.tools{display:flex;gap:6px;flex-wrap:wrap}.tool{padding:8px 11px}.tool.primary{background:linear-gradient(135deg,#f0d99e,#d6ad60);color:#17130a;border-color:#e8c77a;font-weight:800}
 .stage{flex:1;min-height:520px;display:grid;place-items:center;padding:22px;border:1px solid var(--line);border-radius:14px;background:radial-gradient(ellipse,#293344,#0c1119 72%);overflow:hidden}
 .artboard{width:min(100%,920px);aspect-ratio:16/9;position:relative;overflow:hidden;container-type:inline-size;box-shadow:0 24px 70px #000b;border-radius:3px;background:#20212a;touch-action:none;user-select:none}
@@ -36,7 +36,7 @@ h2{font:700 14px Manrope;margin:0 0 12px}.muted{color:var(--muted);font-size:11p
 </style>
 </head>
 <body>
-<header class="top"><div class="brand">MAP<b>132</b> <span style="font-size:10px;color:#aab4c2">DIGITALS · STUDIO PREVIEW</span></div><small>Private local editing · sample templates</small><a href="premium-template-preview.html" style="color:#e8c77a;font-size:11px">← Concepts</a></header>
+<header class="top"><div class="brand">MAP<b>132</b> <span style="font-size:10px;color:#aab4c2">DIGITALS · STUDIO PREVIEW</span></div><small>Private local editing · sample templates</small><a href="premium-template-preview.html" style="color:#e8c77a;font-size:11px">PREMIUM TEMPLATE LIBRARY</a></header>
 <main class="app">
 <aside class="left">
 <h2>Templates</h2><p class="muted">Choose a finished layout, then click any item on the canvas to edit it.</p>
@@ -225,7 +225,7 @@ function render(){
  const board=$("artboard");board.className="artboard "+$("format").value;board.style.background=$("background").value;board.querySelectorAll(".layer").forEach(n=>n.remove());
  nodes.forEach((n,i)=>{const d=document.createElement("div");d.className="layer "+n.type+(selected===n.id?" selected":"");d.dataset.id=n.id;d.style.left=(n.x*100)+"%";d.style.top=(n.y*100)+"%";d.style.width=(n.w*100)+"%";d.style.height=(n.h*100)+"%";d.style.transform="rotate("+(n.rotation||0)+"deg)";d.style.zIndex=i+1;
  if(n.type==="photo"){d.style.backgroundImage="url('"+n.src+"')";d.innerHTML="<span>"+(n.name||"PHOTO")+"</span>";}
- else if(n.type==="shape"){d.style.background=n.background;d.style.borderRadius=n.radius||"0";if(n.border)d.style.border=n.border;d.style.pointerEvents=selected===n.id?"auto":"none";}
+ else if(n.type==="shape"){d.style.background=n.background;d.style.borderRadius=n.radius||"0";if(n.border)d.style.border=n.border;d.style.pointerEvents="auto";}
  else{d.textContent=n.text;d.style.fontFamily="'"+n.font+"',sans-serif";d.style.fontSize="clamp(12px,"+(n.size/900*100)+"cqw,"+n.size+"px)";d.style.color=n.color;d.style.fontWeight=n.weight||800;d.style.textAlign=n.align||"left";d.style.justifyContent=n.align==="center"?"center":"flex-start";d.style.alignItems="center";}
  if(selected===n.id){const h=document.createElement("i");h.className="resize";d.appendChild(h)}
  d.addEventListener("pointerdown",startDrag);d.addEventListener("click",e=>{e.stopPropagation();selected=n.id;render();drawLayers();syncProps()});board.appendChild(d);
@@ -265,7 +265,28 @@ $("duplicate").onclick=()=>{const n=nodes.find(x=>x.id===selected);if(!n)return;
 $("undo").onclick=()=>{if(history.length<2)return;const now=history.pop();future.push(now);const s=JSON.parse(history[history.length-1]);nodes=s.nodes;selected=s.selected;$("background").value=s.background;$("format").value=defs.find(d=>d.id===s.current)?.format||"thumbnail";render();drawLayers();syncProps()};
 $("redo").onclick=()=>{if(!future.length)return;const s=JSON.parse(future.pop());history.push(JSON.stringify(s));nodes=s.nodes;selected=s.selected;$("background").value=s.background;render();drawLayers();syncProps()};
 $("export").onclick=async()=>{await document.fonts.ready;const board=$("artboard"),rect=board.getBoundingClientRect(),scale=1600/rect.width,c=document.createElement("canvas");c.width=1600;c.height=Math.round(rect.height*scale);const ctx=c.getContext("2d");ctx.fillStyle=$("background").value;ctx.fillRect(0,0,c.width,c.height);for(const n of nodes){const x=n.x*c.width,y=n.y*c.height,w=n.w*c.width,h=n.h*c.height;ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate((n.rotation||0)*Math.PI/180);if(n.type==="photo"){try{const im=new Image();im.crossOrigin="anonymous";im.src=n.src;await im.decode();ctx.drawImage(im,-w/2,-h/2,w,h)}catch{ctx.fillStyle="#555";ctx.fillRect(-w/2,-h/2,w,h)}}else{ctx.fillStyle=n.color;ctx.font=(n.weight||800)+" "+(n.size*scale/1.8)+"px '"+n.font+"'";ctx.textAlign="left";ctx.textBaseline="middle";const lines=n.text.split("\n");lines.forEach((line,i)=>ctx.fillText(line,-w/2,(-((lines.length-1)*n.size*scale/2.2))+i*n.size*scale/1.1,w))}ctx.restore()}const a=document.createElement("a");a.download="MAP132-Studio-Design.png";a.href=c.toDataURL("image/png");a.click();$("status").textContent="PNG export prepared. Check Telugu font rendering in the exported file."};
-function drawTemplates(cat="All"){const root=$("templates");root.innerHTML="";defs.filter(d=>cat==="All"||d.cat===cat||(cat==="YouTube"&&d.id==="review")).forEach(d=>{const b=document.createElement("button");b.className="template"+(d.id===current.id?" active":"");const t=document.createElement("div");t.className="thumb";t.style.backgroundImage="linear-gradient(105deg,"+d.bg+"ee 0%,transparent 88%),url('"+d.photo+"')";const mini=document.createElement("span");mini.className="thumb-copy";mini.textContent=d.headline.replace(/\\n/g," ");t.append(mini);const stamp=document.createElement("i");stamp.className="thumb-stamp";stamp.textContent="MAP132";t.append(stamp);const title=document.createElement("strong");title.textContent=d.name;const sub=document.createElement("small");sub.textContent=d.cat;b.append(t,title,sub);b.onclick=()=>{loadTemplate(d);drawTemplates(cat)};root.append(b)})}
+function drawTemplates(cat="All"){
+ const root=$("templates");root.innerHTML="";
+ const aliases={"YouTube Vlogs":["YouTube Vlogs","YouTube","Telugu Thumbnails"],"Cinematic Trailers":["Cinematic Trailers"],"Birthday":["Birthday"],"Wedding & Albums":["Wedding & Albums"],"Advertisements":["Advertisements"],"AI Services":["AI Services"],"Instagram Reels":["Instagram Reels"]};
+ const visible=defs.filter(d=>cat==="All"||(aliases[cat]||[cat]).includes(d.cat));
+ visible.forEach(d=>{
+  const b=document.createElement("button");b.className="template"+(d.id===current.id?" active":"");
+  const t=document.createElement("div");t.className="thumb";t.style.background=d.bg;
+  templateNodes(d).forEach((n,i)=>{
+   const el=document.createElement("div");el.className="thumb-layer "+n.type;
+   el.style.left=(n.x*100)+"%";el.style.top=(n.y*100)+"%";el.style.width=(n.w*100)+"%";el.style.height=(n.h*100)+"%";el.style.zIndex=i+1;
+   if(n.type==="photo"){el.style.backgroundImage="url('"+n.src+"')";el.style.transform="rotate("+(n.rotation||0)+"deg)";}
+   else if(n.type==="shape"){el.style.background=n.background;el.style.borderRadius=n.radius||"0";if(n.border)el.style.border=n.border;}
+   else{el.textContent=n.text;el.style.color=n.color;el.style.fontFamily="'"+n.font+"',sans-serif";el.style.fontSize="clamp(4px,"+(n.size/900*100)+"cqw,11px)";el.style.fontWeight=n.weight||800;el.style.textAlign=n.align||"left";}
+   t.append(el);
+  });
+  const stamp=document.createElement("i");stamp.className="thumb-stamp";stamp.textContent="MAP132";t.append(stamp);
+  const title=document.createElement("strong");title.textContent=d.name;
+  const sub=document.createElement("small");sub.textContent=d.cat;
+  b.append(t,title,sub);b.onclick=()=>{loadTemplate(d);drawTemplates(cat)};root.append(b);
+ });
+ if(!visible.length){const note=document.createElement("p");note.className="muted";note.textContent="ఈ category templates త్వరలో add అవుతాయి.";root.append(note)}
+}
 function drawCats(){const root=$("cats");root.innerHTML="";categoryNames.forEach(c=>{const b=document.createElement("button");b.className="cat"+(c==="All"?" active":"");b.textContent=c;b.onclick=()=>{root.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));drawTemplates(c)};root.append(b)})}
 drawCats();drawTemplates();loadTemplate(defs[0]);
 </script>
