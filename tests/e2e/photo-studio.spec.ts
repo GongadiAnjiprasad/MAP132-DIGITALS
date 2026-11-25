@@ -37,3 +37,9 @@ test('Photo Studio loads multiple local photos for heart collage and memory mosa
   await page.getByRole('button', { name: 'Memory Mosaic' }).click();
   await expect(page.locator('#templateName')).toContainText('Memory Mosaic');
 });
+
+test('Photo Studio offers layered Photoshop PSD export alongside PNG', async ({ page }) => {
+  await page.goto('/photo-studio.html');
+  await expect(page.getByRole('button', { name: 'Download layered PSD' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Export PNG' })).toBeVisible();
+});
