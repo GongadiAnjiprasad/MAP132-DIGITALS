@@ -175,25 +175,42 @@ export class AgentQueue extends DurableObject<any> {
     if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) return;
     const now = Date.now();
     this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = 'queued', updated_at = ? WHERE status = 'waiting_for_free_quota' AND next_run_at <= ?", now, now);
-    const task = this.ctx.storage.transactionSync(() => {
+    const claimed = this.ctx.storage.transactionSync(() => {
+      const expired = this.ctx.storage.sql.exec(
+        "SELECT DISTINCT parent_id FROM agent_tasks WHERE status = 'running' AND lease_until < ? AND attempts >= ? AND parent_id != ''",
+        now, MAX_ATTEMPTS
+      ).toArray().map((row: any) => String(row.parent_id));
       this.ctx.storage.sql.exec(
-        "UPDATE agent_tasks SET status = 'queued', lease_until = 0, next_run_at = ?, updated_at = ? WHERE status = 'running' AND lease_until < ?",
-        now, now, now
+        "UPDATE agent_tasks SET status = 'failed', lease_until = 0, error = ?, checkpoint = ?, updated_at = ? WHERE status = 'running' AND lease_until < ? AND attempts >= ?",
+        "Execution lease expired after the single allowed attempt; automatic retry blocked.",
+        JSON.stringify({ stage: "lease_expired_failed" }), now, now, MAX_ATTEMPTS
+      );
+      this.ctx.storage.sql.exec(
+        "UPDATE agent_tasks SET status = 'queued', lease_until = 0, next_run_at = ?, updated_at = ? WHERE status = 'running' AND lease_until < ? AND attempts < ?",
+        now, now, now, MAX_ATTEMPTS
       );
       const row = this.ctx.storage.sql.exec(
         "SELECT * FROM agent_tasks WHERE status IN ('queued','retry_wait') AND next_run_at <= ? ORDER BY created_at ASC LIMIT 1",
         now
       ).toArray()[0];
-      if (!row) return null;
+      if (!row) return { task: null, expiredParents: expired };
       this.ctx.storage.sql.exec(
         "UPDATE agent_tasks SET status = 'running', attempts = attempts + 1, lease_until = ?, updated_at = ? WHERE id = ?",
         now + 180000, now, row.id
       );
-      return parseTask({ ...row, status: "running", attempts: Number(row.attempts || 0) + 1 });
+      return {
+        task: parseTask({ ...row, status: "running", attempts: Number(row.attempts || 0) + 1 }),
+        expiredParents: expired
+      };
     });
-    if (!task) return;
-    // If the Worker is interrupted during inference, the lease alarm wakes the queue
-    // and safely re-queues this task after the three-minute lease expires.
+    for (const parentId of claimed.expiredParents) await this.updateParent(parentId);
+    const task = claimed.task;
+    if (!task) {
+      await this.scheduleNext();
+      return;
+    }
+    // The lease is a recovery deadline, not permission to repeat an inference.
+    // Once the single allowed attempt has started, expiry marks the task failed.
     await this.ctx.storage.setAlarm(now + 180000);
 
     const budgetDay = dayKey();
