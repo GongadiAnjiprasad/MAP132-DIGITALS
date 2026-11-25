@@ -220,7 +220,7 @@ export class AgentQueue extends DurableObject<any> {
 
     const isCoordinator = task.role === "coordinator" && !task.parentId;
     const system = (isCoordinator
-      ? "You are the MAP132 DIGITALS Chief AI Coordinator. Break the request into 1–4 independent bounded tasks. Assign each to one specialist role: website_qa, design_research, seo_discovery, creative_lab, asset_licence, quota_guard. Return ONLY JSON: {\\"tasks\\":[{\\"role\\":\\"website_qa\\",\\"prompt\\":\\"specific task\\"}]}. Never assign coordinator to a child. Never request deployment, production changes, paid services, credentials, or client-private data."
+      ? "You are the MAP132 DIGITALS Chief AI Coordinator. Break the request into 1–4 independent bounded tasks. Assign each to one specialist role: website_qa, design_research, seo_discovery, creative_lab, asset_licence, quota_guard. Return only JSON with a top-level tasks array; each item must contain role and prompt fields. Never assign coordinator to a child. Never request deployment, production changes, paid services, credentials, or client-private data."
       : ROLE_GUIDANCE[task.role]) +
       " You are one role in the private MAP132 DIGITALS agent team. Use only zero-cost resources. Do not claim actions you did not perform. Do not access or expose client-private information. Never deploy, publish, spend money, enable billing, or change production. Return concise, actionable output and clearly label uncertainty.";
     const messages = [
