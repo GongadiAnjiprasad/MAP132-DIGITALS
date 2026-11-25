@@ -24,7 +24,7 @@ Language scope is deliberately limited to Telugu and English.
 - Background, accent and text colour controls
 - Telugu/English font choices
 - 16:9, 4:5, 1:1, 9:16 and 4:3 canvas presets
-- High-resolution PNG export
+- High-resolution PNG export\n- Layered Photoshop PSD export using the MIT-licensed `ag-psd` writer, loaded on demand from a pinned CDN version; exports separate background, decorative graphic, photo and typography pixel layers plus a composite preview. Text layers are rasterized pixels rather than live Photoshop type layers.
 - Passport photo print-sheet utility with custom dimensions, A4/4×6/5×7 paper choices, requested copy count, and automatic full-size fit calculation
 
 ## Safety and accuracy notes
@@ -33,7 +33,7 @@ Language scope is deliberately limited to Telugu and English.
 - Print sheet generation never scales a requested photo dimension down to force a copy count. The browser print dialog must use actual size / 100% and printer scaling must be checked.
 - Do not apply beauty filters, face retouching, or edits to official document photos where the authority prohibits alterations.
 - Google Fonts are loaded from Google's public font service; no paid font API or paid editor SDK is used.
-- This MVP does not yet include full layer management, undo/redo, background removal, detailed retouching, multi-page album export, or editable vector project files.
+- This MVP does not yet include full in-app layer management, undo/redo, background removal, detailed retouching, multi-page album export, or editable vector project files. PSD typography is rasterized, not live editable Photoshop text; Photoshop compatibility must be visually checked with real exported files.
 
 ## Trend research references
 - Adobe Express, 2026 design trends: https://www.adobe.com/in/express/learn/blog/design-trends-2026
