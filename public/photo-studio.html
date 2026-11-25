@@ -143,9 +143,12 @@ c.restore();}
 if(includeText){
 const headline=$("headline").value||selected.title,sub=$("subline").value||selected.sub;
 const titleBox=boxFor("headline"),subBox=boxFor("subtitle"),brandBox=boxFor("brand"),titleSize=style==="editorial"||style==="zine"?h*.105:h*.075;
-if(!titleBox.hidden){c.save();c.translate(titleBox.x*w,titleBox.y*h);c.rotate(titleBox.rotation||0);c.textAlign=titleBox.align;c.textBaseline="middle";c.fillStyle=tc;c.shadowColor="#0009";c.shadowBlur=style==="minimal"||style==="neo"?0:22;c.font="800 "+Math.round(titleSize)+"px '"+font+"', sans-serif";c.fillText(headline,0,0,titleBox.w*w);c.restore()}
-if(!subBox.hidden){c.save();c.translate(subBox.x*w,subBox.y*h);c.rotate(subBox.rotation||0);c.textAlign=subBox.align;c.textBaseline="middle";c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,0,0,subBox.w*w);c.restore()}
-if(!brandBox.hidden){c.save();c.translate(brandBox.x*w,brandBox.y*h);c.rotate(brandBox.rotation||0);c.fillStyle=style==="neo"||style==="editorial"?"#20252c":ac;c.font="700 "+Math.round(h*.022)+"px 'Manrope',sans-serif";c.textAlign="left";c.textBaseline="middle";c.fillText("MAP132 DIGITALS",0,0,brandBox.w*w);c.restore()}
+const textLayers=[
+ {box:titleBox,draw:()=>{c.save();c.translate(titleBox.x*w,titleBox.y*h);c.rotate(titleBox.rotation||0);c.textAlign=titleBox.align;c.textBaseline="middle";c.fillStyle=tc;c.shadowColor="#0009";c.shadowBlur=style==="minimal"||style==="neo"?0:22;c.font="800 "+Math.round(titleSize)+"px '"+font+"', sans-serif";c.fillText(headline,0,0,titleBox.w*w);c.restore()}},
+ {box:subBox,draw:()=>{c.save();c.translate(subBox.x*w,subBox.y*h);c.rotate(subBox.rotation||0);c.textAlign=subBox.align;c.textBaseline="middle";c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,0,0,subBox.w*w);c.restore()}},
+ {box:brandBox,draw:()=>{c.save();c.translate(brandBox.x*w,brandBox.y*h);c.rotate(brandBox.rotation||0);c.fillStyle=style==="neo"||style==="editorial"?"#20252c":ac;c.font="700 "+Math.round(h*.022)+"px 'Manrope',sans-serif";c.textAlign="left";c.textBaseline="middle";c.fillText("MAP132 DIGITALS",0,0,brandBox.w*w);c.restore()}}
+].sort((a,b)=>(a.box.z||0)-(b.box.z||0));
+textLayers.forEach(layer=>{if(!layer.box.hidden)layer.draw()});
 
 }
 if(activeLayer){const p=boxFor(activeLayer);if(p&&!p.hidden){c.save();c.strokeStyle="#e8c77a";c.lineWidth=Math.max(2,w/800);c.setLineDash([9,7]);c.strokeRect(p.x*w,p.y*h,p.w*w,p.h*h);c.setLineDash([]);c.fillStyle="#e8c77a";c.beginPath();c.arc((p.x+p.w)*w,(p.y+p.h)*h,Math.max(9,w/90),0,Math.PI*2);c.fill();c.restore()}}
