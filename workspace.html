@@ -281,7 +281,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <button type="button" class="resource-pill" data-resource-view="fonts" aria-pressed="false"><span class="resource-pill-icon">Aa</span><strong>Cinematic Fonts</strong></button>
  <button type="button" class="resource-pill" data-resource-view="audio-stems" aria-pressed="false"><span class="resource-pill-icon">♫</span><strong>Audio Separator</strong></button>
  <button type="button" class="resource-pill" data-resource-view="my-drive" aria-pressed="false"><span class="resource-pill-icon">☁</span><strong>My Drive</strong></button>
- <button type="button" class="resource-pill ai-command-tab" id="aiCommandCenterTab" data-resource-view="ai-command-center" aria-pressed="false" hidden><span class="resource-pill-icon">✦</span><strong>AI Command Center</strong></button>
+ <button type="button" class="resource-pill ai-command-tab" id="aiCommandCenterTab" data-resource-view="ai-command-center" aria-pressed="false"><span class="resource-pill-icon">✦</span><strong>Agent Health</strong></button>
 </nav>
 
 <section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" hidden>
@@ -388,6 +388,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const access=document.getElementById('aiCommandCenterAccess');
  const runtime=document.getElementById('aiCommandCenterRuntime');
  if(!tab||!panel)return;
+ // Keep the Agent Health entry discoverable; private task data remains session-gated by the API.
+ tab.hidden=false;
  const reveal=(mode)=>{
   tab.hidden=false;
   if(mode==='preview'){
