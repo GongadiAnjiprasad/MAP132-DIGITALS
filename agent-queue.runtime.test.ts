@@ -38,7 +38,7 @@ async function enqueue(cookie: string, prompt = "Check the private workspace tas
   return request("/api/agent-queue/tasks", {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: cookie },
-    body: JSON.stringify({ role: "coordinator", prompt }),
+    body: JSON.stringify({ role: "website_qa", prompt }),
   });
 }
 
@@ -93,19 +93,50 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(persisted.tasks.find(item => item.id === acceptedBody.id)?.status).toBe("completed");
   });
 
-  it("uses the local fallback after a simulated primary-model failure", async () => {
+
+  it("decomposes coordinator work into specialist tasks and aggregates results", async () => {
     const cookie = await loginCookie();
-    const accepted = await enqueue(cookie, "[TEST:fallback] Exercise the fallback path.");
+    const accepted = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "coordinator", prompt: "Improve the MAP132 mobile workspace safely." }),
+    });
+    expect(accepted.status).toBe(202);
+    const parent = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const plannedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const planned = await plannedResponse.json() as { tasks: Array<{ id: string; parentId: string; role: string; status: string }> };
+    const children = planned.tasks.filter(item => item.parentId === parent.id);
+    expect(children).toHaveLength(2);
+    expect(children.map(item => item.role).sort()).toEqual(["design_research", "website_qa"]);
+    expect(children.every(item => item.status === "queued")).toBe(true);
+
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    const finalResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const finalData = await finalResponse.json() as { tasks: Array<{ id: string; parentId: string; status: string; output: string }> };
+    const completedParent = finalData.tasks.find(item => item.id === parent.id);
+    expect(completedParent?.status).toBe("completed");
+    expect(completedParent?.output).toContain("website_qa:");
+    expect(completedParent?.output).toContain("design_research:");
+  });
+
+  it("does not call a second model after a simulated primary-model failure", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:fallback] Verify no fallback inference.");
     expect(accepted.status).toBe(202);
     const body = await accepted.json() as { id: string };
     expect(await runDurableObjectAlarm(queueStub())).toBe(true);
 
     const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
-    const data = await response.json() as { tasks: Array<{ id: string; status: string; output: string; checkpoint: string }> };
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; output: string; attempts: number; error: string }> };
     const task = data.tasks.find(item => item.id === body.id);
-    expect(task?.status).toBe("completed");
-    expect(task?.output).toContain("LOCAL TEST MOCK FALLBACK");
-    expect(task?.checkpoint).toContain("gemma-4-26b-a4b-it");
+    expect(task?.status).toBe("failed");
+    expect(task?.output).toBe("");
+    expect(task?.attempts).toBe(1);
+    expect(task?.error).toContain("Simulated primary model unavailable");
   });
 
   it("pauses at quota errors without attempting the fallback model", async () => {
@@ -123,7 +154,7 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(task?.checkpoint).toContain("waiting_for_free_quota");
   });
 
-  it("schedules a bounded retry after a simulated transient failure", async () => {
+  it("does not automatically retry a transient provider failure", async () => {
     const cookie = await loginCookie();
     const accepted = await enqueue(cookie, "[TEST:retry] Exercise the retry path.");
     expect(accepted.status).toBe(202);
@@ -133,7 +164,7 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
     const data = await response.json() as { tasks: Array<{ id: string; status: string; attempts: number; error: string }> };
     const task = data.tasks.find(item => item.id === body.id);
-    expect(task?.status).toBe("retry_wait");
+    expect(task?.status).toBe("failed");
     expect(task?.attempts).toBe(1);
     expect(task?.error).toContain("Simulated provider connection failure");
   });
