@@ -19,3 +19,21 @@ test('Photo Studio switches to passport sheet setup and reports missing photo', 
   await page.getByRole('button', { name: 'Prepare print sheet' }).click();
   await expect(page.locator('#passportStatus')).toContainText('Upload a photo first');
 });
+
+
+test('Photo Studio loads multiple local photos for heart collage and memory mosaic templates', async ({ page }) => {
+  await page.goto('/photo-studio.html');
+  await page.getByRole('button', { name: 'Birthday', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Heart Photo Collage' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Memory Mosaic' })).toBeVisible();
+  await page.getByRole('button', { name: 'Heart Photo Collage' }).click();
+  await page.locator('#photoSet').setInputFiles([
+    { name: 'one.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#d36"/></svg>') },
+    { name: 'two.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#36d"/></svg>') },
+    { name: 'three.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#3a6"/></svg>') }
+  ]);
+  await expect(page.locator('#photoCount')).toContainText('3 photos ready');
+  await expect(page.locator('#designStatus')).toContainText('3 photos added locally');
+  await page.getByRole('button', { name: 'Memory Mosaic' }).click();
+  await expect(page.locator('#templateName')).toContainText('Memory Mosaic');
+});
