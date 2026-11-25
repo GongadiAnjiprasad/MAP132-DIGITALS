@@ -43,7 +43,7 @@ button{font:600 11px "DM Sans";cursor:pointer;border-radius:999px;border:1px sol
 <div class="two"><div class="field"><label for="background">BACKGROUND COLOUR</label><input id="background" type="color" value="#101a2d"></div><div class="field"><label for="accent">ACCENT COLOUR</label><input id="accent" type="color" value="#e8c77a"></div></div>
 <div class="two"><div class="field"><label for="textColour">TEXT COLOUR</label><input id="textColour" type="color" value="#ffffff"></div><div class="field"><label for="font">FONT</label><select id="font"><option value="Noto Sans Telugu">Telugu Sans</option><option value="Noto Serif Telugu">Telugu Serif</option><option value="Manrope">English Modern</option><option value="Oswald">English Bold</option><option value="Cinzel">English Luxury</option></select></div></div>
 <div class="field"><label for="format">CANVAS FORMAT</label><select id="format"><option value="thumbnail">YouTube Thumbnail · 16:9</option><option value="poster">Poster · 4:5</option><option value="square">Square Post · 1:1</option><option value="story">Story · 9:16</option><option value="album">Album Page · 4:3</option></select></div>
-<div class="two"><button type="button" id="reset">Reset edits</button><button type="button" class="primary" id="download">Export PNG</button></div>
+<div class="two"><button type="button" id="reset">Reset edits</button><button type="button" class="primary" id="download">Export PNG</button></div><button type="button" class="primary" id="exportPsd">Download layered PSD</button>
 <div class="status" id="designStatus" role="status"></div><p class="hint">This first version includes editable text, photo placement, colours, template presets and PNG export. Advanced layers, background removal and retouch tools are planned as separate steps.</p>
 </div>
 </aside>
@@ -99,7 +99,7 @@ const art=$("art"),ctx=art.getContext("2d");
 function drawText(c,text,x,y,size,font,color,align="center",weight="700"){c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+" "+size+"px '"+font+"', 'Noto Sans Telugu', sans-serif";c.fillText(text,x,y,art.width*.86)}
 function drawCover(c,img,x,y,w,h){const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;c.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
 function drawContain(c,img,x,y,w,h){const scale=Math.min(w/img.width,h/img.height),dw=img.width*scale,dh=img.height*scale;c.fillStyle="#fff";c.fillRect(x,y,w,h);c.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
-function render(){
+function render(includeText=true,includePhotos=true,includeDecor=true){
 const f=$("format").value,dim={thumbnail:[1600,900],poster:[1200,1500],square:[1200,1200],story:[1080,1920],album:[1600,1200]}[f];art.width=dim[0];art.height=dim[1];
 const c=art.getContext("2d"),w=art.width,h=art.height,bg=$("background").value,ac=$("accent").value,tc=$("textColour").value,font=$("font").value,style=selected.layout;
 const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,bg);g.addColorStop(1,"#080a0e");c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -107,16 +107,16 @@ const poly=(pts,fill)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c
 const circle=(x,y,r,colour,alpha=1)=>{c.globalAlpha=alpha;c.fillStyle=colour;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.globalAlpha=1};
 const frame=(inset,colour,width=6)=>{c.strokeStyle=colour;c.lineWidth=width;c.strokeRect(inset,inset,w-inset*2,h-inset*2)};
 const photoRight=["cinema","gaming","business","property","sale","campaign","glass"].includes(style);
-if((style==="heartcollage"||style==="memorymosaic"||style==="weddinglux")&&uploadedPhotos.length){
+if(includePhotos&&(style==="heartcollage"||style==="memorymosaic"||style==="weddinglux")&&uploadedPhotos.length){
  if(style==="heartcollage"){const slots=[[.5,.43,.36],[.22,.3,.18],[.78,.3,.18],[.3,.62,.2],[.7,.62,.2]];slots.forEach((p,i)=>{const img=uploadedPhotos[i%uploadedPhotos.length],x=w*p[0],y=h*p[1],r=w*p[2];c.save();c.beginPath();c.moveTo(x,y+r*.35);c.bezierCurveTo(x-r*1.2,y-r*.4,x-r*.55,y-r*1.1,x,y-r*.48);c.bezierCurveTo(x+r*.55,y-r*1.1,x+r*1.2,y-r*.4,x,y+r*.35);c.closePath();c.clip();drawCover(c,img,x-r,y-r*.75,r*2,r*1.65);c.restore()})}
  else if(style==="memorymosaic"){const n=Math.min(uploadedPhotos.length,12),cols=4,rows=Math.ceil(n/cols);for(let i=0;i<n;i++){c.save();c.filter="blur(1.8px) brightness(.58)";drawCover(c,uploadedPhotos[i],(i%cols)*w/cols,Math.floor(i/cols)*h/rows,w/cols,h/rows);c.restore()}c.save();c.shadowColor="#000";c.shadowBlur=34;drawCover(c,uploadedPhotos[0],w*.27,h*.18,w*.46,h*.62);c.strokeStyle=ac;c.lineWidth=Math.max(8,w*.009);c.strokeRect(w*.27,h*.18,w*.46,h*.62);c.restore()}
  else {[[.05,.12,.27,.68],[.365,.12,.27,.68],[.68,.12,.27,.68]].forEach((p,i)=>{drawCover(c,uploadedPhotos[i%uploadedPhotos.length],w*p[0],h*p[1],w*p[2],h*p[3]);c.strokeStyle=ac;c.lineWidth=7;c.strokeRect(w*p[0],h*p[1],w*p[2],h*p[3])})}
-}else if(uploaded){
+}else if(includePhotos&&uploaded){
  if(photoRight)drawCover(c,uploaded,w*((style==="cinema"||style==="gaming") ? 0.4 : 0.34),0,w*((style==="cinema"||style==="gaming") ? 0.6 : 0.66),h);
  else if(style==="editorial"||style==="collage"||style==="zine")drawCover(c,uploaded,w*.42,h*.12,w*.52,h*.7);
  else drawCover(c,uploaded,w*.14,h*.12,w*.72,h*.58);
 }
-c.save();
+if(includeDecor){c.save();
 if(style==="cinema"){const grad=c.createLinearGradient(0,0,w*.7,0);grad.addColorStop(0,bg);grad.addColorStop(1,bg+"00");c.fillStyle=grad;c.fillRect(0,0,w,h);c.fillStyle=ac;c.fillRect(w*.04,h*.12,9,h*.68);poly([[w*.38,0],[w*.48,0],[w*.25,h],[w*.15,h]],"#0005");c.fillStyle="#000";c.fillRect(0,0,w,h*.07);c.fillRect(0,h*.93,w,h*.07)}
 else if(style==="gaming"){for(let i=0;i<5;i++)poly([[w*.02+i*18,h*.12],[w*.12+i*18,h*.12],[w*.06+i*18,h*.88],[w*.0+i*18,h*.88]],ac+"99");frame(w*.035,ac,10);circle(w*.17,h*.2,h*.07,ac,.3)}
 else if(style==="birthday"||style==="popbirthday"){for(let i=0;i<24;i++){const x=(i*137)%w,y=(i*239)%h;circle(x,y,Math.max(5,w*.004),ac,.65)}frame(w*.05,ac,Math.max(5,w*.006));if(style==="popbirthday"){circle(w*.5,h*.5,h*.22,ac,.22);poly([[w*.08,h*.15],[w*.32,h*.08],[w*.24,h*.2]],"#fff8")}}
@@ -135,7 +135,8 @@ else if(style==="editorial"){c.fillStyle=ac;c.fillRect(w*.04,h*.1,w*.24,h*.012);
 else if(style==="collage"||style==="tactile"){for(let i=0;i<5;i++){c.save();c.translate(w*(.12+i*.18),h*(.18+(i%2)*.12));c.rotate((i%2?1:-1)*.08);c.fillStyle=i%2?ac:"#f4e8d1";c.fillRect(-w*.07,-h*.05,w*.18,h*.15);c.restore()}frame(w*.04,ac,4)}
 else if(style==="minimal"){c.fillStyle=ac;c.fillRect(w*.07,h*.15,w*.008,h*.7);c.fillRect(w*.07,h*.84,w*.84,3)}
 else{frame(w*.05,ac,5)}
-c.restore();
+c.restore();}
+if(includeText){
 const headline=$("headline").value||selected.title,sub=$("subline").value||selected.sub;
 const textX=photoRight?w*.045:(style==="editorial"||style==="collage"||style==="zine"?w*.06:w*.5);
 const textY=photoRight?h*.35:(style==="editorial"||style==="collage"||style==="zine"?h*.78:h*.82);
@@ -144,6 +145,7 @@ c.textAlign=align;c.textBaseline="middle";c.fillStyle=tc;c.shadowColor="#0009";c
 const titleSize=style==="editorial"||style==="zine"?h*.105:h*.075;c.font="800 "+Math.round(titleSize)+"px '"+font+"', sans-serif";c.fillText(headline,textX,textY,w*(photoRight ? 0.29 : 0.84));
 c.shadowBlur=0;c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,textX,textY+h*.09,w*(photoRight ? 0.29 : 0.82));
 c.fillStyle=style==="neo"||style==="editorial"?"#20252c":ac;c.font="700 "+Math.round(h*.022)+"px 'Manrope',sans-serif";c.textAlign="left";c.fillText("MAP132 DIGITALS",w*.045,h*.055);
+}
 $("templateName").textContent=selected.name+" · "+f.toUpperCase();
 }
 function renderTemplates(){const wrap=$("templates");wrap.innerHTML="";templates.filter(t=>t.cat===category).forEach(t=>{const b=document.createElement("button");b.type="button";b.className="template"+(t.id===selected.id?" active":"");b.innerHTML='<canvas width="640" height="360"></canvas><strong></strong><small>Full visual composition · editable</small>';b.querySelector("strong").textContent=t.name;const c=b.querySelector("canvas").getContext("2d"),w=640,h=360,accent=t.accent,bg=t.bg,style=t.layout;
@@ -170,12 +172,67 @@ else if(style==="collage"||style==="tactile"){photo(40,35,145,125,-.08);photo(22
 else{photo(360,35,220,280);frame(18,18,604,324)}
 c.fillStyle="#fff";c.font="bold 12px Manrope";c.fillText("MAP132 DIGITALS",24,345);
 b.addEventListener("click",()=>{selected=t;$("headline").value=t.title;$("subline").value=t.sub;$("background").value=t.bg;$("accent").value=t.accent;if(t.text)$("textColour").value=t.text;else $("textColour").value="#ffffff";renderTemplates();render()});wrap.appendChild(b)})}
+
+function cloneCanvas(source){const copy=document.createElement("canvas");copy.width=source.width;copy.height=source.height;copy.getContext("2d").drawImage(source,0,0);return copy}
+function makeLayer(name,draw){const canvas=document.createElement("canvas");canvas.width=art.width;canvas.height=art.height;draw(canvas.getContext("2d"));return {name,canvas,top:0,left:0,bottom:canvas.height,right:canvas.width}}
+function extractGraphicOverlay(base,decorated){
+ const out=document.createElement("canvas");out.width=base.width;out.height=base.height;
+ const bc=base.getContext("2d").getImageData(0,0,base.width,base.height),dc=decorated.getContext("2d").getImageData(0,0,decorated.width,decorated.height),dst=out.getContext("2d").createImageData(out.width,out.height);
+ for(let i=0;i<bc.data.length;i+=4){const dr=dc.data[i]-bc.data[i],dg=dc.data[i+1]-bc.data[i+1],db=dc.data[i+2]-bc.data[i+2],delta=Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db));if(delta<2)continue;const a=Math.min(1,delta/255);dst.data[i+3]=Math.round(a*255);dst.data[i]=Math.max(0,Math.min(255,Math.round((dc.data[i]-bc.data[i]*(1-a))/a)));dst.data[i+1]=Math.max(0,Math.min(255,Math.round((dc.data[i+1]-bc.data[i+1]*(1-a))/a)));dst.data[i+2]=Math.max(0,Math.min(255,Math.round((dc.data[i+2]-bc.data[i+2]*(1-a))/a)));}
+ out.getContext("2d").putImageData(dst,0,0);return out;
+}
+function makePhotoLayers(){
+ const w=art.width,h=art.height,style=selected.layout,layers=[];
+ const add=(name,img,draw)=>layers.push(makeLayer(name,c=>draw(c,img)));
+ if(["heartcollage","memorymosaic","weddinglux"].includes(style)&&uploadedPhotos.length){
+  if(style==="heartcollage"){
+   const slots=[[.5,.43,.36],[.22,.3,.18],[.78,.3,.18],[.3,.62,.2],[.7,.62,.2]];
+   slots.forEach((p,i)=>{const img=uploadedPhotos[i%uploadedPhotos.length];add("Photo "+(i+1)+" · Heart frame",img,(c,im)=>{const x=w*p[0],y=h*p[1],r=w*p[2];c.save();c.beginPath();c.moveTo(x,y+r*.35);c.bezierCurveTo(x-r*1.2,y-r*.4,x-r*.55,y-r*1.1,x,y-r*.48);c.bezierCurveTo(x+r*.55,y-r*1.1,x+r*1.2,y-r*.4,x,y+r*.35);c.closePath();c.clip();drawCover(c,im,x-r,y-r*.75,r*2,r*1.65);c.restore()})});
+  }else if(style==="memorymosaic"){
+   const n=Math.min(uploadedPhotos.length,12),cols=4,rows=Math.ceil(n/cols);
+   uploadedPhotos.slice(0,n).forEach((img,i)=>add("Memory tile "+(i+1),img,(c,im)=>{c.save();c.filter="blur(1.8px) brightness(.58)";drawCover(c,im,(i%cols)*w/cols,Math.floor(i/cols)*h/rows,w/cols,h/rows);c.restore()}));
+   add("Featured memory · Sharp portrait",uploadedPhotos[0],(c,im)=>{c.save();c.shadowColor="#000";c.shadowBlur=34;drawCover(c,im,w*.27,h*.18,w*.46,h*.62);c.restore()});
+  }else{
+   [[.05,.12,.27,.68],[.365,.12,.27,.68],[.68,.12,.27,.68]].forEach((p,i)=>{const img=uploadedPhotos[i%uploadedPhotos.length];add("Wedding photo "+(i+1),img,(c,im)=>{drawCover(c,im,w*p[0],h*p[1],w*p[2],h*p[3])})});
+  }
+ }else if(uploaded){
+  const photoRight=["cinema","gaming","business","property","sale","campaign","glass"].includes(style);
+  add("Uploaded photo",uploaded,(c,im)=>{if(photoRight)drawCover(c,im,w*((style==="cinema"||style==="gaming")?.4:.34),0,w*((style==="cinema"||style==="gaming")?.6:.66),h);else if(style==="editorial"||style==="collage"||style==="zine")drawCover(c,im,w*.42,h*.12,w*.52,h*.7);else drawCover(c,im,w*.14,h*.12,w*.72,h*.58)});
+ }
+ return layers;
+}
+function makeTypographyLayers(){
+ const w=art.width,h=art.height,style=selected.layout,photoRight=["cinema","gaming","business","property","sale","campaign","glass"].includes(style),headline=$("headline").value||selected.title,sub=$("subline").value||selected.sub,font=$("font").value,tc=$("textColour").value,ac=$("accent").value;
+ const textX=photoRight?w*.045:(style==="editorial"||style==="collage"||style==="zine"?w*.06:w*.5),textY=photoRight?h*.35:(style==="editorial"||style==="collage"||style==="zine"?h*.78:h*.82),align=photoRight||style==="editorial"||style==="collage"||style==="zine"?"left":"center",titleSize=style==="editorial"||style==="zine"?h*.105:h*.075;
+ const title=makeLayer("Headline · editable pixels",c=>{c.textAlign=align;c.textBaseline="middle";c.fillStyle=tc;c.shadowColor="#0009";c.shadowBlur=style==="minimal"||style==="neo"?0:22;c.font="800 "+Math.round(titleSize)+"px '"+font+"', sans-serif";c.fillText(headline,textX,textY,w*(photoRight?.29:.84))});
+ const subtitle=makeLayer("Subtitle · editable pixels",c=>{c.textAlign=align;c.textBaseline="middle";c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,textX,textY+h*.09,w*(photoRight?.29:.82))});
+ const brand=makeLayer("MAP132 DIGITALS · brand",c=>{c.textAlign="left";c.textBaseline="middle";c.fillStyle=style==="neo"||style==="editorial"?"#20252c":ac;c.font="700 "+Math.round(h*.022)+"px 'Manrope',sans-serif";c.fillText("MAP132 DIGITALS",w*.045,h*.055)});
+ return [brand,subtitle,title];
+}
+async function exportLayeredPsd(){
+ const button=$("exportPsd"),status=$("designStatus"),original=cloneCanvas(art);
+ button.disabled=true;status.textContent="Preparing Photoshop layers…";
+ try{
+  const {writePsd}=await import("https://esm.sh/ag-psd@34.2.3?bundle");
+  render(false,false,false);const background=cloneCanvas(art);
+  render(false,false,true);const decorated=cloneCanvas(art);
+  render(true,true,true);
+  const graphic=extractGraphicOverlay(background,decorated);
+  const children=[...makeTypographyLayers(),{name:"Decorative graphics · raster layer",canvas:graphic,top:0,left:0,bottom:graphic.height,right:graphic.width},...makePhotoLayers(),{name:"Background · gradient",canvas:background,top:0,left:0,bottom:background.height,right:background.width}];
+  const psd=writePsd({width:original.width,height:original.height,channels:3,bitsPerChannel:8,colorMode:3,canvas:original,children});
+  const blob=new Blob([psd],{type:"application/octet-stream"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="MAP132-"+selected.id+".psd";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  status.textContent="Layered PSD exported · "+children.length+" layers · "+original.width+" × "+original.height+" px. Text is supplied as editable pixel layers; fonts are not live Photoshop type layers.";
+ }catch(error){status.textContent="PSD export failed: "+(error?.message||"Could not load the PSD writer. Check your internet connection and retry.");}
+ finally{render();button.disabled=false;}
+}
+
 function renderCategories(){const wrap=$("categories");wrap.innerHTML="";categories.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="cat"+(c.id===category?" active":"");b.textContent=c.name;b.addEventListener("click",()=>{category=c.id;renderCategories();renderTemplates()});wrap.appendChild(b)})}
 ["headline","subline","background","accent","textColour","font","format"].forEach(id=>$(id).addEventListener("input",render));
 $("photo").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/"))return;$("designStatus").textContent="Loading photo…";const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{uploaded=img;render();$("designStatus").textContent="Photo added locally.";URL.revokeObjectURL(url)};img.onerror=()=>{$("designStatus").textContent="Could not read this image.";URL.revokeObjectURL(url)};img.src=url});
 $("photoSet").addEventListener("change",async e=>{const files=[...e.target.files].filter(f=>f.type.startsWith("image/")).slice(0,12);if(!files.length)return;$("designStatus").textContent="Loading "+files.length+" photos locally…";const loaded=await Promise.all(files.map(file=>new Promise(resolve=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};img.src=url})));uploadedPhotos=loaded.filter(Boolean);$("photoCount").textContent=uploadedPhotos.length+" photos ready · "+(files.length-uploadedPhotos.length)+" could not be loaded";render();$("designStatus").textContent=uploadedPhotos.length+" photos added locally. Choose Heart Photo Collage, Memory Mosaic or Luxury Wedding Story.";});
 $("reset").addEventListener("click",()=>{$("headline").value=selected.title;$("subline").value=selected.sub;$("background").value=selected.bg;$("accent").value=selected.accent;$("textColour").value="#ffffff";$("font").value="Noto Sans Telugu";$("photo").value="";uploaded=null;uploadedPhotos=[];$("photoSet").value="";$("photoCount").textContent="Choose a Heart Collage, Memory Mosaic or Wedding Story template to arrange multiple photos.";render()});
 $("download").addEventListener("click",()=>{const a=document.createElement("a");a.download="MAP132-"+selected.id+".png";a.href=art.toDataURL("image/png");a.click();$("designStatus").textContent="PNG exported at "+art.width+" × "+art.height+" pixels."});
+$("exportPsd").addEventListener("click",exportLayeredPsd);
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));$("designMode").style.display=b.dataset.mode==="design"?"grid":"none";$("passportMode").classList.toggle("active",b.dataset.mode==="passport")}));
 function drawPassport(){const c=$("passportPreview").getContext("2d"),w=700,h=900;c.fillStyle="#eee";c.fillRect(0,0,w,h);if(passportImage){const ratio=Number($("photoWidth").value)/Number($("photoHeight").value),pw=w*.72,ph=pw/ratio;drawContain(c,passportImage,(w-pw)/2,(h-ph)/2,pw,ph)}else{c.fillStyle="#777";c.font="24px Manrope";c.textAlign="center";c.fillText("Upload a photo to preview",w/2,h/2)}}
 $("passportPhoto").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{passportImage=img;drawPassport();URL.revokeObjectURL(url)};img.src=url});
