@@ -142,15 +142,13 @@ else{frame(w*.05,ac,5)}
 c.restore();}
 if(includeText){
 const headline=$("headline").value||selected.title,sub=$("subline").value||selected.sub;
-const textX=photoRight?w*.045:(style==="editorial"||style==="collage"||style==="zine"?w*.06:w*.5);
-const textY=photoRight?h*.35:(style==="editorial"||style==="collage"||style==="zine"?h*.78:h*.82);
-const align=photoRight||style==="editorial"||style==="collage"||style==="zine"?"left":"center";
-c.textAlign=align;c.textBaseline="middle";c.fillStyle=tc;c.shadowColor="#0009";c.shadowBlur=style==="minimal"||style==="neo"?0:22;
-const titleSize=style==="editorial"||style==="zine"?h*.105:h*.075;c.font="800 "+Math.round(titleSize)+"px '"+font+"', sans-serif";c.fillText(headline,textX,textY,w*(photoRight ? 0.29 : 0.84));
-c.shadowBlur=0;c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,textX,textY+h*.09,w*(photoRight ? 0.29 : 0.82));
-c.fillStyle=style==="neo"||style==="editorial"?"#20252c":ac;c.font="700 "+Math.round(h*.022)+"px 'Manrope',sans-serif";c.textAlign="left";c.fillText("MAP132 DIGITALS",w*.045,h*.055);
+const titleBox=boxFor("headline"),subBox=boxFor("subtitle"),brandBox=boxFor("brand"),titleSize=style==="editorial"||style==="zine"?h*.105:h*.075;
+if(!titleBox.hidden){c.save();c.translate(titleBox.x*w,titleBox.y*h);c.rotate(titleBox.rotation||0);c.textAlign=titleBox.align;c.textBaseline="middle";c.fillStyle=tc;c.shadowColor="#0009";c.shadowBlur=style==="minimal"||style==="neo"?0:22;c.font="800 "+Math.round(titleSize)+"px '"+font+"', sans-serif";c.fillText(headline,0,0,titleBox.w*w);c.restore()}
+if(!subBox.hidden){c.save();c.translate(subBox.x*w,subBox.y*h);c.rotate(subBox.rotation||0);c.textAlign=subBox.align;c.textBaseline="middle";c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,0,0,subBox.w*w);c.restore()}
+if(!brandBox.hidden){c.save();c.translate(brandBox.x*w,brandBox.y*h);c.rotate(brandBox.rotation||0);c.fillStyle=style==="neo"||style==="editorial"?"#20252c":ac;c.font="700 "+Math.round(h*.022)+"px 'Manrope',sans-serif";c.textAlign="left";c.textBaseline="middle";c.fillText("MAP132 DIGITALS",0,0,brandBox.w*w);c.restore()}
+
 }
-$("templateName").textContent=selected.name+" · "+f.toUpperCase();
+if(activeLayer){const p=boxFor(activeLayer);if(p&&!p.hidden){c.save();c.strokeStyle="#e8c77a";c.lineWidth=Math.max(2,w/800);c.setLineDash([9,7]);c.strokeRect(p.x*w,p.y*h,p.w*w,p.h*h);c.setLineDash([]);c.fillStyle="#e8c77a";c.beginPath();c.arc((p.x+p.w)*w,(p.y+p.h)*h,Math.max(9,w/90),0,Math.PI*2);c.fill();c.restore()}}\n$("templateName").textContent=selected.name+" · "+f.toUpperCase();updateLayerList();
 }
 function renderTemplates(){const wrap=$("templates");wrap.innerHTML="";templates.filter(t=>t.cat===category).forEach(t=>{const b=document.createElement("button");b.type="button";b.className="template"+(t.id===selected.id?" active":"");b.innerHTML='<canvas width="640" height="360"></canvas><strong></strong><small>Full visual composition · editable</small>';b.querySelector("strong").textContent=t.name;const c=b.querySelector("canvas").getContext("2d"),w=640,h=360,accent=t.accent,bg=t.bg,style=t.layout;
 const grad=c.createLinearGradient(0,0,w,h);grad.addColorStop(0,bg);grad.addColorStop(1,"#080a10");c.fillStyle=grad;c.fillRect(0,0,w,h);
