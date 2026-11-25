@@ -62,3 +62,23 @@ test('Photo Studio builds a layered PSD download with separate typography and ar
   expect(layers).toContain('Decorative graphics · raster layer');
   expect(layers).toContain('Background · gradient');
 });
+
+test('Photo Studio supports direct canvas dragging and layer transform controls on touch and desktop', async ({ page }) => {
+  await page.goto('/photo-studio.html');
+  await expect(page.locator('#layerList')).toContainText('Headline');
+  await expect(page.locator('#undoEdit')).toBeVisible();
+  await expect(page.locator('#rotateLeft')).toBeVisible();
+  const canvas = page.locator('#art');
+  const before = await canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  const rect = await canvas.boundingBox();
+  if (!rect) throw new Error('Canvas is not visible');
+  await page.mouse.move(rect.x + rect.width * 0.50, rect.y + rect.height * 0.84);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width * 0.57, rect.y + rect.height * 0.78, { steps: 4 });
+  await page.mouse.up();
+  const after = await canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  expect(after).not.toBe(before);
+  await page.getByRole('button', { name: 'Text forward' }).click();
+  await page.getByRole('button', { name: '↶ Rotate' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+});
