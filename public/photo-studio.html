@@ -118,9 +118,7 @@ if(includePhotos&&(style==="heartcollage"||style==="memorymosaic"||style==="wedd
  else if(style==="memorymosaic"){const n=Math.min(uploadedPhotos.length,12),cols=4,rows=Math.ceil(n/cols);for(let i=0;i<n;i++){c.save();c.filter="blur(1.8px) brightness(.58)";drawCover(c,uploadedPhotos[i],(i%cols)*w/cols,Math.floor(i/cols)*h/rows,w/cols,h/rows);c.restore()}c.save();c.shadowColor="#000";c.shadowBlur=34;drawCover(c,uploadedPhotos[0],w*.27,h*.18,w*.46,h*.62);c.strokeStyle=ac;c.lineWidth=Math.max(8,w*.009);c.strokeRect(w*.27,h*.18,w*.46,h*.62);c.restore()}
  else {[[.05,.12,.27,.68],[.365,.12,.27,.68],[.68,.12,.27,.68]].forEach((p,i)=>{drawCover(c,uploadedPhotos[i%uploadedPhotos.length],w*p[0],h*p[1],w*p[2],h*p[3]);c.strokeStyle=ac;c.lineWidth=7;c.strokeRect(w*p[0],h*p[1],w*p[2],h*p[3])})}
 }else if(includePhotos&&uploaded){
- if(photoRight)drawCover(c,uploaded,w*((style==="cinema"||style==="gaming") ? 0.4 : 0.34),0,w*((style==="cinema"||style==="gaming") ? 0.6 : 0.66),h);
- else if(style==="editorial"||style==="collage"||style==="zine")drawCover(c,uploaded,w*.42,h*.12,w*.52,h*.7);
- else drawCover(c,uploaded,w*.14,h*.12,w*.72,h*.58);
+ const p=boxFor("photo");if(!p.hidden){c.save();c.translate((p.x+p.w/2)*w,(p.y+p.h/2)*h);c.rotate(p.rotation||0);drawCover(c,uploaded,-p.w*w/2,-p.h*h/2,p.w*w,p.h*h);c.restore()}
 }
 if(includeDecor){c.save();
 if(style==="cinema"){const grad=c.createLinearGradient(0,0,w*.7,0);grad.addColorStop(0,bg);grad.addColorStop(1,bg+"00");c.fillStyle=grad;c.fillRect(0,0,w,h);c.fillStyle=ac;c.fillRect(w*.04,h*.12,9,h*.68);poly([[w*.38,0],[w*.48,0],[w*.25,h],[w*.15,h]],"#0005");c.fillStyle="#000";c.fillRect(0,0,w,h*.07);c.fillRect(0,h*.93,w,h*.07)}
