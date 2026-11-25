@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b12">
+<title>Premium Template Preview — MAP132 DIGITALS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Cinzel:wght@500;600;700;800&family=Playfair+Display:wght@500;600;700;800&family=Oswald:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@500;600;700;800;900&display=swap');
+:root{--bg:#080b12;--panel:#111824;--gold:#e8c77a;--ink:#f5f1e9;--muted:#aab4c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#c49b5220,transparent 35%),radial-gradient(ellipse at 8% 55%,#324c7118,transparent 35%),var(--bg);color:var(--ink);font:14px 'DM Sans',sans-serif}
+.shell{max-width:1500px;margin:auto;padding:20px clamp(14px,3vw,44px) 60px}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 0 17px;border-bottom:1px solid #ffffff19}.brand{font-weight:900;letter-spacing:.14em}.brand b{color:var(--gold)}a{color:var(--gold);text-decoration:none}
+.hero{padding:27px 0 22px}.eyebrow{font-size:10px;letter-spacing:.24em;color:var(--gold);font-weight:800}.hero h1{font:800 clamp(30px,4vw,50px) Manrope;letter-spacing:-.045em;margin:9px 0}.hero p{color:var(--muted);line-height:1.7;max-width:760px;margin:0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}.filter{border:1px solid #ffffff22;background:#111824;color:#e6e0d4;border-radius:99px;padding:10px 15px;font-weight:700;font-size:11px;cursor:pointer}.filter.active{background:linear-gradient(135deg,#f0d99e,#d6ad60);color:#16130d;border-color:#e8c77a}
+.stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.55fr);gap:18px;align-items:stretch}
+.preview-panel,.details{border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(150deg,#151e2b,#0d131d);padding:16px;box-shadow:0 18px 55px #0005}
+.preview-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 2px 13px}.preview-top strong{font-size:13px}.preview-top span{font-size:10px;color:var(--muted)}
+.artboard{width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;position:relative;background:#161c28;box-shadow:0 22px 60px #0009}
+.artboard.poster{aspect-ratio:4/5;max-height:680px;width:min(100%,560px);margin:auto}
+.artboard.album{aspect-ratio:4/3}
+.design{position:absolute;inset:0;overflow:hidden}
+.photo{position:absolute;overflow:hidden;background:linear-gradient(135deg,#9b7b68,#33495c 52%,#d5b28a);box-shadow:0 12px 30px #0007}
+.photo:before{content:'';position:absolute;width:27%;height:29%;border-radius:50%;left:37%;top:15%;background:linear-gradient(135deg,#f4c6a1,#9e6d59);box-shadow:0 0 0 5px #ffffff15}
+.photo:after{content:'';position:absolute;width:65%;height:58%;left:18%;bottom:-17%;border-radius:48% 48% 12% 12%;background:linear-gradient(115deg,#192a3a,#657b85 55%,#273849)}
+.photo.alt{background:linear-gradient(135deg,#b68d75,#6c5362 50%,#e4c8a2)}.photo.alt:before{background:linear-gradient(135deg,#f8d5b8,#a46f63)}.photo.alt:after{background:linear-gradient(115deg,#452e42,#b17b7e 55%,#5d384c)}
+.photo.cool{background:linear-gradient(135deg,#a7b4b8,#536a78 52%,#d3c9b6)}.photo.cool:after{background:linear-gradient(115deg,#263f4c,#6c8b8c 55%,#263440)}
+.photo.warm{background:linear-gradient(135deg,#d0a66d,#81553e 52%,#e6c9a1)}.photo.warm:after{background:linear-gradient(115deg,#3b2921,#a77a50 55%,#49352a)}
+.photo .label{position:absolute;z-index:2;left:8px;bottom:8px;font-size:8px;letter-spacing:.12em;color:#fff;text-shadow:0 1px 5px #000}
+.design .brandmark{position:absolute;z-index:5;font-size:clamp(7px,1vw,12px);font-weight:800;letter-spacing:.2em}
+.design .copy{position:absolute;z-index:6;font-family:'Playfair Display',serif;font-weight:700;line-height:.95;text-shadow:0 4px 18px #0008}
+.design .sub{position:absolute;z-index:6;font-size:clamp(7px,.95vw,13px);letter-spacing:.18em;font-weight:700}
+.design .rule{position:absolute;z-index:4;background:var(--gold)}
+/* birthday concepts */
+.heart{background:radial-gradient(circle at 50% 44%,#7e3c58,#251629 72%);color:#fff3e8}
+.heart .halo{position:absolute;width:74%;height:82%;left:13%;top:7%;border:1px solid #f5c5d055;border-radius:48% 48% 45% 45%;transform:rotate(45deg);clip-path:polygon(50% 100%,0 50%,0 0,100% 0,100% 50%)}
+.heart .photo{border:4px solid #f6d9dc;outline:1px solid #e5b7c2;clip-path:polygon(50% 100%,0 48%,0 24%,12% 5%,34% 0,50% 18%,66% 0,88% 5%,100% 24%,100% 48%)}
+.heart .p1{width:34%;height:54%;left:33%;top:17%;z-index:3}.heart .p2{width:22%;height:34%;left:11%;top:27%;transform:rotate(-12deg)}.heart .p3{width:22%;height:34%;right:11%;top:27%;transform:rotate(12deg)}.heart .p4{width:22%;height:31%;left:19%;bottom:8%;transform:rotate(-8deg)}.heart .p5{width:22%;height:31%;right:19%;bottom:8%;transform:rotate(8deg)}
+.heart .copy{left:0;right:0;bottom:5%;text-align:center;font-size:clamp(18px,3vw,42px);color:#ffe8d9}.heart .sub{left:0;right:0;bottom:2%;text-align:center;color:#f3c9d1;font-size:clamp(6px,.7vw,10px)}
+.memory{background:#1c2632}.memory .mosaic{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:4px;filter:blur(1.4px) brightness(.55);transform:scale(1.03)}.memory .mosaic i{background:linear-gradient(135deg,#b98d70,#425d70)}.memory .mosaic i:nth-child(3n){background:linear-gradient(135deg,#e3bd9c,#744b59)}.memory .mosaic i:nth-child(4n){background:linear-gradient(135deg,#9caeb0,#344b5b)}.memory .hero-photo{position:absolute;width:43%;height:72%;left:28.5%;top:12%;border:6px solid #f0d79e;box-shadow:0 20px 60px #000b}.memory .copy{left:5%;bottom:7%;font-size:clamp(18px,3vw,42px);color:#fff}.memory .sub{right:5%;bottom:8%;color:#f0d79e}
+.bday-editorial{background:linear-gradient(130deg,#f0c8b8,#5a2944 70%);color:#fff}.bday-editorial .photo{width:53%;height:78%;right:5%;top:9%;border:8px solid #f7e4d5}.bday-editorial .copy{left:6%;top:26%;width:42%;font-size:clamp(22px,4vw,54px);color:#fff3e9}.bday-editorial .sub{left:7%;top:62%;width:37%;color:#ffe1cf;line-height:1.7}
+/* wedding concepts */
+.wedding{background:linear-gradient(135deg,#2d2821,#8c7455 55%,#211d19);color:#f8ebd0}.wedding .frame{position:absolute;inset:4%;border:1px solid #e9d3a0;outline:1px solid #e9d3a044;outline-offset:7px}.wedding .photo{height:62%;top:12%;width:28%;border:5px solid #e9d3a0}.wedding .p1{left:7%;transform:rotate(-3deg)}.wedding .p2{right:7%;transform:rotate(3deg)}.wedding .copy{left:0;right:0;top:34%;text-align:center;font-size:clamp(20px,4vw,50px);color:#fff0d1;text-shadow:0 4px 18px #000}.wedding .sub{left:0;right:0;top:53%;text-align:center;color:#f2d9a3}
+.albumspread{background:linear-gradient(90deg,#201a17,#3b3027 49.5%,#211b17 50.5%,#3b3027);}.albumspread:after{content:'';position:absolute;left:49.6%;top:0;height:100%;width:.8%;background:#08060488;box-shadow:0 0 24px #0009}
+.albumspread .photo{height:68%;top:12%;width:38%;border:6px solid #e7d5b4}.albumspread .p1{left:5%;transform:rotate(-1deg)}.albumspread .p2{right:5%;transform:rotate(1deg)}.albumspread .copy{left:0;right:0;bottom:8%;text-align:center;font-size:clamp(15px,2.4vw,30px);color:#f4e6c9}.albumspread .sub{left:0;right:0;bottom:4%;text-align:center;color:#d7bd8d}
+/* youtube and poster */
+.cinema{background:linear-gradient(110deg,#080c14 0%,#142236 56%,#090d14 100%)}.cinema .photo{right:0;top:0;width:58%;height:100%;clip-path:polygon(20% 0,100% 0,100% 100%,0 100%);opacity:.95}.cinema:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#080c14 0%,#080c14ee 34%,transparent 78%)}
+.cinema .copy{left:6%;top:33%;width:56%;font:800 clamp(25px,5vw,66px) Oswald;color:#fff;z-index:7}.cinema .sub{left:6%;top:70%;color:#e8c77a;z-index:7}.cinema .brandmark{left:6%;top:9%;color:#e8c77a;z-index:7}.cinema .rule{left:6%;top:25%;width:8%;height:4px;z-index:7}
+.gaming{background:radial-gradient(circle at 72% 50%,#8a2eff,#1c1741 42%,#090b17 78%)}.gaming .photo{right:4%;top:5%;width:48%;height:90%;transform:rotate(3deg);border:5px solid #fff}.gaming .copy{left:5%;top:31%;width:58%;font:900 clamp(24px,5vw,66px) Oswald;color:#fff;text-shadow:4px 5px 0 #6c24c9}.gaming .sub{left:6%;bottom:17%;color:#f5df65;background:#21133f;padding:8px 12px}.gaming .brandmark{left:6%;top:10%;color:#e9dbff}
+.ad{background:linear-gradient(120deg,#102a2c,#1d4a48 58%,#0d1b22)}.ad .photo{right:5%;top:9%;height:80%;width:44%;border:5px solid #d8f0dd}.ad .copy{left:6%;top:28%;width:48%;font:800 clamp(22px,4vw,54px) Manrope;color:#f5fff4}.ad .sub{left:7%;top:63%;width:38%;color:#b7e4cf;line-height:1.7}.ad .brandmark{left:7%;top:11%;color:#b7e4cf}
+.poster{background:linear-gradient(145deg,#341a1b,#7a392c 55%,#1e1718)}.poster .photo{width:66%;height:50%;left:17%;top:8%;border:6px solid #f0cf8a}.poster .copy{left:5%;right:5%;bottom:17%;text-align:center;font-size:clamp(22px,4vw,52px);color:#ffe5b2}.poster .sub{left:0;right:0;bottom:10%;text-align:center;color:#f5c87c}
+.details{display:flex;flex-direction:column;gap:13px}.pill{font-size:9px;letter-spacing:.16em;color:var(--gold);font-weight:800}.details h2{font:800 23px Manrope;letter-spacing:-.04em;margin:0}.details p{font-size:12px;color:var(--muted);line-height:1.7;margin:0}.specs{display:grid;gap:8px;margin-top:4px}.spec{padding:10px 11px;border:1px solid #ffffff16;border-radius:10px;background:#090f18}.spec b{display:block;font-size:10px;margin-bottom:3px}.spec span{font-size:10px;color:var(--muted)}.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:20px}.thumb{border:1px solid #ffffff1c;background:#0d141e;border-radius:11px;padding:6px;text-align:left;color:var(--ink);cursor:pointer;min-width:0}.thumb.active{border-color:var(--gold);box-shadow:0 0 0 1px #e8c77a55}.mini{height:65px;border-radius:6px;position:relative;overflow:hidden;background:linear-gradient(135deg,#513c49,#182a3b)}.mini:before{content:'';position:absolute;inset:12% 25%;border:3px solid #f1d69b;background:linear-gradient(135deg,#d2a181,#354e62)}.thumb strong{display:block;font-size:9px;margin:7px 2px 2px}.thumb small{font-size:8px;color:var(--muted);margin:0 2px}
+.note{margin-top:18px;color:#8995a5;font-size:10px;line-height:1.7}
+@media(max-width:850px){.stage{grid-template-columns:1fr}.details{display:grid;grid-template-columns:1fr 1fr}.details .pill,.details h2,.details p{grid-column:1/-1}.specs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.shell{padding:13px 12px 36px}.hero{padding:20px 0 17px}.filters{display:grid;grid-template-columns:repeat(2,1fr)}.filter{padding:11px 8px}.preview-panel,.details{padding:10px;border-radius:14px}.stage{gap:10px}.details{display:flex}.thumbs{grid-template-columns:repeat(2,1fr);gap:7px}.mini{height:58px}.artboard.poster{max-height:520px}.preview-top span{font-size:9px}}
+
+/* Real photographic preview assets — replace the former gradient silhouettes */
+.photo:before,.photo:after{display:none!important}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.memory .mosaic i{background:none!important;overflow:hidden}
+.memory .mosaic i img{position:static;width:100%;height:100%;object-fit:cover;display:block}
+
+
+.telugu-mass{background:linear-gradient(110deg,#180707,#681b0d 48%,#13090a)}
+.telugu-mass .photo{right:0;top:0;width:59%;height:100%;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);filter:saturate(1.18) contrast(1.08)}
+.telugu-mass:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#160606 0%,#260907ee 38%,transparent 80%)}
+.telugu-mass .copy{left:5%;top:32%;width:61%;font:900 clamp(25px,5.1vw,68px) 'Noto Sans Telugu',sans-serif;color:#fff4d8;line-height:1.2;text-shadow:3px 4px 0 #8d1d0b,0 8px 24px #000;z-index:8}
+.telugu-mass .sub{left:6%;bottom:12%;color:#ffd15b;background:#8e1c0b;padding:7px 12px;z-index:8;letter-spacing:.05em}
+.telugu-mass .brandmark{left:6%;top:9%;color:#ffd15b;z-index:8}
+.telugu-mass .rule{left:6%;top:24%;width:13%;height:4px;z-index:8}
+.telugu-review{background:linear-gradient(115deg,#071629,#123e66 58%,#07101e)}
+.telugu-review .photo{right:3%;top:5%;height:90%;width:48%;border:5px solid #f7d56c;transform:rotate(2deg);filter:contrast(1.08)}
+.telugu-review .copy{left:5%;top:29%;width:57%;font:900 clamp(24px,4.7vw,62px) 'Noto Sans Telugu',sans-serif;color:#fff;line-height:1.2;text-shadow:3px 4px 0 #06233d,0 5px 20px #000;z-index:7}
+.telugu-review .sub{left:6%;bottom:14%;background:#f5c84c;color:#152033;padding:8px 12px;z-index:7;letter-spacing:.04em}
+.telugu-review .brandmark{left:6%;top:9%;color:#f7d56c;z-index:7}
+.telugu-love{background:radial-gradient(circle at 72% 48%,#9d4564,#431d43 48%,#160f25 82%)}
+.telugu-love .photo{right:5%;top:7%;width:45%;height:86%;border:6px solid #f8d9e5;border-radius:48% 48% 8px 8px;filter:saturate(.9)}
+.telugu-love .copy{left:5%;top:34%;width:59%;font:800 clamp(23px,4.6vw,60px) 'Noto Sans Telugu',sans-serif;color:#fff0f5;line-height:1.28;text-shadow:0 5px 22px #180817;z-index:7}
+.telugu-love .sub{left:6%;bottom:13%;color:#ffd5e5;z-index:7;letter-spacing:.04em}
+.telugu-love .brandmark{left:6%;top:10%;color:#ffe0ed;z-index:7}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aab4c2;font-weight:500">DIGITALS</span></a><a href="photo-studio.html">← Back to Studio</a></header>
+<section class="hero"><div class="eyebrow">CREATIVE COLLECTION · CONCEPT PREVIEW</div><h1>Premium Photo & Poster Templates</h1><p>Premium visual concepts for birthday memories, wedding albums, English and Telugu YouTube thumbnails, and promotional posters. Select a design to inspect its composition.</p></section>
+<nav class="filters" aria-label="Template categories">
+<button class="filter active" data-filter="all">All designs</button><button class="filter" data-filter="birthday">Birthday</button><button class="filter" data-filter="wedding">Wedding & Albums</button><button class="filter" data-filter="youtube">YouTube</button><button class="filter" data-filter="telugu">Telugu Thumbnails</button><button class="filter" data-filter="poster">Ads & Posters</button>
+</nav>
+<section class="stage">
+<div class="preview-panel"><div class="preview-top"><strong id="previewName">Heart of Memories</strong><span id="previewFormat">Landscape · 16:9 concept</span></div><div class="artboard" id="artboard"><div class="design heart" id="design">
+<div class="halo"></div><div class="photo p1"><span class="label">HERO PHOTO</span></div><div class="photo alt p2"><span class="label">MEMORY 02</span></div><div class="photo cool p3"><span class="label">MEMORY 03</span></div><div class="photo warm p4"><span class="label">MEMORY 04</span></div><div class="photo alt p5"><span class="label">MEMORY 05</span></div>
+<div class="copy">A HEART FULL OF LOVE</div><div class="sub">YOUR MOST BEAUTIFUL MOMENTS</div><div class="brandmark" style="left:5%;top:5%;color:#f4d6bd">MAP132 · MEMORIES</div>
+</div></div></div>
+<aside class="details"><div class="pill" id="detailCategory">BIRTHDAY COLLECTION</div><h2 id="detailTitle">Heart of Memories</h2><p id="detailDescription">A layered heart-shaped collage with one large centre portrait and four supporting memories. Designed to keep the hero photo clear while surrounding moments create a soft, romantic frame.</p><div class="specs" id="specs"><div class="spec"><b>Photo composition</b><span>5 replaceable photo slots</span></div><div class="spec"><b>Best format</b><span>Landscape, square or story adaptation</span></div><div class="spec"><b>Editing plan</b><span>Photos, names, date, colours and typography</span></div></div></aside>
+</section>
+<section class="thumbs" id="thumbs" aria-label="Template choices"></section>
+<p class="note">Preview only: these concepts are not yet integrated into the production editor. Sample photos are illustrative; title text and photo areas are intended to become editable in Studio after approval.</p>
+</main>
+<script>
+const items=[
+{id:"heart",category:"birthday",group:"BIRTHDAY COLLECTION",name:"Heart of Memories",format:"Landscape · 16:9 concept",description:"A layered heart-shaped collage with one large centre portrait and four supporting memories. The hero photo stays clear while surrounding moments create a soft, romantic frame.",specs:[["Photo composition","5 replaceable photo slots"],["Best format","Landscape, square or story adaptation"],["Editing plan","Photos, names, date, colours and typography"]],html:'<div class="halo"></div><div class="photo p1"><span class="label">HERO PHOTO</span></div><div class="photo alt p2"><span class="label">MEMORY 02</span></div><div class="photo cool p3"><span class="label">MEMORY 03</span></div><div class="photo warm p4"><span class="label">MEMORY 04</span></div><div class="photo alt p5"><span class="label">MEMORY 05</span></div><div class="copy">A HEART FULL OF LOVE</div><div class="sub">YOUR MOST BEAUTIFUL MOMENTS</div><div class="brandmark" style="left:5%;top:5%;color:#f4d6bd">MAP132 · MEMORIES</div>'},
+{id:"memory",category:"birthday",group:"BIRTHDAY COLLECTION",name:"Memory Wall · Hero Portrait",format:"Landscape · 16:9 concept",description:"A cinematic blurred photo wall built from many memories, with a sharp oversized hero portrait in the centre. Ideal for milestone birthdays and family celebrations.",specs:[["Photo composition","Up to 12 background memories + 1 hero"],["Visual treatment","Soft blur, dark overlay and gold frame"],["Editing plan","Hero photo, background photos, title and date"]],html:'<div class="mosaic">'+Array.from({length:12},()=>'<i></i>').join('')+'</div><div class="photo hero-photo"><span class="label">FEATURED PORTRAIT</span></div><div class="copy">OUR BEAUTIFUL STORY</div><div class="sub">EVERY MOMENT MATTERS</div>'},
+{id:"birthday-editorial",category:"birthday",group:"BIRTHDAY COLLECTION",name:"Birthday Editorial",format:"Portrait · 4:5 concept",poster:true,description:"An editorial magazine-inspired birthday design with a bold typographic title and a large framed portrait. Clean, modern and premium rather than crowded.",specs:[["Photo composition","1 large portrait slot"],["Visual treatment","Editorial type, soft blush palette"],["Editing plan","Name, age, portrait, date and message"]],html:'<div class="photo"><span class="label">PORTRAIT</span></div><div class="copy">THE<br>DAY IS<br>YOURS</div><div class="sub">CELEBRATE THE PERSON YOU ARE</div>'},
+{id:"wedding",category:"wedding",group:"WEDDING COLLECTION",name:"The Wedding Story",format:"Landscape · 16:9 concept",description:"A balanced luxury wedding frame with two portrait panels, a fine double-line border and elegant centred couple typography. Suited to wedding announcements and highlights.",specs:[["Photo composition","2 large couple portraits"],["Visual treatment","Champagne gold, deep espresso and fine borders"],["Editing plan","Couple names, wedding date and portraits"]],html:'<div class="frame"></div><div class="photo p1"><span class="label">BRIDE</span></div><div class="photo alt p2"><span class="label">GROOM</span></div><div class="copy">FOREVER<br>TOGETHER</div><div class="sub">THE BEGINNING OF ALWAYS</div>'},
+{id:"album",category:"wedding",group:"WEDDING COLLECTION",name:"Luxury Album Spread",format:"Album · 4:3 concept",album:true,description:"A two-page album spread with a subtle centre fold and two full-height photographs. Designed to feel like a premium printed wedding album, not a social post.",specs:[["Photo composition","2 full-page photographs"],["Visual treatment","Warm paper tone and centre gutter"],["Editing plan","Replace images, couple names and captions"]],html:'<div class="photo p1"><span class="label">ALBUM · LEFT PAGE</span></div><div class="photo alt p2"><span class="label">ALBUM · RIGHT PAGE</span></div><div class="copy">A DAY TO REMEMBER</div><div class="sub">WEDDING COLLECTION · 2026</div>'},
+{id:"cinema",category:"youtube",group:"YOUTUBE COLLECTION",name:"Cinematic Gold Thumbnail",format:"Landscape · 16:9 concept",description:"A dramatic split composition with a large cinematic subject on the right, bold readable headline on the left and restrained gold accents for strong thumbnail hierarchy.",specs:[["Photo composition","1 dominant subject cutout area"],["Visual treatment","Dark cinematic grade and gold accent"],["Editing plan","Headline, subject photo, badge and channel brand"]],html:'<div class="photo"><span class="label">MAIN SUBJECT</span></div><div class="rule"></div><div class="brandmark">MAP132 · ORIGINALS</div><div class="copy">THE<br>FINAL<br>REVEAL</div><div class="sub">OFFICIAL TRAILER · 4K</div>'},
+{id:"gaming",category:"youtube",group:"YOUTUBE COLLECTION",name:"Gaming Impact",format:"Landscape · 16:9 concept",description:"High-energy gaming thumbnail with a strong hero image, neon purple contrast and a compact live/update badge. Large title remains readable on mobile.",specs:[["Photo composition","1 large action portrait"],["Visual treatment","Neon violet, high contrast and angled frame"],["Editing plan","Game title, player image, episode and badge"]],html:'<div class="photo"><span class="label">GAMER / CHARACTER</span></div><div class="brandmark">MAP132 · PLAY</div><div class="copy">INSANE<br>GAMEPLAY</div><div class="sub">NEW UPDATE · WATCH NOW</div>'},
+
+{id:"telugu-mass",category:"telugu",group:"TELUGU THUMBNAILS",name:"Telugu Mass Elevation",format:"YouTube · 16:9 concept",description:"A high-energy Telugu movie thumbnail with a dramatic hero-photo composition, bold native Telugu headline, warm action palette and strong mobile readability.",specs:[["Photo composition","1 dominant hero image"],["Visual treatment","Deep red, fire-gold accents and Telugu display type"],["Editing plan","Telugu headline, hero photo, badge and channel logo"]],html:'<div class="photo"><span class="label">HERO IMAGE</span></div><div class="rule"></div><div class="brandmark">MAP132 · తెలుగు సినిమా</div><div class="copy">ఇదే అసలైన<br>మాస్!</div><div class="sub">తెలుగు సినిమా · EXCLUSIVE</div>'},
+{id:"telugu-review",category:"telugu",group:"TELUGU THUMBNAILS",name:"Telugu Movie Review",format:"YouTube · 16:9 concept",description:"A sharp review thumbnail with a framed subject photo, high-contrast blue and gold palette, and a large Telugu question headline designed to read clearly on phones.",specs:[["Photo composition","1 large subject / movie image"],["Visual treatment","Electric blue, gold frame and bold Telugu type"],["Editing plan","Review title, rating, verdict and channel mark"]],html:'<div class="photo"><span class="label">MOVIE / REVIEW IMAGE</span></div><div class="brandmark">MAP132 · REVIEW</div><div class="copy">సినిమా ఎలా<br>ఉంది?</div><div class="sub">ఫుల్ రివ్యూ · HIT OR FLOP?</div>'},
+{id:"telugu-love",category:"telugu",group:"TELUGU THUMBNAILS",name:"Telugu Love & Melody",format:"YouTube · 16:9 concept",description:"A romantic Telugu music or emotional-story thumbnail with a soft portrait arch, rich berry tones and elegant native-script title styling.",specs:[["Photo composition","1 couple or lead portrait"],["Visual treatment","Rose, plum and soft champagne highlights"],["Editing plan","Telugu title, song name, artist and logo"]],html:'<div class="photo"><span class="label">COUPLE / LEAD PHOTO</span></div><div class="brandmark">MAP132 · MELODY</div><div class="copy">నీతోనే నా<br>లోకం</div><div class="sub">ఒక అందమైన ప్రేమకథ</div>'},
+{id:"ad",category:"poster",group:"ADS & POSTERS",name:"Premium Brand Campaign",format:"Landscape · 16:9 concept",description:"A polished business campaign layout with an editorial headline, clear product or service photo area and calm teal palette. Built for trust and clarity.",specs:[["Photo composition","1 product, service or team image"],["Visual treatment","Modern teal, clean grid and strong hierarchy"],["Editing plan","Brand logo, offer, contact and CTA"]],html:'<div class="photo"><span class="label">PRODUCT / SERVICE</span></div><div class="brandmark">YOUR BRAND · YOUR STANDARD</div><div class="copy">MADE TO<br>STAND OUT</div><div class="sub">QUALITY · TRUST · VALUE</div>'},
+{id:"poster",category:"poster",group:"ADS & POSTERS",name:"Grand Celebration Poster",format:"Portrait · 4:5 concept",poster:true,description:"A premium event and celebration poster with a framed hero portrait, rich festive palette and clear title and supporting message hierarchy.",specs:[["Photo composition","1 main portrait or event image"],["Visual treatment","Warm burgundy, champagne gold and ornament"],["Editing plan","Event title, date, venue and wishes"]],html:'<div class="photo"><span class="label">FEATURE PHOTO</span></div><div class="copy">THE<br>GRAND<br>CELEBRATION</div><div class="sub">A MOMENT TO REMEMBER</div>'}
+];
+const classes={heart:"heart",memory:"memory","birthday-editorial":"bday-editorial",wedding:"wedding",album:"albumspread",cinema:"cinema",gaming:"gaming","telugu-mass":"telugu-mass","telugu-review":"telugu-review","telugu-love":"telugu-love",ad:"ad",poster:"poster"};
+let active="heart",filter="all";
+const $=id=>document.getElementById(id);
+function show(item){active=item.id;$("previewName").textContent=item.name;$("previewFormat").textContent=item.format;$("detailCategory").textContent=item.group;$("detailTitle").textContent=item.name;$("detailDescription").textContent=item.description;$("specs").innerHTML=item.specs.map(s=>'<div class="spec"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>').join("");$("artboard").className="artboard"+(item.poster?" poster":"")+(item.album?" album":"");$("design").className="design "+classes[item.id];$("design").innerHTML=item.html;document.querySelectorAll(".thumb").forEach(b=>b.classList.toggle("active",b.dataset.id===item.id));}
+function drawThumbs(){const root=$("thumbs");root.innerHTML="";items.filter(x=>filter==="all"||x.category===filter).forEach(item=>{const b=document.createElement("button");b.className="thumb"+(item.id===active?" active":"");b.dataset.id=item.id;b.innerHTML='<div class="mini"></div><strong></strong><small>'+item.format.split("·")[0].trim()+'</small>';b.querySelector("strong").textContent=item.name;b.addEventListener("click",()=>show(item));root.appendChild(b)})}
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));drawThumbs();const visible=items.filter(x=>filter==="all"||x.category===filter);if(!visible.some(x=>x.id===active))show(visible[0]);}));
+
+/* Real-photo compositions for approval preview */
+const photoSet={
+heart:[
+'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1200&q=85',
+'https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=900&q=85',
+'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=900&q=85',
+'https://images.unsplash.com/photo-1464349153735-7db50ed83c84?auto=format&fit=crop&w=900&q=85',
+'https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=900&q=85'],
+memory:[
+'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1464349153735-7db50ed83c84?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1529636798458-92182e662485?auto=format&fit=crop&w=700&q=80',
+'https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=700&q=80'],
+'birthday-editorial':['https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=85'],
+wedding:[
+'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=85',
+'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85'],
+album:[
+'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=1200&q=85',
+'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85'],
+cinema:['https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1400&q=85'],
+gaming:['https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1400&q=85'],
+"telugu-mass":['https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1400&q=85'],
+"telugu-review":['https://images.unsplash.com/photo-1489599849927-2ee91c7c7a3a?auto=format&fit=crop&w=1400&q=85'],
+"telugu-love":['https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1400&q=85'],
+ad:['https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1400&q=85'],
+poster:['https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1400&q=85']
+};
+const previousShow=show;
+show=function(item){
+ previousShow(item);
+ const set=photoSet[item.id]||photoSet.heart;
+ const slots=Array.from(document.querySelectorAll('#design .photo'));
+ slots.forEach((slot,i)=>{const src=set[i%set.length];const im=document.createElement('img');im.src=src;im.alt='Sample photo composition';im.loading='eager';slot.prepend(im)});
+ const mosaic=document.querySelectorAll('#design .mosaic i');
+ mosaic.forEach((slot,i)=>{const im=document.createElement('img');im.src=photoSet.memory[i%photoSet.memory.length];im.alt='Background memory';slot.appendChild(im)});
+};
+
+drawThumbs();show(items[0]);
+</script>
+</body></html>
