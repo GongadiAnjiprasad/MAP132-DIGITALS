@@ -23,6 +23,89 @@ button{font:600 11px "DM Sans";cursor:pointer;border-radius:999px;border:1px sol
 @media(max-width:900px){.layout{grid-template-columns:1fr}.template-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.canvas-wrap{min-height:300px}}
 @media(max-width:560px){.shell{padding:14px 4vw 35px}.template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}.canvas-wrap{min-height:260px;padding:8px}.canvas-wrap canvas{max-height:55vh}.passport-grid{grid-template-columns:1fr}}
 @media print{body{background:#fff;color:#000}.shell>*:not(#printRoot){display:none!important}#printRoot{display:block!important}.print-sheet{width:210mm;height:297mm;margin:0 auto;display:grid;grid-template-columns:repeat(var(--cols),35mm);grid-auto-rows:45mm;gap:4mm;align-content:start;justify-content:center;padding:10mm}.print-sheet img{width:35mm;height:45mm;object-fit:cover;border:.2mm solid #aaa}.print-label{display:none}}
+
+/* MAP132 Studio workspace polish — visual/layout only; editor behavior remains unchanged */
+:root{--bg:#080b12;--panel:#111824;--panel2:#172131;--gold:#e9c77d;--line:#ffffff18;--muted:#aab4c2;--ink:#f5f2eb}
+body{background:radial-gradient(ellipse at 82% 4%,#d6ad6520,transparent 34%),radial-gradient(ellipse at 8% 38%,#334c7218,transparent 36%),#080b12}
+.shell{max-width:1680px;padding:18px clamp(14px,2.8vw,42px) 48px}
+header{border-bottom:1px solid #ffffff14;padding:8px 0 15px}
+.brand{font-size:15px;letter-spacing:.13em}
+.back{padding:9px 13px;border:1px solid #e9c77d55;border-radius:999px;background:#e9c77d0c}
+.hero{padding:20px 0 15px}
+.hero .kicker{font-size:9px;letter-spacing:.24em}
+.hero h1{font-size:clamp(26px,3.3vw,42px);letter-spacing:-.04em}
+.hero p{font-size:13px;max-width:650px}
+.modebar{gap:8px;margin:0 0 16px}
+.modebar button{border-radius:999px;padding:10px 16px;background:#111824;border-color:#ffffff18}
+.modebar button.active{background:linear-gradient(135deg,#f1d99f,#d8ad60);box-shadow:0 5px 18px #d5aa5b22}
+#designMode.layout{grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:16px;align-items:stretch}
+#designMode>.panel{border:1px solid #ffffff16;border-radius:18px;background:linear-gradient(155deg,#151e2b 0%,#0e141e 100%);box-shadow:0 18px 55px #0005;padding:18px}
+#designMode>aside.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;scrollbar-width:thin;scrollbar-color:#596273 transparent}
+#designMode>aside.panel h2,#designMode>.editor h2{font-size:15px;letter-spacing:-.02em}
+#designMode>aside.panel h2:not(:first-child){padding-top:14px;border-top:1px solid #ffffff12}
+.categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.cat{min-height:38px;border-radius:10px;background:#0b111b;border-color:#ffffff16;font-size:11px;padding:9px 10px;transition:.18s ease}
+.cat:hover,.template:hover{border-color:#e9c77d88;transform:translateY(-1px)}
+.cat.active{background:#e9c77d16;border-color:#e9c77d;color:#f3d99d}
+.template-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.template{padding:7px;border-radius:12px;background:#0a1019;border-color:#ffffff17;transition:.18s ease}
+.template.active{border-color:#e9c77d;box-shadow:0 0 0 1px #e9c77d44,0 8px 24px #0005}
+.template canvas{aspect-ratio:16/10;object-fit:cover;border-radius:7px}
+.template strong{font-size:10px;line-height:1.35;margin:8px 3px 3px}
+.template small{font-size:9px;line-height:1.4}
+.controls{gap:12px}
+.field{gap:6px}
+.field label{font-size:9px;font-weight:700;letter-spacing:.09em;color:#cbd3de}
+.field input[type=text],.field select,.field textarea{min-height:40px;border-radius:10px;background:#090f18;border-color:#ffffff1c;padding:10px 12px}
+.field input[type=color]{border-radius:10px;height:42px}
+.field input[type=file]{padding:9px;border:1px dashed #ffffff2a;border-radius:10px;background:#0a111b}
+button{border-radius:10px;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+button:hover{border-color:#e9c77d88}
+button.primary{background:linear-gradient(135deg,#f0d99e,#d9ad60);box-shadow:0 6px 18px #d9ad6020}
+.editor{gap:12px}
+.editor .toolbar{padding:2px 2px 12px;border-bottom:1px solid #ffffff12}
+.editor .toolbar h2{font-size:17px!important}
+.editor .toolbar small{font-size:10px}
+.canvas-wrap{min-height:clamp(380px,62vh,760px);padding:clamp(12px,2vw,28px);border-radius:15px;border:1px solid #ffffff17;background:radial-gradient(ellipse at 50% 45%,#293446,#111925 62%,#0a1018 100%)}
+.canvas-wrap canvas{max-width:100%;max-height:70vh;border-radius:5px;box-shadow:0 22px 65px #000b}
+.layer-list{gap:7px}
+.layer-row{border-radius:9px;background:#0b111b;border-color:#ffffff16;padding:10px 11px}
+.layer-row.active{border-color:#e9c77d;background:#e9c77d13}
+.layer-tools{gap:7px}
+.layer-tools button{min-width:0;flex:1}
+.status{padding-top:2px}
+.hint{font-size:10px;line-height:1.65;color:#aeb8c6}
+#passportMode.layout{grid-template-columns:minmax(280px,390px) minmax(0,1fr);gap:16px}
+#passportMode>.panel{border:1px solid #ffffff16;border-radius:18px;background:linear-gradient(155deg,#151e2b,#0e141e);padding:18px}
+@media(max-width:900px){
+ .shell{padding:14px 3vw 36px}
+ #designMode.layout,#passportMode.layout{grid-template-columns:1fr}
+ #designMode>aside.panel{position:static;max-height:none;overflow:visible;order:2}
+ #designMode>.editor{order:1}
+ .canvas-wrap{min-height:320px}
+ .canvas-wrap canvas{max-height:62vh}
+}
+@media(max-width:560px){
+ .shell{padding:12px 12px 28px}
+ header{padding-bottom:12px}
+ .hero{padding:17px 0 13px}
+ .hero h1{font-size:29px}
+ .hero p{font-size:12px}
+ .modebar{display:grid;grid-template-columns:1fr 1fr}
+ .modebar button{padding:10px 8px;font-size:10px}
+ #designMode>.panel,#passportMode>.panel{padding:13px;border-radius:14px}
+ #designMode>.editor{order:1}
+ #designMode>aside.panel{order:2}
+ .canvas-wrap{min-height:220px;padding:8px;border-radius:11px}
+ .canvas-wrap canvas{max-height:48vh;width:100%;height:auto}
+ .template-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .categories{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .template canvas{aspect-ratio:16/10}
+ .two{gap:7px}
+ .two button{padding:9px 7px;font-size:10px}
+ .layer-tools button{font-size:10px;padding:9px 7px}
+}
+
 </style>
 </head>
 <body>
