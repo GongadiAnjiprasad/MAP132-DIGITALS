@@ -148,9 +148,12 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(await runDurableObjectAlarm(queueStub())).toBe(true);
 
     const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
-    const data = await response.json() as { tasks: Array<{ id: string; status: string; error: string; checkpoint: string }> };
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; error: string; checkpoint: string; nextRunAt: number }> };
     const task = data.tasks.find(item => item.id === body.id);
     expect(task?.status).toBe("waiting_for_free_quota");
+    const expectedReset = new Date();
+    expectedReset.setUTCHours(24, 0, 0, 0);
+    expect(task?.nextRunAt).toBe(expectedReset.getTime());
     expect(task?.error).toContain("Daily Neurons limit exceeded");
     expect(task?.checkpoint).toContain("waiting_for_free_quota");
   });
