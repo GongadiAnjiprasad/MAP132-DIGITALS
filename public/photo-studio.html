@@ -79,12 +79,12 @@ const templates=[
 {id:"political",cat:"political",name:"Public Campaign",title:"PEOPLE • SERVICE • FUTURE",sub:"PUBLIC MEETING",bg:"#17233c",accent:"#f1d16a",layout:"campaign"},
 {id:"poster",cat:"poster",name:"Festival Poster",title:"FESTIVAL CELEBRATION",sub:"WISHING YOU JOY & HAPPINESS",bg:"#3a1b17",accent:"#ffbf65",layout:"festival"},
 {id:"minimal",cat:"poster",name:"Modern Minimal",title:"MAKE IT MEMORABLE",sub:"DESIGN YOUR STORY",bg:"#20252c",accent:"#e8c77a",layout:"minimal"},
-{id:"editorial",cat:"youtube",name:"Editorial Type",title:"THE BIG REVEAL",sub:"A STORY WORTH WATCHING",bg:"#e9e4d9",accent:"#d13d2f",layout:"editorial"},
+{id:"editorial",cat:"youtube",name:"Editorial Type",title:"THE BIG REVEAL",sub:"A STORY WORTH WATCHING",bg:"#e9e4d9",accent:"#d13d2f",layout:"editorial",text:"#20252c"},
 {id:"collage",cat:"youtube",name:"Layered Collage",title:"BEHIND THE SCENES",sub:"UNCUT • UNFILTERED",bg:"#241b30",accent:"#f2c14e",layout:"collage"},
 {id:"popbirthday",cat:"birthday",name:"Pop Celebration",title:"IT'S YOUR DAY!",sub:"MAKE A WISH",bg:"#f4a7b9",accent:"#57265d",layout:"popbirthday"},
 {id:"tactile",cat:"birthday",name:"Tactile Paper",title:"A LITTLE MORE MAGIC",sub:"MADE WITH LOVE",bg:"#d8c8aa",accent:"#795b45",layout:"tactile"},
 {id:"filmroll",cat:"album",name:"Vintage Film Roll",title:"MOMENTS THAT STAY",sub:"THE MEMORY ARCHIVE",bg:"#25251f",accent:"#d5b77a",layout:"filmroll"},
-{id:"neo",cat:"business",name:"Neo Minimal Brand",title:"BUILT FOR TOMORROW",sub:"CLEAR THINKING • REAL VALUE",bg:"#f1f0eb",accent:"#235c58",layout:"neo"},
+{id:"neo",cat:"business",name:"Neo Minimal Brand",title:"BUILT FOR TOMORROW",sub:"CLEAR THINKING • REAL VALUE",bg:"#f1f0eb",accent:"#235c58",layout:"neo",text:"#20252c"},
 {id:"glass",cat:"realestate",name:"Glass Architecture",title:"LIVE ABOVE ORDINARY",sub:"PREMIUM RESIDENCES",bg:"#152b39",accent:"#a8e1e8",layout:"glass"},
 {id:"zine",cat:"promotion",name:"Street Zine",title:"BIG DEAL ENERGY",sub:"LIMITED DROP • ACT NOW",bg:"#efdf48",accent:"#e33b25",layout:"zine"},
 {id:"heritage",cat:"political",name:"Heritage Campaign",title:"మన ఊరు • మన భవిష్యత్తు",sub:"ప్రజలతో • ప్రజల కోసం",bg:"#173d35",accent:"#e5c276",layout:"heritage"},
@@ -104,7 +104,7 @@ const circle=(x,y,r,colour,alpha=1)=>{c.globalAlpha=alpha;c.fillStyle=colour;c.b
 const frame=(inset,colour,width=6)=>{c.strokeStyle=colour;c.lineWidth=width;c.strokeRect(inset,inset,w-inset*2,h-inset*2)};
 const photoRight=["cinema","gaming","business","property","sale","campaign","glass"].includes(style);
 if(uploaded){
- if(photoRight)drawCover(c,uploaded,w*(style==="cinema"||style==="gaming"?.4:.34),0,w*(style==="cinema"||style==="gaming"?.6:.66),h);
+ if(photoRight)drawCover(c,uploaded,w*((style==="cinema"||style==="gaming") ? 0.4 : 0.34),0,w*((style==="cinema"||style==="gaming") ? 0.6 : 0.66),h);
  else if(style==="editorial"||style==="collage"||style==="zine")drawCover(c,uploaded,w*.42,h*.12,w*.52,h*.7);
  else drawCover(c,uploaded,w*.14,h*.12,w*.72,h*.58);
 }
@@ -130,12 +130,12 @@ const textX=photoRight?w*.045:(style==="editorial"||style==="collage"||style==="
 const textY=photoRight?h*.35:(style==="editorial"||style==="collage"||style==="zine"?h*.78:h*.82);
 const align=photoRight||style==="editorial"||style==="collage"||style==="zine"?"left":"center";
 c.textAlign=align;c.textBaseline="middle";c.fillStyle=tc;c.shadowColor="#0009";c.shadowBlur=style==="minimal"||style==="neo"?0:22;
-const titleSize=style==="editorial"||style==="zine"?h*.105:h*.075;c.font="800 "+Math.round(titleSize)+"px '"+font+"', sans-serif";c.fillText(headline,textX,textY,w*(photoRight?.29:style==="editorial"||style==="collage"||style==="zine"?.84:.84));
-c.shadowBlur=0;c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,textX,textY+h*.09,w*(photoRight?.29:.82));
+const titleSize=style==="editorial"||style==="zine"?h*.105:h*.075;c.font="800 "+Math.round(titleSize)+"px '"+font+"', sans-serif";c.fillText(headline,textX,textY,w*(photoRight ? 0.29 : 0.84));
+c.shadowBlur=0;c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,textX,textY+h*.09,w*(photoRight ? 0.29 : 0.82));
 c.fillStyle=style==="neo"||style==="editorial"?"#20252c":ac;c.font="700 "+Math.round(h*.022)+"px 'Manrope',sans-serif";c.textAlign="left";c.fillText("MAP132 DIGITALS",w*.045,h*.055);
 $("templateName").textContent=selected.name+" · "+f.toUpperCase();
 }
-function renderTemplates(){const wrap=$("templates");wrap.innerHTML="";templates.filter(t=>t.cat===category).forEach(t=>{const b=document.createElement("button");b.type="button";b.className="template"+(t.id===selected.id?" active":"");b.innerHTML='<canvas width="320" height="180"></canvas><strong></strong><small>Editable template</small>';b.querySelector("strong").textContent=t.name;const c=b.querySelector("canvas").getContext("2d");c.fillStyle=t.bg;c.fillRect(0,0,320,180);c.fillStyle=t.accent;c.fillRect(15,15,4,150);c.strokeStyle=t.accent;c.strokeRect(24,18,272,144);c.fillStyle="#fff";c.font="bold 19px Manrope";c.textAlign="center";c.fillText(t.title.slice(0,22),160,95,260);b.addEventListener("click",()=>{selected=t;$("headline").value=t.title;$("subline").value=t.sub;$("background").value=t.bg;$("accent").value=t.accent;renderTemplates();render()});wrap.appendChild(b)})}
+function renderTemplates(){const wrap=$("templates");wrap.innerHTML="";templates.filter(t=>t.cat===category).forEach(t=>{const b=document.createElement("button");b.type="button";b.className="template"+(t.id===selected.id?" active":"");b.innerHTML='<canvas width="320" height="180"></canvas><strong></strong><small>Editable template</small>';b.querySelector("strong").textContent=t.name;const c=b.querySelector("canvas").getContext("2d");c.fillStyle=t.bg;c.fillRect(0,0,320,180);c.fillStyle=t.accent;c.fillRect(15,15,4,150);c.strokeStyle=t.accent;c.strokeRect(24,18,272,144);c.fillStyle="#fff";c.font="bold 19px Manrope";c.textAlign="center";c.fillText(t.title.slice(0,22),160,95,260);b.addEventListener("click",()=>{selected=t;$("headline").value=t.title;$("subline").value=t.sub;$("background").value=t.bg;$("accent").value=t.accent;if(t.text)$("textColour").value=t.text;else $("textColour").value="#ffffff";renderTemplates();render()});wrap.appendChild(b)})}
 function renderCategories(){const wrap=$("categories");wrap.innerHTML="";categories.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="cat"+(c.id===category?" active":"");b.textContent=c.name;b.addEventListener("click",()=>{category=c.id;renderCategories();renderTemplates()});wrap.appendChild(b)})}
 ["headline","subline","background","accent","textColour","font","format"].forEach(id=>$(id).addEventListener("input",render));
 $("photo").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/"))return;$("designStatus").textContent="Loading photo…";const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{uploaded=img;render();$("designStatus").textContent="Photo added locally.";URL.revokeObjectURL(url)};img.onerror=()=>{$("designStatus").textContent="Could not read this image.";URL.revokeObjectURL(url)};img.src=url});
