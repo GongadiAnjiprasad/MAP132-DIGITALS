@@ -56,7 +56,7 @@ test('Photo Studio builds a layered PSD download with separate typography and ar
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('MAP132-cinema.psd');
   await expect(page.locator('#designStatus')).toContainText('Layered PSD exported');
-  const layers = await page.evaluate(() => window.__psdDoc.children.map(layer => layer.name));
+  const layers = await page.evaluate(() => (window as any).__psdDoc.children.map((layer: any) => layer.name));
   expect(layers).toContain('Headline · editable pixels');
   expect(layers).toContain('Subtitle · editable pixels');
   expect(layers).toContain('Decorative graphics · raster layer');
