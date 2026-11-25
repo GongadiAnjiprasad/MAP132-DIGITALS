@@ -155,6 +155,28 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(task?.checkpoint).toContain("waiting_for_free_quota");
   });
 
+  it("does not allow manual retry to bypass a free-quota pause", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:quota] Manual retry must not bypass quota wait.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const retryResponse = await request("/api/agent-queue/tasks/" + body.id + "/retry", {
+      method: "POST",
+      headers: { Cookie: cookie },
+    });
+    expect(retryResponse.status).toBe(200);
+    expect(await retryResponse.json()).toMatchObject({ retried: true, changed: false });
+
+    const tasksResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const tasks = await tasksResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number }> };
+    const paused = tasks.tasks.find(item => item.id === body.id);
+    expect(paused?.status).toBe("waiting_for_free_quota");
+    expect(paused?.attempts).toBe(1);
+  });
+
   it("resumes a quota-paused task after the next UTC reset without fallback", async () => {
     const cookie = await loginCookie();
     const accepted = await enqueue(cookie, "[TEST:quota] Pause once, then resume after reset.");
