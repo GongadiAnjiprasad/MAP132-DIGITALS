@@ -224,8 +224,21 @@ export class AgentQueue extends DurableObject<any> {
       JSON.stringify({ stage: "primary_model_started", attempt: task.attempts }), Date.now(), task.id
     );
     let output = "";
+    const runModel = async () => {
+      // Deterministic simulation is confined to the isolated local test runtime.
+      if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
+        const scenario = task.prompt.match(/^\\[TEST:([a-z-]+)\\]/)?.[1] || "success";
+        if (scenario === "quota") throw new Error("Daily Neurons limit exceeded (local test simulation).");
+        if (scenario === "fallback") throw new Error("Simulated primary model unavailable.");
+        if (scenario === "retry") throw new Error("Simulated provider connection failure.");
+        return { response: "LOCAL TEST MOCK PRIMARY — " + task.role + ": " + task.prompt.slice(0, 240) };
+      }
+      return this.env.AI.run(MODEL_PRIMARY, {
+        messages, max_completion_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2
+      });
+    };
     try {
-      const result: any = await runModel(MODEL_PRIMARY);
+      const result: any = await runModel();
       output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
       if (!output) throw new Error("Workers AI returned an empty response.");
     } catch (inferenceError) {
