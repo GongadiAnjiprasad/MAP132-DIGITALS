@@ -26,12 +26,11 @@ const ROLE_GUIDANCE: Record<string, string> = {
 };
 
 const MODEL_PRIMARY = "@cf/zai-org/glm-4.7-flash";
-const MODEL_FALLBACK = "@cf/google/gemma-4-26b-a4b-it";
-const MAX_PROMPT_CHARS = 6000;
-const MAX_OUTPUT_TOKENS = 320;
+const MAX_PROMPT_CHARS = 3000;
+const MAX_OUTPUT_TOKENS = 192;
 const DAILY_AGENT_NEURONS = 2000;
 const RESERVED_NEURONS_PER_TASK = 200;
-const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = 1;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -120,7 +119,6 @@ export class AgentQueue extends DurableObject<any> {
       available: this.env.AGENT_QUEUE_TEST_MODE === "true" || (Boolean(this.env.AI) && this.env.AGENT_AI_ENABLED === "true"),
       provider: "Cloudflare Workers AI",
       primaryModel: MODEL_PRIMARY,
-      fallbackModel: MODEL_FALLBACK,
       dailyAgentNeuronCap: DAILY_AGENT_NEURONS,
       reservedNeuronsToday: Number(budget?.reserved_neurons || 0),
       counts,
@@ -226,61 +224,25 @@ export class AgentQueue extends DurableObject<any> {
       JSON.stringify({ stage: "primary_model_started", attempt: task.attempts }), Date.now(), task.id
     );
     let output = "";
-    let usedModel = MODEL_PRIMARY;
-    const runModel = async (model: string) => {
-      // Deterministic failure/success simulation is available only in the local test config.
-      // It never calls a provider and cannot be enabled by a production request.
-      if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
-        const scenario = task.prompt.match(/^\[TEST:([a-z-]+)\]/)?.[1] || "success";
-        if (scenario === "quota" && model === MODEL_PRIMARY) {
-          throw new Error("Daily Neurons limit exceeded (local test simulation).");
-        }
-        if (scenario === "fallback" && model === MODEL_PRIMARY) {
-          throw new Error("Simulated primary model unavailable.");
-        }
-        if (scenario === "retry") {
-          throw new Error("Simulated provider connection failure.");
-        }
-        const label = scenario === "fallback" && model === MODEL_FALLBACK ? "FALLBACK" : "PRIMARY";
-        return { response: "LOCAL TEST MOCK " + label + " — " + task.role + ": " + task.prompt.slice(0, 240) };
-      }
-      return this.env.AI.run(model, {
-        messages, max_completion_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2
-      });
-    };
     try {
       const result: any = await runModel(MODEL_PRIMARY);
       output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
       if (!output) throw new Error("Workers AI returned an empty response.");
-    } catch (primaryError) {
-      const message = String(primaryError instanceof Error ? primaryError.message : primaryError);
-      if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade|out of capacity|capacity|too many requests|429|5035/i.test(message)) {
-        await this.waitForQuota(task, message);
+    } catch (inferenceError) {
+      const detail = String(inferenceError instanceof Error ? inferenceError.message : inferenceError);
+      if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade|out of capacity|capacity|too many requests|429|5035/i.test(detail)) {
+        await this.waitForQuota(task, detail);
         return;
       }
-      try {
-        this.ctx.storage.sql.exec(
-          "UPDATE agent_tasks SET checkpoint = ?, updated_at = ? WHERE id = ?",
-          JSON.stringify({ stage: "free_model_fallback_started", primaryError: message.slice(0, 300) }), Date.now(), task.id
-        );
-        usedModel = MODEL_FALLBACK;
-        const result: any = await runModel(MODEL_FALLBACK);
-        output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
-        if (!output) throw new Error("Free fallback model returned an empty response.");
-      } catch (fallbackError) {
-        const detail = String(fallbackError instanceof Error ? fallbackError.message : fallbackError);
-        if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade|out of capacity|capacity|too many requests|429|5035/i.test(detail)) {
-          await this.waitForQuota(task, detail);
-          return;
-        }
-        await this.retryOrFail(task, detail);
-        return;
-      }
+      // One provider attempt per task: no fallback inference and no automatic retry.
+      // This prevents hidden duplicate model calls from consuming the daily free allowance.
+      await this.retryOrFail(task, detail);
+      return;
     }
 
     this.ctx.storage.sql.exec(
       "UPDATE agent_tasks SET status = 'completed', output = ?, checkpoint = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ?",
-      output.slice(0, 50000), JSON.stringify({ stage: "completed", model: usedModel }), Date.now(), task.id
+      output.slice(0, 50000), JSON.stringify({ stage: "completed", model: MODEL_PRIMARY }), Date.now(), task.id
     );
     await this.scheduleNext();
   }
