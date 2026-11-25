@@ -43,3 +43,22 @@ test('Photo Studio offers layered Photoshop PSD export alongside PNG', async ({ 
   await expect(page.getByRole('button', { name: 'Download layered PSD' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export PNG' })).toBeVisible();
 });
+
+test('Photo Studio builds a layered PSD download with separate typography and artwork layers', async ({ page }) => {
+  await page.route('https://esm.sh/ag-psd@34.2.3?bundle', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: 'export function writePsd(psd){window.__psdDoc=psd;return new Uint8Array([56,66,80,83]).buffer;}'
+  }));
+  await page.goto('/photo-studio.html');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download layered PSD' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('MAP132-cinema.psd');
+  await expect(page.locator('#designStatus')).toContainText('Layered PSD exported');
+  const layers = await page.evaluate(() => window.__psdDoc.children.map(layer => layer.name));
+  expect(layers).toContain('Headline · editable pixels');
+  expect(layers).toContain('Subtitle · editable pixels');
+  expect(layers).toContain('Decorative graphics · raster layer');
+  expect(layers).toContain('Background · gradient');
+});
