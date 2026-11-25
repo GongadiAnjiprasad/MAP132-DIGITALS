@@ -157,9 +157,31 @@ if(showSelection&&activeLayer){const p=boxFor(activeLayer);if(p&&!p.hidden){c.sa
 $("templateName").textContent=selected.name+" · "+f.toUpperCase();updateLayerList();
 }
 function canvasPoint(e){const r=art.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*art.width,y:(e.clientY-r.top)/r.height*art.height}}
-art.addEventListener("pointerdown",e=>{const p=canvasPoint(e),w=art.width,h=art.height,ids=["headline","subtitle","brand",...(uploaded?["photo"]:[])];let hit=activeLayer,b=boxFor(hit),mode="move";let rect=b&&!b.hidden?layerRect(b):null;if(!rect||p.x<rect.x*w||p.x>(rect.x+rect.w)*w||p.y<rect.y*h||p.y>(rect.y+rect.h)*h){hit=ids.reverse().find(id=>{const q=boxFor(id),r=q&&!q.hidden?layerRect(q):null;return r&&p.x>=r.x*w&&p.x<=(r.x+r.w)*w&&p.y>=r.y*h&&p.y<=(r.y+r.h)*h});if(!hit)return;activeLayer=hit;b=boxFor(hit);rect=layerRect(b);render()}else rect=layerRect(b);if(Math.hypot(p.x-(rect.x+rect.w)*w,p.y-(rect.y+rect.h)*h)<Math.max(18,w/65))mode="resize";dragState={mode,start:p,initial:{...b}};art.setPointerCapture(e.pointerId)});
-art.addEventListener("pointermove",e=>{if(!dragState)return;const p=canvasPoint(e),dx=(p.x-dragState.start.x)/art.width,dy=(p.y-dragState.start.y)/art.height,b={...dragState.initial};if(dragState.mode==="resize"){b.w=Math.max(.035,b.w+dx);b.h=Math.max(.025,b.h+dy)}else{b.x=Math.max(b.align==="center"?b.w/2:0,Math.min(b.align==="center"?1-b.w/2:1-b.w,b.x+dx));b.y=Math.max(0,Math.min(1-b.h,b.y+dy))}editorPositions[activeLayer]=b;render()});
-function endCanvasDrag(){if(dragState){dragState=null;rememberEdit()}}art.addEventListener("pointerup",endCanvasDrag);art.addEventListener("pointercancel",endCanvasDrag);
+function hitLayerAt(point,ids,w,h,tolerance){return ids.find(id=>{const q=boxFor(id),r=q&&!q.hidden?layerRect(q):null;return r&&point.x>=r.x*w-tolerance&&point.x<=(r.x+r.w)*w+tolerance&&point.y>=r.y*h-tolerance&&point.y<=(r.y+r.h)*h+tolerance})}
+art.addEventListener("pointerdown",e=>{
+ if(e.button!==undefined&&e.button!==0)return;
+ e.preventDefault();
+ const p=canvasPoint(e),w=art.width,h=art.height,ids=["headline","subtitle","brand",...(uploaded?["photo"]:[])].reverse();
+ const tolerance=Math.max(14,w*.008);
+ let hit=activeLayer,b=boxFor(hit),rect=b&&!b.hidden?layerRect(b):null;
+ const inside=rect&&p.x>=rect.x*w-tolerance&&p.x<=(rect.x+rect.w)*w+tolerance&&p.y>=rect.y*h-tolerance&&p.y<=(rect.y+rect.h)*h+tolerance;
+ if(!inside){hit=hitLayerAt(p,ids,w,h,tolerance);if(!hit)return;activeLayer=hit;b=boxFor(hit);rect=layerRect(b);render()}
+ else rect=layerRect(b);
+ const handleRadius=Math.max(18,w/65);
+ const handleX=(rect.x+rect.w)*w,handleY=(rect.y+rect.h)*h;
+ const mode=Math.hypot(p.x-handleX,p.y-handleY)<handleRadius?"resize":"move";
+ dragState={pointerId:e.pointerId,layer:hit,mode,start:p,initial:{...b}};
+ try{art.setPointerCapture(e.pointerId)}catch{}
+});
+art.addEventListener("pointermove",e=>{
+ if(!dragState||dragState.pointerId!==e.pointerId)return;
+ const p=canvasPoint(e),dx=(p.x-dragState.start.x)/art.width,dy=(p.y-dragState.start.y)/art.height,b={...dragState.initial};
+ if(dragState.mode==="resize"){b.w=Math.max(.035,b.w+dx);b.h=Math.max(.025,b.h+dy)}
+ else{b.x=Math.max(b.align==="center"?b.w/2:0,Math.min(b.align==="center"?1-b.w/2:1-b.w,b.x+dx));b.y=Math.max(0,Math.min(1-b.h,b.y+dy))}
+ editorPositions[dragState.layer]=b;render();
+});
+function endCanvasDrag(e){if(dragState&&(!e||dragState.pointerId===e.pointerId)){dragState=null;rememberEdit()}}
+art.addEventListener("pointerup",endCanvasDrag);art.addEventListener("pointercancel",endCanvasDrag);art.addEventListener("lostpointercapture",endCanvasDrag);
 art.addEventListener("dragover",e=>e.preventDefault());art.addEventListener("drop",e=>{e.preventDefault();const file=[...(e.dataTransfer?.files||[])].find(x=>x.type.startsWith("image/"));if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{uploaded=img;editorPositions.photo={x:.3,y:.18,w:.4,h:.58,rotation:0};activeLayer="photo";render();rememberEdit();$("designStatus").textContent="Photo dropped onto canvas";URL.revokeObjectURL(url)};img.src=url});
 $("rotateLeft").addEventListener("click",()=>{const b=boxFor(activeLayer);editorPositions[activeLayer]={...b,rotation:(b.rotation||0)-Math.PI/18};render();rememberEdit()});
 $("rotateRight").addEventListener("click",()=>{const b=boxFor(activeLayer);editorPositions[activeLayer]={...b,rotation:(b.rotation||0)+Math.PI/18};render();rememberEdit()});
