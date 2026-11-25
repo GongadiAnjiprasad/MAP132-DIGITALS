@@ -29,8 +29,17 @@ test('Photo Studio includes editable canvas and local PNG export', () => {
   assert.match(html, /id="background"/);
   assert.match(html, /id="accent"/);
   assert.match(html, /id="photo"/);
-  assert.match(html, /toDataURL\('image\/png'\)/);
+  assert.match(html, /toDataURL\(\"image\/png\"\)/);
   assert.match(html, /URL\.createObjectURL\(file\)/);
+});
+
+test('Template library includes distinct 2026 visual directions without duplicate layout IDs', () => {
+  const layouts = [...html.matchAll(/layout:"([^"]+)"/g)].map(match => match[1]);
+  assert.ok(layouts.length >= 20, 'at least 20 original template directions are available');
+  assert.equal(new Set(layouts).size, layouts.length, 'each template has a distinct layout direction');
+  for (const direction of ['editorial', 'collage', 'popbirthday', 'tactile', 'filmroll', 'neo', 'glass', 'zine', 'heritage', 'rangoli']) {
+    assert.ok(layouts.includes(direction), 'missing distinct design direction ' + direction);
+  }
 });
 
 test('Passport print layout calculates full-size fit instead of shrinking requested photos', () => {
