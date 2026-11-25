@@ -105,7 +105,7 @@ const art=$("art"),ctx=art.getContext("2d");
 function drawText(c,text,x,y,size,font,color,align="center",weight="700"){c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+" "+size+"px '"+font+"', 'Noto Sans Telugu', sans-serif";c.fillText(text,x,y,art.width*.86)}
 function drawCover(c,img,x,y,w,h){const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;c.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
 function drawContain(c,img,x,y,w,h){const scale=Math.min(w/img.width,h/img.height),dw=img.width*scale,dh=img.height*scale;c.fillStyle="#fff";c.fillRect(x,y,w,h);c.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
-function render(includeText=true,includePhotos=true,includeDecor=true){
+function render(includeText=true,includePhotos=true,includeDecor=true,showSelection=true){
 const f=$("format").value,dim={thumbnail:[1600,900],poster:[1200,1500],square:[1200,1200],story:[1080,1920],album:[1600,1200]}[f];art.width=dim[0];art.height=dim[1];
 const c=art.getContext("2d"),w=art.width,h=art.height,bg=$("background").value,ac=$("accent").value,tc=$("textColour").value,font=$("font").value,style=selected.layout;
 const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,bg);g.addColorStop(1,"#080a0e");c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -151,7 +151,7 @@ const textLayers=[
 textLayers.forEach(layer=>{if(!layer.box.hidden)layer.draw()});
 
 }
-if(activeLayer){const p=boxFor(activeLayer);if(p&&!p.hidden){c.save();c.strokeStyle="#e8c77a";c.lineWidth=Math.max(2,w/800);c.setLineDash([9,7]);c.strokeRect(p.x*w,p.y*h,p.w*w,p.h*h);c.setLineDash([]);c.fillStyle="#e8c77a";c.beginPath();c.arc((p.x+p.w)*w,(p.y+p.h)*h,Math.max(9,w/90),0,Math.PI*2);c.fill();c.restore()}}
+if(showSelection&&activeLayer){const p=boxFor(activeLayer);if(p&&!p.hidden){c.save();c.strokeStyle="#e8c77a";c.lineWidth=Math.max(2,w/800);c.setLineDash([9,7]);c.strokeRect(p.x*w,p.y*h,p.w*w,p.h*h);c.setLineDash([]);c.fillStyle="#e8c77a";c.beginPath();c.arc((p.x+p.w)*w,(p.y+p.h)*h,Math.max(9,w/90),0,Math.PI*2);c.fill();c.restore()}}
 $("templateName").textContent=selected.name+" · "+f.toUpperCase();updateLayerList();
 }
 function canvasPoint(e){const r=art.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*art.width,y:(e.clientY-r.top)/r.height*art.height}}
@@ -228,13 +228,13 @@ function makeTypographyLayers(){
  return [brand,subtitle,title];
 }
 async function exportLayeredPsd(){
- const button=$("exportPsd"),status=$("designStatus"),original=cloneCanvas(art);
+ const button=$("exportPsd"),status=$("designStatus");render(true,true,true,false);const original=cloneCanvas(art);
  button.disabled=true;status.textContent="Preparing Photoshop layers…";
  try{
   const {writePsd}=await import("https://esm.sh/ag-psd@34.2.3?bundle");
-  render(false,false,false);const background=cloneCanvas(art);
-  render(false,false,true);const decorated=cloneCanvas(art);
-  render(true,true,true);
+  render(false,false,false,false);const background=cloneCanvas(art);
+  render(false,false,true,false);const decorated=cloneCanvas(art);
+  render(true,true,true,false);
   const graphic=extractGraphicOverlay(background,decorated);
   const children=[...makeTypographyLayers(),{name:"Decorative graphics · raster layer",canvas:graphic,top:0,left:0,bottom:graphic.height,right:graphic.width},...makePhotoLayers(),{name:"Background · gradient",canvas:background,top:0,left:0,bottom:background.height,right:background.width}];
   const psd=writePsd({width:original.width,height:original.height,canvas:original,children});
@@ -249,7 +249,7 @@ function renderCategories(){const wrap=$("categories");wrap.innerHTML="";categor
 $("photo").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/"))return;$("designStatus").textContent="Loading photo…";const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{uploaded=img;editorPositions.photo=defaultsFor().photo;activeLayer="photo";render();rememberEdit();$("designStatus").textContent="Photo added locally · drag, resize or rotate on canvas.";URL.revokeObjectURL(url)};img.onerror=()=>{$("designStatus").textContent="Could not read this image.";URL.revokeObjectURL(url)};img.src=url});
 $("photoSet").addEventListener("change",async e=>{const files=[...e.target.files].filter(f=>f.type.startsWith("image/")).slice(0,12);if(!files.length)return;$("designStatus").textContent="Loading "+files.length+" photos locally…";const loaded=await Promise.all(files.map(file=>new Promise(resolve=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};img.src=url})));uploadedPhotos=loaded.filter(Boolean);$("photoCount").textContent=uploadedPhotos.length+" photos ready · "+(files.length-uploadedPhotos.length)+" could not be loaded";render();$("designStatus").textContent=uploadedPhotos.length+" photos added locally. Choose Heart Photo Collage, Memory Mosaic or Luxury Wedding Story.";});
 $("reset").addEventListener("click",()=>{$("headline").value=selected.title;$("subline").value=selected.sub;$("background").value=selected.bg;$("accent").value=selected.accent;$("textColour").value="#ffffff";$("font").value="Noto Sans Telugu";$("photo").value="";uploaded=null;uploadedPhotos=[];editorPositions={};activeLayer="headline";$("photoSet").value="";$("photoCount").textContent="Choose a Heart Collage, Memory Mosaic or Wedding Story template to arrange multiple photos.";render()});
-$("download").addEventListener("click",()=>{const a=document.createElement("a");a.download="MAP132-"+selected.id+".png";a.href=art.toDataURL("image/png");a.click();$("designStatus").textContent="PNG exported at "+art.width+" × "+art.height+" pixels."});
+$("download").addEventListener("click",()=>{render(true,true,true,false);const a=document.createElement("a");a.download="MAP132-"+selected.id+".png";a.href=art.toDataURL("image/png");a.click();$("designStatus").textContent="PNG exported at "+art.width+" × "+art.height+" pixels.";render()});
 $("exportPsd").addEventListener("click",exportLayeredPsd);
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));$("designMode").style.display=b.dataset.mode==="design"?"grid":"none";$("passportMode").classList.toggle("active",b.dataset.mode==="passport")}));
 function drawPassport(){const c=$("passportPreview").getContext("2d"),w=700,h=900;c.fillStyle="#eee";c.fillRect(0,0,w,h);if(passportImage){const ratio=Number($("photoWidth").value)/Number($("photoHeight").value),pw=w*.72,ph=pw/ratio;drawContain(c,passportImage,(w-pw)/2,(h-ph)/2,pw,ph)}else{c.fillStyle="#777";c.font="24px Manrope";c.textAlign="center";c.fillText("Upload a photo to preview",w/2,h/2)}}
