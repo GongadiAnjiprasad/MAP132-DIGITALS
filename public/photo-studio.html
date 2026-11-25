@@ -44,7 +44,7 @@ button{font:600 11px "DM Sans";cursor:pointer;border-radius:999px;border:1px sol
 <div class="two"><div class="field"><label for="textColour">TEXT COLOUR</label><input id="textColour" type="color" value="#ffffff"></div><div class="field"><label for="font">FONT</label><select id="font"><option value="Noto Sans Telugu">Telugu Sans</option><option value="Noto Serif Telugu">Telugu Serif</option><option value="Manrope">English Modern</option><option value="Oswald">English Bold</option><option value="Cinzel">English Luxury</option></select></div></div>
 <div class="field"><label for="format">CANVAS FORMAT</label><select id="format"><option value="thumbnail">YouTube Thumbnail · 16:9</option><option value="poster">Poster · 4:5</option><option value="square">Square Post · 1:1</option><option value="story">Story · 9:16</option><option value="album">Album Page · 4:3</option></select></div>
 <div class="two"><button type="button" id="reset">Reset edits</button><button type="button" class="primary" id="download">Export PNG</button></div><button type="button" class="primary" id="exportPsd">Download layered PSD</button>
-<div class="status" id="designStatus" role="status"></div><p class="hint">This first version includes editable text, photo placement, colours, template presets and PNG export. Advanced layers, background removal and retouch tools are planned as separate steps.</p>
+<div class="status" id="designStatus" role="status"></div><p class="hint">Photoshop PSD export includes separate raster layers for artwork, photos and typography. Text layers are editable pixels, not live type. Interactive layer controls, background removal and retouch tools are future steps.</p>
 </div>
 </aside>
 <section class="panel editor"><div class="toolbar"><div><h2 style="margin:0">Live preview</h2><small id="templateName">Cinematic Thumbnail</small></div><small>Telugu + English</small></div><div class="canvas-wrap"><canvas id="art" width="1600" height="900" aria-label="Live design preview"></canvas></div><p class="hint">Change any field to update the preview. Uploaded photos are processed locally in this browser; they are not sent to MAP132 servers.</p></section>
@@ -219,7 +219,7 @@ async function exportLayeredPsd(){
   render(true,true,true);
   const graphic=extractGraphicOverlay(background,decorated);
   const children=[...makeTypographyLayers(),{name:"Decorative graphics · raster layer",canvas:graphic,top:0,left:0,bottom:graphic.height,right:graphic.width},...makePhotoLayers(),{name:"Background · gradient",canvas:background,top:0,left:0,bottom:background.height,right:background.width}];
-  const psd=writePsd({width:original.width,height:original.height,channels:3,bitsPerChannel:8,colorMode:3,canvas:original,children});
+  const psd=writePsd({width:original.width,height:original.height,canvas:original,children});
   const blob=new Blob([psd],{type:"application/octet-stream"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="MAP132-"+selected.id+".psd";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
   status.textContent="Layered PSD exported · "+children.length+" layers · "+original.width+" × "+original.height+" px. Text is supplied as editable pixel layers; fonts are not live Photoshop type layers.";
  }catch(error){status.textContent="PSD export failed: "+(error?.message||"Could not load the PSD writer. Check your internet connection and retry.");}
