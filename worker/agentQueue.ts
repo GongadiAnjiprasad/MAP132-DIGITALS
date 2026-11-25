@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 
 type QueueTask = {
   id: string;
+  parentId: string;
   role: string;
   prompt: string;
   status: string;
@@ -48,7 +49,7 @@ function nextUtcReset(now = Date.now()) {
 }
 function parseTask(row: any): QueueTask {
   return {
-    id: String(row.id), role: String(row.role), prompt: String(row.prompt),
+    id: String(row.id), parentId: String(row.parent_id || ""), role: String(row.role), prompt: String(row.prompt),
     status: String(row.status), attempts: Number(row.attempts || 0),
     nextRunAt: Number(row.next_run_at || 0), leaseUntil: Number(row.lease_until || 0),
     checkpoint: String(row.checkpoint || ""), output: String(row.output || ""),
@@ -65,6 +66,7 @@ export class AgentQueue extends DurableObject<any> {
     this.ready = ctx.blockConcurrencyWhile(async () => {
       this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_tasks (
         id TEXT PRIMARY KEY,
+        parent_id TEXT NOT NULL DEFAULT '',
         role TEXT NOT NULL,
         prompt TEXT NOT NULL,
         status TEXT NOT NULL,
@@ -81,6 +83,8 @@ export class AgentQueue extends DurableObject<any> {
         day TEXT PRIMARY KEY,
         reserved_neurons INTEGER NOT NULL DEFAULT 0
       )`);
+      const columns = this.ctx.storage.sql.exec("PRAGMA table_info(agent_tasks)").toArray();
+      if (!columns.some((column: any) => column.name === "parent_id")) this.ctx.storage.sql.exec("ALTER TABLE agent_tasks ADD COLUMN parent_id TEXT NOT NULL DEFAULT ''");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS agent_tasks_due ON agent_tasks(status, next_run_at, created_at)");
     });
   }
@@ -138,7 +142,7 @@ export class AgentQueue extends DurableObject<any> {
     const now = Date.now();
     const id = crypto.randomUUID();
     this.ctx.storage.sql.exec(
-      "INSERT INTO agent_tasks (id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, ?, ?, 'queued', 0, ?, ?, ?)",
+      "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, '', ?, ?, 'queued', 0, ?, ?, ?)",
       id, role, prompt, now, now, now
     );
     await this.ctx.storage.setAlarm(now + 1000);
@@ -214,7 +218,10 @@ export class AgentQueue extends DurableObject<any> {
       return;
     }
 
-    const system = ROLE_GUIDANCE[task.role] +
+    const isCoordinator = task.role === "coordinator" && !task.parentId;
+    const system = (isCoordinator
+      ? "You are the MAP132 DIGITALS Chief AI Coordinator. Break the request into 1–4 independent bounded tasks. Assign each to one specialist role: website_qa, design_research, seo_discovery, creative_lab, asset_licence, quota_guard. Return ONLY JSON: {\\"tasks\\":[{\\"role\\":\\"website_qa\\",\\"prompt\\":\\"specific task\\"}]}. Never assign coordinator to a child. Never request deployment, production changes, paid services, credentials, or client-private data."
+      : ROLE_GUIDANCE[task.role]) +
       " You are one role in the private MAP132 DIGITALS agent team. Use only zero-cost resources. Do not claim actions you did not perform. Do not access or expose client-private information. Never deploy, publish, spend money, enable billing, or change production. Return concise, actionable output and clearly label uncertainty.";
     const messages = [
       { role: "system", content: system },
@@ -242,6 +249,25 @@ export class AgentQueue extends DurableObject<any> {
       const result: any = await runModel();
       output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
       if (!output) throw new Error("Workers AI returned an empty response.");
+      if (isCoordinator) {
+        const start = output.indexOf("{");
+        const end = output.lastIndexOf("}");
+        let plan: any;
+        try { plan = JSON.parse(output.slice(start, end + 1)); } catch { throw new Error("Coordinator did not return a valid JSON task plan."); }
+        const children = Array.isArray(plan?.tasks) ? plan.tasks : [];
+        if (children.length < 1 || children.length > 4 || children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" || typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS)) throw new Error("Coordinator task plan must contain 1–4 valid specialist tasks.");
+        const createdAt = Date.now();
+        this.ctx.storage.transactionSync(() => {
+          for (const child of children) this.ctx.storage.sql.exec(
+            "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, ?)",
+            crypto.randomUUID(), task.id, child.role, child.prompt.trim(), createdAt, createdAt, createdAt
+          );
+          this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = 'delegated', output = ?, checkpoint = ?, lease_until = 0, updated_at = ? WHERE id = ?",
+            "Assigned " + children.length + " specialist agent task(s).", JSON.stringify({ stage: "delegated", childCount: children.length }), createdAt, task.id);
+        });
+        await this.scheduleNext();
+        return;
+      }
     } catch (inferenceError) {
       const detail = String(inferenceError instanceof Error ? inferenceError.message : inferenceError);
       if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade|out of capacity|capacity|too many requests|429|5035/i.test(detail)) {
@@ -258,7 +284,17 @@ export class AgentQueue extends DurableObject<any> {
       "UPDATE agent_tasks SET status = 'completed', output = ?, checkpoint = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ?",
       output.slice(0, 50000), JSON.stringify({ stage: "completed", model: MODEL_PRIMARY }), Date.now(), task.id
     );
+    if (task.parentId) await this.updateParent(task.parentId);
     await this.scheduleNext();
+  }
+
+  private async updateParent(parentId: string) {
+    const children = this.ctx.storage.sql.exec("SELECT role, status, output, error FROM agent_tasks WHERE parent_id = ? ORDER BY created_at ASC", parentId).toArray();
+    if (!children.length || children.some((child: any) => !["completed", "failed"].includes(String(child.status)))) return;
+    const failed = children.some((child: any) => child.status === "failed");
+    const summary = children.map((child: any) => String(child.role) + ": " + (child.status === "completed" ? String(child.output) : String(child.error))).join("\n\n").slice(0, 50000);
+    this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = ?, output = ?, checkpoint = ?, updated_at = ? WHERE id = ? AND status = 'delegated'",
+      failed ? "failed" : "completed", summary, JSON.stringify({ stage: failed ? "agents_finished_with_errors" : "all_agents_completed", childCount: children.length }), Date.now(), parentId);
   }
 
   private async waitForQuota(task: QueueTask, detail: string) {
@@ -268,6 +304,7 @@ export class AgentQueue extends DurableObject<any> {
       next, detail.slice(0, 1000), JSON.stringify({ stage: "waiting_for_free_quota" }), Date.now(), task.id
     );
     await this.ctx.storage.setAlarm(next);
+    if (task.parentId) await this.updateParent(task.parentId);
   }
 
   private async retryOrFail(task: QueueTask, detail: string) {
@@ -279,6 +316,7 @@ export class AgentQueue extends DurableObject<any> {
       failed ? "failed" : "retry_wait", failed ? now : now + delay, detail.slice(0, 1000),
       JSON.stringify({ stage: failed ? "failed" : "retry_wait", attempt: task.attempts }), now, task.id
     );
+    if (task.parentId && failed) await this.updateParent(task.parentId);
     await this.scheduleNext();
   }
 
