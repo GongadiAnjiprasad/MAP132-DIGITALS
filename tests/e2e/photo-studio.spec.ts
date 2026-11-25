@@ -45,7 +45,7 @@ test('Photo Studio offers layered Photoshop PSD export alongside PNG', async ({ 
 });
 
 test('Photo Studio builds a layered PSD download with separate typography and artwork layers', async ({ page }) => {
-  await page.route('https://esm.sh/ag-psd@34.2.3?bundle', route => route.fulfill({
+  await page.route(/^https:\/\/esm\.sh\/ag-psd@34\.2\.3\?bundle$/, route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: 'export function writePsd(psd){window.__psdDoc=psd;return new Uint8Array([56,66,80,83]).buffer;}'
