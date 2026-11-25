@@ -408,7 +408,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   const preview=await fetch('/api/_workspace-preview',{cache:'no-store'});
   if(preview.ok){const data=await preview.json();if(data.preview===true){reveal('preview');return;}}
  }catch{}
- tab.hidden=true;panel.hidden=true;
+ access.textContent='ADMIN SESSION REQUIRED';
+ runtime.textContent='Sign in through the protected Dashboard, then reopen Agent Health to view private task details.';
+ panel.hidden=true;
 })();
 </script>
 <script src="my-drive-resource-manager.js" defer></script><script type="importmap">{"imports":{"onnxruntime-web":"https://esm.sh/onnxruntime-web@1.29.0"}}</script><script type="module" src="/audio-stem-separator.js"></script><script>
