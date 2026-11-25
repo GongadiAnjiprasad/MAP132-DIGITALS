@@ -67,12 +67,12 @@ test('all four visual directions and editable Telugu composition controls update
   const edited = await canvas.evaluate(node => node.toDataURL('image/png'));
   expect(edited).not.toBe(initial);
 
-  await page.locator('#exposure').fill('20');
-  await page.locator('#contrast').fill('130');
-  await page.locator('#saturation').fill('145');
-  await page.locator('#warmth').fill('25');
-  await page.locator('#vignette').fill('70');
-  await page.locator('#scale').fill('120');
+  await page.locator('#exposure').evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }, '20');
+  await page.locator('#contrast').evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }, '130');
+  await page.locator('#saturation').evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }, '145');
+  await page.locator('#warmth').evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }, '25');
+  await page.locator('#vignette').evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }, '70');
+  await page.locator('#scale').evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }, '120');
   await expect(page.locator('#exposureValue')).toHaveText('20');
   await expect(page.locator('#scaleValue')).toHaveText('120%');
 
@@ -92,14 +92,11 @@ test('local photo and audio files preview without network upload', async ({ page
   });
   await page.goto('/trailer-studio-preview.html');
 
-  const png = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5ZkAAAAASUVORK5CYII=',
-    'base64',
-  );
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#d8a95e"/></svg>');
   await page.locator('#photos').setInputFiles({
-    name: 'local-photo.png',
-    mimeType: 'image/png',
-    buffer: png,
+    name: 'local-photo.svg',
+    mimeType: 'image/svg+xml',
+    buffer: svg,
   });
   await expect(page.locator('#status')).toContainText('1 local photo(s) selected');
 
@@ -120,7 +117,7 @@ test('scene navigation, motion preview, stop and PNG export work', async ({ page
   await expect(page.locator('[data-scene="1"]')).toHaveClass(/active/);
   await expect(page.locator('#timecode')).toContainText('04');
 
-  await page.locator('#scrub').fill('8');
+  await page.locator('#scrub').evaluate(el => { el.value = '8'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect(page.locator('[data-scene="2"]')).toHaveClass(/active/);
   await expect(page.locator('#timecode')).toContainText('08');
 
