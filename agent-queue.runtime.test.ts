@@ -173,7 +173,8 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     vi.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
     expect(await runDurableObjectAlarm(stub)).toBe(true);
 
-    const resumedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const resumedCookie = await loginCookie();
+    const resumedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: resumedCookie } });
     const resumedData = await resumedResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number; output: string }> };
     const resumed = resumedData.tasks.find(item => item.id === body.id);
     expect(resumed?.status).toBe("completed");
