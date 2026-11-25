@@ -69,6 +69,9 @@ test('Photo Studio supports direct canvas dragging and layer transform controls 
   await expect(page.locator('#undoEdit')).toBeVisible();
   await expect(page.locator('#rotateLeft')).toBeVisible();
   const canvas = page.locator('#art');
+  // On the stacked mobile layout the canvas may be below the viewport.
+  // CDP touch coordinates are viewport-relative, so scroll it into view first.
+  await canvas.scrollIntoViewIfNeeded();
   const before = await canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
   const rect = await canvas.boundingBox();
   if (!rect) throw new Error('Canvas is not visible');
