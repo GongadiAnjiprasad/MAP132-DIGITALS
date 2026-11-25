@@ -36,7 +36,8 @@ test('Photo Studio includes editable canvas and local PNG export', () => {
 test('Passport print layout calculates full-size fit instead of shrinking requested photos', () => {
   assert.match(html, /photoWidth/);
   assert.match(html, /photoHeight/);
-  assert.match(html, /const scale=4/);
+  assert.match(html, /const scale=12/);
+  assert.match(html, /function drawContain/);
   assert.match(html, /count=Math\.min\(want,fit\)/);
   assert.match(html, /will not shrink a required photo size/i);
   assert.match(html, /@page\{size:/);
