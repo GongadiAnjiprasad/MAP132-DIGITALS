@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b10"><title>Photo & Poster Studio — MAP132 DIGITALS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&family=Noto+Serif+Telugu:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&family=Cinzel:wght@500;600;700;800&display=swap');
+:root{color-scheme:dark;--bg:#090b10;--panel:#121720;--panel2:#191f2a;--gold:#e8c77a;--line:#e8c77a33;--ink:#f4f0e8;--muted:#a8a9ad}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#d7b47712,transparent 38%),var(--bg);color:var(--ink);font:14px "DM Sans",sans-serif}
+a{color:inherit;text-decoration:none}.shell{max-width:1500px;margin:auto;padding:20px 3vw 50px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0 18px}.brand{font-weight:900;letter-spacing:.12em}.brand b{color:var(--gold)}.back{color:var(--gold);font-size:12px}
+.hero{padding:26px 0 18px}.kicker{font-size:10px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}.hero h1{font:800 clamp(30px,5vw,54px) Manrope;margin:8px 0}.hero p{color:var(--muted);line-height:1.65;margin:0;max-width:720px}
+.layout{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:linear-gradient(145deg,#171d27,#10141b);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.panel h2{font:700 17px Manrope;margin:0 0 14px}
+.categories{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:15px}.cat{padding:10px 8px;border:1px solid #ffffff22;background:#0c1016;border-radius:9px;color:#d7d8dc;text-align:left;font-size:11px;cursor:pointer}.cat.active{border-color:var(--gold);background:#e8c77a19;color:var(--gold)}
+.template-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.template{border:1px solid #ffffff22;background:#0b0f15;border-radius:9px;padding:7px;cursor:pointer;text-align:left;color:var(--ink);min-width:0}.template.active{border-color:var(--gold);box-shadow:0 0 0 1px #e8c77a55}.template canvas{width:100%;aspect-ratio:4/3;display:block;border-radius:5px;background:#20232a}.template strong{display:block;font-size:10px;margin:7px 2px 2px}.template small{color:var(--muted);font-size:9px;margin:0 2px}
+.controls{display:grid;gap:11px}.field{display:grid;gap:5px}.field label{font-size:10px;color:#c6c8ce;letter-spacing:.04em}.field input[type=text],.field select,.field textarea{width:100%;background:#090d13;color:var(--ink);border:1px solid #ffffff27;border-radius:8px;padding:10px;font:12px inherit;min-width:0}.field input[type=color]{width:100%;height:38px;background:#090d13;border:1px solid #ffffff27;border-radius:8px;padding:4px}.field input[type=file]{width:100%;font-size:10px;color:var(--muted)}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{font:600 11px "DM Sans";cursor:pointer;border-radius:999px;border:1px solid var(--line);background:#0c1016;color:var(--ink);padding:10px 13px;min-height:38px}button.primary{background:var(--gold);color:#151515;border-color:var(--gold);font-weight:800}button:disabled{opacity:.45;cursor:not-allowed}
+.editor{display:grid;gap:13px}.toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.toolbar small{color:var(--muted);font-size:10px}.canvas-wrap{display:grid;place-items:center;min-height:380px;padding:16px;background:radial-gradient(ellipse,#242a35,#0b0f15 72%);border:1px solid #ffffff1a;border-radius:13px;overflow:hidden}.canvas-wrap canvas{display:block;max-width:100%;max-height:72vh;width:auto;height:auto;box-shadow:0 18px 50px #0009;border-radius:3px}
+.hint{font-size:10px;color:var(--muted);line-height:1.6}.status{min-height:17px;color:var(--gold);font-size:10px}
+.modebar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.modebar button.active{background:var(--gold);color:#151515;border-color:var(--gold)}
+.passport{display:none;gap:12px}.passport.active{display:grid}.passport-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.print-note{padding:12px;border:1px solid var(--line);background:#0b0f15;border-radius:9px;color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.template-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.canvas-wrap{min-height:300px}}
+@media(max-width:560px){.shell{padding:14px 4vw 35px}.template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}.canvas-wrap{min-height:260px;padding:8px}.canvas-wrap canvas{max-height:55vh}.passport-grid{grid-template-columns:1fr}}
+@media print{body{background:#fff;color:#000}.shell>*:not(#printRoot){display:none!important}#printRoot{display:block!important}.print-sheet{width:210mm;height:297mm;margin:0 auto;display:grid;grid-template-columns:repeat(var(--cols),35mm);grid-auto-rows:45mm;gap:4mm;align-content:start;justify-content:center;padding:10mm}.print-sheet img{width:35mm;height:45mm;object-fit:cover;border:.2mm solid #aaa}.print-label{display:none}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="back" href="workspace.html">← Editor Workspace</a></header>
+<section class="hero"><div class="kicker">MAP132 · CREATIVE WORKSPACE</div><h1>Photo & Poster Studio</h1><p>Create premium thumbnails, birthday frames, albums, business and real-estate promotions, political posters and more. Edit in Telugu or English, change colours and export your design.</p></section>
+<div class="modebar" role="tablist"><button class="active" data-mode="design" type="button">Design Studio</button><button data-mode="passport" type="button">Passport Photo & Print Sheet</button></div>
+<section class="layout" id="designMode">
+<aside class="panel">
+<h2>Choose a template</h2>
+<div class="categories" id="categories"></div><div class="template-grid" id="templates"></div>
+<div style="height:16px"></div><h2>Quick edits</h2>
+<div class="controls">
+<div class="field"><label for="headline">MAIN TEXT · TELUGU / ENGLISH</label><input id="headline" type="text" maxlength="70" value="CINEMATIC STORIES"></div>
+<div class="field"><label for="subline">SUBTITLE</label><input id="subline" type="text" maxlength="100" value="YOUR BRAND • YOUR STORY"></div>
+<div class="field"><label for="photo">UPLOAD PHOTO / LOGO</label><input id="photo" type="file" accept="image/*"></div>
+<div class="two"><div class="field"><label for="background">BACKGROUND COLOUR</label><input id="background" type="color" value="#101a2d"></div><div class="field"><label for="accent">ACCENT COLOUR</label><input id="accent" type="color" value="#e8c77a"></div></div>
+<div class="two"><div class="field"><label for="textColour">TEXT COLOUR</label><input id="textColour" type="color" value="#ffffff"></div><div class="field"><label for="font">FONT</label><select id="font"><option value="Noto Sans Telugu">Telugu Sans</option><option value="Noto Serif Telugu">Telugu Serif</option><option value="Manrope">English Modern</option><option value="Oswald">English Bold</option><option value="Cinzel">English Luxury</option></select></div></div>
+<div class="field"><label for="format">CANVAS FORMAT</label><select id="format"><option value="thumbnail">YouTube Thumbnail · 16:9</option><option value="poster">Poster · 4:5</option><option value="square">Square Post · 1:1</option><option value="story">Story · 9:16</option><option value="album">Album Page · 4:3</option></select></div>
+<div class="two"><button type="button" id="reset">Reset edits</button><button type="button" class="primary" id="download">Export PNG</button></div>
+<div class="status" id="designStatus" role="status"></div><p class="hint">This first version includes editable text, photo placement, colours, template presets and PNG export. Advanced layers, background removal and retouch tools are planned as separate steps.</p>
+</div>
+</aside>
+<section class="panel editor"><div class="toolbar"><div><h2 style="margin:0">Live preview</h2><small id="templateName">Cinematic Thumbnail</small></div><small>Telugu + English</small></div><div class="canvas-wrap"><canvas id="art" width="1600" height="900" aria-label="Live design preview"></canvas></div><p class="hint">Change any field to update the preview. Uploaded photos are processed locally in this browser; they are not sent to MAP132 servers.</p></section>
+</section>
+<section class="layout passport" id="passportMode">
+<section class="panel"><h2>Passport photo setup</h2><div class="controls">
+<div class="field"><label for="passportPhoto">UPLOAD PHOTO</label><input id="passportPhoto" type="file" accept="image/*"></div>
+<div class="passport-grid"><div class="field"><label for="photoWidth">PHOTO WIDTH (MM)</label><input id="photoWidth" type="number" min="10" max="100" value="35"></div><div class="field"><label for="photoHeight">PHOTO HEIGHT (MM)</label><input id="photoHeight" type="number" min="10" max="100" value="45"></div></div>
+<div class="field"><label for="paper">PRINT SHEET</label><select id="paper"><option value="a4">A4 · 210 × 297 mm</option><option value="4x6">4 × 6 inch · 101.6 × 152.4 mm</option><option value="5x7">5 × 7 inch · 127 × 177.8 mm</option></select></div>
+<div class="field"><label for="copies">COPIES REQUESTED</label><select id="copies"><option>8</option><option>6</option><option>4</option><option>2</option><option>1</option></select></div>
+<button type="button" class="primary" id="printSheet">Prepare print sheet</button><div class="status" id="passportStatus" role="status"></div>
+<div class="print-note">Passport/document photo dimensions and editing rules depend on the authority and application. The 35 × 45 mm preset is a common physical-photo size, not a guarantee for every document. This tool does not retouch or alter the uploaded face. Check the current official instructions before printing or submitting.</div>
+</div></section>
+<section class="panel"><h2>Photo preview</h2><div class="canvas-wrap"><canvas id="passportPreview" width="700" height="900"></canvas></div><p class="hint">The sheet automatically fits as many full-size copies as the selected paper can hold. It will not shrink a required photo size just to force 8 copies.</p></section>
+</section>
+<div id="printRoot" hidden></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const categories=[
+{name:"YouTube",id:"youtube"},{name:"Birthday",id:"birthday"},{name:"Albums",id:"album"},{name:"Business",id:"business"},{name:"Real Estate",id:"realestate"},{name:"Promotions",id:"promotion"},{name:"Political",id:"political"},{name:"All Posters",id:"poster"}
+];
+const templates=[
+{id:"cinema",cat:"youtube",name:"Cinematic Gold",title:"CINEMATIC STORIES",sub:"OFFICIAL TRAILER",bg:"#101a2d",accent:"#e8c77a",layout:"cinema"},
+{id:"gaming",cat:"youtube",name:"Gaming Impact",title:"ULTIMATE GAMEPLAY",sub:"WATCH NOW",bg:"#15102b",accent:"#a855f7",layout:"gaming"},
+{id:"birthday",cat:"birthday",name:"Birthday Celebration",title:"HAPPY BIRTHDAY",sub:"A DAY TO REMEMBER",bg:"#35152c",accent:"#ff9dca",layout:"birthday"},
+{id:"royal",cat:"birthday",name:"Royal Portrait",title:"THE CELEBRATION",sub:"WITH LOVE",bg:"#21182d",accent:"#e7c17c",layout:"royal"},
+{id:"wedding",cat:"album",name:"Wedding Album",title:"FOREVER TOGETHER",sub:"WEDDING COLLECTION",bg:"#292018",accent:"#d7b77a",layout:"wedding"},
+{id:"classic",cat:"album",name:"Classic Memories",title:"OUR MEMORIES",sub:"THE STORY OF US",bg:"#18262a",accent:"#c5d8cf",layout:"classic"},
+{id:"business",cat:"business",name:"Business Premium",title:"GROW YOUR BUSINESS",sub:"QUALITY • TRUST • VALUE",bg:"#10233a",accent:"#65c9c1",layout:"business"},
+{id:"realestate",cat:"realestate",name:"Real Estate Luxury",title:"YOUR DREAM HOME",sub:"BOOKINGS OPEN NOW",bg:"#14251f",accent:"#d5b66f",layout:"property"},
+{id:"promotion",cat:"promotion",name:"Grand Promotion",title:"MEGA OFFER",sub:"LIMITED PERIOD ONLY",bg:"#391b12",accent:"#ffbd59",layout:"sale"},
+{id:"political",cat:"political",name:"Public Campaign",title:"PEOPLE • SERVICE • FUTURE",sub:"PUBLIC MEETING",bg:"#17233c",accent:"#f1d16a",layout:"campaign"},
+{id:"poster",cat:"poster",name:"Festival Poster",title:"FESTIVAL CELEBRATION",sub:"WISHING YOU JOY & HAPPINESS",bg:"#3a1b17",accent:"#ffbf65",layout:"festival"},
+{id:"minimal",cat:"poster",name:"Modern Minimal",title:"MAKE IT MEMORABLE",sub:"DESIGN YOUR STORY",bg:"#20252c",accent:"#e8c77a",layout:"minimal"}
+];
+let category="youtube",selected=templates[0],uploaded=null,passportImage=null;
+const art=$("art"),ctx=art.getContext("2d");
+function drawText(c,text,x,y,size,font,color,align="center",weight="700"){c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+" "+size+"px '"+font+"', 'Noto Sans Telugu', sans-serif";c.fillText(text,x,y,art.width*.86)}
+function drawCover(c,img,x,y,w,h){const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;c.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
+function render(){
+const f=$("format").value,dim={thumbnail:[1600,900],poster:[1200,1500],square:[1200,1200],story:[1080,1920],album:[1600,1200]}[f];art.width=dim[0];art.height=dim[1];
+const c=art.getContext("2d"),w=art.width,h=art.height,bg=$("background").value,ac=$("accent").value,tc=$("textColour").value,font=$("font").value;
+const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,bg);g.addColorStop(1,"#080a0e");c.fillStyle=g;c.fillRect(0,0,w,h);
+c.globalAlpha=.16;for(let i=0;i<9;i++){c.fillStyle=ac;c.beginPath();c.arc(w*(.12+i*.1),h*(.12+(i%3)*.31),h*.17,0,Math.PI*2);c.fill()}c.globalAlpha=1;
+const style=selected.layout;
+if(uploaded){if(style==="cinema"||style==="gaming"||style==="business"||style==="property"||style==="sale"||style==="campaign"){drawCover(c,uploaded,w*.42,0,w*.58,h)}else{drawCover(c,uploaded,w*.12,h*.12,w*.76,h*.58)}}
+c.fillStyle=ac;c.globalAlpha=.9;
+if(style==="cinema"||style==="gaming"){c.fillRect(0,h*.78,w,h*.22);c.fillRect(w*.06,h*.12,8,h*.56)}
+else if(style==="birthday"||style==="royal"||style==="wedding"||style==="classic"||style==="festival"){c.strokeStyle=ac;c.lineWidth=Math.max(5,w*.006);c.strokeRect(w*.055,h*.055,w*.89,h*.89);c.fillRect(w*.08,h*.76,w*.84,5)}
+else{c.fillRect(0,h*.82,w,h*.18);c.fillRect(w*.06,h*.12,8,h*.55)}
+c.globalAlpha=1;
+const headline=$("headline").value||selected.title,sub=$("subline").value||selected.sub;
+const isPhotoRight=["cinema","gaming","business","property","sale","campaign"].includes(style);
+const textX=isPhotoRight?w*.04:w*.5,textY=isPhotoRight?h*.32:h*.82,align=isPhotoRight?"left":"center";
+c.textAlign=align;c.textBaseline="middle";c.fillStyle=tc;c.shadowColor="#000";c.shadowBlur=24;c.font="800 "+Math.round(h*.075)+"px '"+font+"', sans-serif";c.fillText(headline,textX,textY,w*(isPhotoRight?.48:.84));
+c.shadowBlur=0;c.fillStyle=ac;c.font="600 "+Math.round(h*.029)+"px 'Manrope',sans-serif";c.fillText(sub,textX,textY+h*.09,w*(isPhotoRight?.45:.8));
+c.fillStyle=ac;c.font="700 "+Math.round(h*.022)+"px 'Manrope',sans-serif";c.textAlign="left";c.fillText("MAP132 DIGITALS",w*.045,h*.055);
+if(style==="sale"||style==="campaign"){c.strokeStyle=ac;c.lineWidth=4;c.strokeRect(w*.04,h*.08,w*.92,h*.82)}
+$("templateName").textContent=selected.name+" · "+f.toUpperCase();
+}
+function renderTemplates(){const wrap=$("templates");wrap.innerHTML="";templates.filter(t=>t.cat===category).forEach(t=>{const b=document.createElement("button");b.type="button";b.className="template"+(t.id===selected.id?" active":"");b.innerHTML='<canvas width="320" height="180"></canvas><strong></strong><small>Editable template</small>';b.querySelector("strong").textContent=t.name;const c=b.querySelector("canvas").getContext("2d");c.fillStyle=t.bg;c.fillRect(0,0,320,180);c.fillStyle=t.accent;c.fillRect(15,15,4,150);c.strokeStyle=t.accent;c.strokeRect(24,18,272,144);c.fillStyle="#fff";c.font="bold 19px Manrope";c.textAlign="center";c.fillText(t.title.slice(0,22),160,95,260);b.addEventListener("click",()=>{selected=t;$("headline").value=t.title;$("subline").value=t.sub;$("background").value=t.bg;$("accent").value=t.accent;renderTemplates();render()});wrap.appendChild(b)})}
+function renderCategories(){const wrap=$("categories");wrap.innerHTML="";categories.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="cat"+(c.id===category?" active":"");b.textContent=c.name;b.addEventListener("click",()=>{category=c.id;renderCategories();renderTemplates()});wrap.appendChild(b)})}
+["headline","subline","background","accent","textColour","font","format"].forEach(id=>$(id).addEventListener("input",render));
+$("photo").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/"))return;$("designStatus").textContent="Loading photo…";const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{uploaded=img;render();$("designStatus").textContent="Photo added locally.";URL.revokeObjectURL(url)};img.onerror=()=>{$("designStatus").textContent="Could not read this image.";URL.revokeObjectURL(url)};img.src=url});
+$("reset").addEventListener("click",()=>{$("headline").value=selected.title;$("subline").value=selected.sub;$("background").value=selected.bg;$("accent").value=selected.accent;$("textColour").value="#ffffff";$("font").value="Noto Sans Telugu";$("photo").value="";uploaded=null;render()});
+$("download").addEventListener("click",()=>{const a=document.createElement("a");a.download="MAP132-"+selected.id+".png";a.href=art.toDataURL("image/png");a.click();$("designStatus").textContent="PNG exported at "+art.width+" × "+art.height+" pixels."});
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));$("designMode").style.display=b.dataset.mode==="design"?"grid":"none";$("passportMode").classList.toggle("active",b.dataset.mode==="passport")}));
+function drawPassport(){const c=$("passportPreview").getContext("2d"),w=700,h=900;c.fillStyle="#eee";c.fillRect(0,0,w,h);if(passportImage){const ratio=Number($("photoWidth").value)/Number($("photoHeight").value),pw=w*.72,ph=pw/ratio;drawCover(c,passportImage,(w-pw)/2,(h-ph)/2,pw,ph)}else{c.fillStyle="#777";c.font="24px Manrope";c.textAlign="center";c.fillText("Upload a photo to preview",w/2,h/2)}}
+$("passportPhoto").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{passportImage=img;drawPassport();URL.revokeObjectURL(url)};img.src=url});
+["photoWidth","photoHeight"].forEach(id=>$(id).addEventListener("input",drawPassport));
+$("printSheet").addEventListener("click",()=>{if(!passportImage){$("passportStatus").textContent="Upload a photo first.";return}const pw=Number($("photoWidth").value),ph=Number($("photoHeight").value);if(!(pw>=10&&pw<=100&&ph>=10&&ph<=100)){$("passportStatus").textContent="Enter valid photo dimensions.";return}
+const papers={a4:[210,297], "4x6":[101.6,152.4],"5x7":[127,177.8]},[sw,sh]=papers[$("paper").value],margin=10,gap=3,cols=Math.max(0,Math.floor((sw-2*margin+gap)/(pw+gap))),rows=Math.max(0,Math.floor((sh-2*margin+gap)/(ph+gap))),fit=cols*rows,want=Number($("copies").value),count=Math.min(want,fit);
+if(!count){$("passportStatus").textContent="This photo size does not fit on the selected sheet.";return}
+const scale=4,canvas=document.createElement("canvas");canvas.width=Math.round(sw*scale);canvas.height=Math.round(sh*scale);const c=canvas.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,canvas.width,canvas.height);let left=Math.floor((sw-cols*(pw+gap)+gap)/2),top=margin;
+for(let i=0;i<count;i++){const x=left+(i%cols)*(pw+gap),y=top+Math.floor(i/cols)*(ph+gap);drawCover(c,passportImage,x*scale,y*scale,pw*scale,ph*scale);c.strokeStyle="#777";c.lineWidth=1;c.strokeRect(x*scale,y*scale,pw*scale,ph*scale)}
+const root=$("printRoot");root.hidden=false;root.innerHTML="";const img=document.createElement("img");img.src=canvas.toDataURL("image/png");img.style.width="100%";img.style.maxWidth="100%";img.alt="Passport photo print sheet";root.appendChild(img);$("passportStatus").textContent=count+" full-size copies fit ("+cols+" columns × "+rows+" rows). Use print dialog at 100% / actual size; verify printer scaling.";const win=window.open("","_blank");if(!win){$("passportStatus").textContent+=" Allow pop-ups to open the print sheet.";return}win.document.write('<!doctype html><html><head><title>MAP132 Photo Print Sheet</title><style>@page{size:'+sw+'mm '+sh+'mm;margin:0}html,body{margin:0;padding:0;width:'+sw+'mm;height:'+sh+'mm}img{display:block;width:'+sw+'mm;height:'+sh+'mm}</style></head><body><img src="'+img.src+'"></body></html>');win.document.close();win.onload=()=>{win.focus();win.print()};});
+renderCategories();renderTemplates();render();drawPassport();
+</script>
+</body></html>
