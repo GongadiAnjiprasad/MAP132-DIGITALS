@@ -53,7 +53,7 @@
 .resource-pill:hover{color:#fff;background:#24262c}
 .resource-pill.active{background:#d7b477;color:#17191e;border-color:#e4c995;box-shadow:0 1px 5px #0005}
 .resource-pill-icon{display:inline-grid;place-items:center;width:auto;height:auto;flex:0 0 auto;border:0;border-radius:0;color:inherit;font-size:17px;font-weight:700;line-height:1}
-.resource-pill strong{display:block;font-size:12px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.resource-pill strong{display:block;font-size:12px;font-weight:700;letter-spacing:.01em;white-space:nowrap}.photo-studio-link{text-decoration:none}.photo-studio-link:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .resource-pill small,.resource-pill-arrow,.resource-hint{display:none}
 .resource-panel{margin-top:12px}
 .resource-panel[hidden]{display:none!important}
@@ -282,6 +282,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <button type="button" class="resource-pill" data-resource-view="audio-stems" aria-pressed="false"><span class="resource-pill-icon">♫</span><strong>Audio Separator</strong></button>
  <button type="button" class="resource-pill" data-resource-view="my-drive" aria-pressed="false"><span class="resource-pill-icon">☁</span><strong>My Drive</strong></button>
  <button type="button" class="resource-pill ai-command-tab" id="aiCommandCenterTab" data-resource-view="ai-command-center" aria-pressed="false"><span class="resource-pill-icon">✦</span><strong>Agent Health</strong></button>
+ <a class="resource-pill photo-studio-link" href="/photo-studio.html" aria-label="Open Photo and Poster Studio"><span class="resource-pill-icon">▧</span><strong>Photo &amp; Poster Studio</strong></a>
 </nav>
 
 <section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" hidden>
