@@ -33,6 +33,10 @@ test("task execution makes one provider attempt, with lease recovery and checkpo
   assert.match(source, /lease_until/);
   assert.match(source, /primary_model_started/);
   assert.match(source, /One provider attempt per task/);
+  assert.match(source, /Execution lease expired after the single allowed attempt; automatic retry blocked/);
+  assert.match(source, /status = 'failed'.*attempts >= \?/);
+  assert.match(source, /status = 'queued'.*attempts < \?/);
+  assert.match(source, /if \(!task\) \{\s*await this\.scheduleNext\(\)/);
 });
 
 test("all queue API routes are protected by the MAP132 admin session", () => {
