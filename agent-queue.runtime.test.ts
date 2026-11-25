@@ -1,5 +1,5 @@
 import { env, exports } from "cloudflare:workers";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { evictDurableObject, reset, runDurableObjectAlarm } from "cloudflare:test";
 
 const worker = (exports as any).default;
@@ -43,6 +43,7 @@ async function enqueue(cookie: string, prompt = "Check the private workspace tas
 }
 
 afterEach(async () => {
+  vi.useRealTimers();
   await reset();
 });
 
@@ -152,6 +153,32 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(task?.status).toBe("waiting_for_free_quota");
     expect(task?.error).toContain("Daily Neurons limit exceeded");
     expect(task?.checkpoint).toContain("waiting_for_free_quota");
+  });
+
+  it("resumes a quota-paused task after the next UTC reset without fallback", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:quota] Pause once, then resume after reset.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+    const stub = queueStub();
+
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    const pausedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const pausedData = await pausedResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number }> };
+    const paused = pausedData.tasks.find(item => item.id === body.id);
+    expect(paused?.status).toBe("waiting_for_free_quota");
+    expect(paused?.attempts).toBe(1);
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const resumedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const resumedData = await resumedResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number; output: string }> };
+    const resumed = resumedData.tasks.find(item => item.id === body.id);
+    expect(resumed?.status).toBe("completed");
+    expect(resumed?.attempts).toBe(2);
+    expect(resumed?.output).toContain("LOCAL TEST MOCK");
   });
 
   it("does not automatically retry a transient provider failure", async () => {
