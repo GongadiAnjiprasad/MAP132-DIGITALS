@@ -18,6 +18,8 @@ Language scope is deliberately limited to Telugu and English.
 ## First isolated implementation
 - Entry page: \`/photo-studio.html\` (source: \`public/photo-studio.html\`)
 - Template selection with category filtering and editable title/subtitle
+- 22 distinct composition directions with separate layout treatments: cinematic drama, gaming impact, editorial type, layered collage, pop celebration, tactile paper, vintage film, neo-minimal business, glass architecture, zine promotion, heritage campaign, rangoli-inspired festival, and more
+- Trend inspiration grounded in 2026 design forecasts: cinematic drama, Indian heritage/cultural flavour, expressive typography, collage/layering, tactile/imperfect textures, saturated colour, and restrained minimalism. These are creative directions, not a claim that every design trend is covered.
 - Local photo upload and placement
 - Background, accent and text colour controls
 - Telugu/English font choices
@@ -32,6 +34,10 @@ Language scope is deliberately limited to Telugu and English.
 - Do not apply beauty filters, face retouching, or edits to official document photos where the authority prohibits alterations.
 - Google Fonts are loaded from Google's public font service; no paid font API or paid editor SDK is used.
 - This MVP does not yet include full layer management, undo/redo, background removal, detailed retouching, multi-page album export, or editable vector project files.
+
+## Trend research references
+- Adobe Express, 2026 design trends: https://www.adobe.com/in/express/learn/blog/design-trends-2026
+- Canva, 2026 design trends: https://www.canva.com/newsroom/news/design-trends-2026/
 
 ## Integration and release gates
 - This first page is isolated and is not yet linked from the static Editor Workspace navigation.
