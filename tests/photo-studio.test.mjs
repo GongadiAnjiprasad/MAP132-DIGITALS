@@ -62,3 +62,15 @@ test('Photo Studio includes multi-photo heart, memory mosaic and wedding composi
   assert.match(html, /c\.filter="blur\(1\.8px\) brightness\(\.58\)"/);
   assert.match(html, /c\.bezierCurveTo/);
 });
+
+test('Photo Studio exports Photoshop PSD with distinct raster layers and a composite preview', () => {
+  assert.match(html, /id="exportPsd"/);
+  assert.match(html, /ag-psd@34\.2\.3/);
+  assert.match(html, /writePsd\(\{width:original\.width,height:original\.height/);
+  for (const layer of ['Headline · editable pixels', 'Subtitle · editable pixels', 'Decorative graphics · raster layer', 'Background · gradient']) {
+    assert.ok(html.includes(layer), 'missing PSD layer ' + layer);
+  }
+  assert.match(html, /makePhotoLayers/);
+  assert.match(html, /makeTypographyLayers/);
+  assert.match(html, /Text is supplied as editable pixel layers/);
+});
