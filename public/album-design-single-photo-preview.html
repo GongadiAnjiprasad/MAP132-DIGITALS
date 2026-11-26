@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a10">
+<title>MAP132 | Single Photo Premium Album Design Preview</title>
+<style>
+:root{color-scheme:dark;--bg:#090a10;--panel:#11141d;--line:#ffffff20;--gold:#e6c47b;--muted:#a6adba;--ink:#f7f0e4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#72512e55,transparent 48%),var(--bg);color:var(--ink);font:14px Inter,system-ui,sans-serif}button,input{font:inherit}.top{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#090b10dd;position:sticky;top:0;z-index:3;backdrop-filter:blur(12px)}.brand{font-weight:900;letter-spacing:.14em}.brand b{color:var(--gold)}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.24em;margin-top:4px}.tag{font-size:10px;color:#b9e5d9;border:1px solid #74cdb344;border-radius:30px;padding:7px 10px}.wrap{max-width:1500px;margin:auto;padding:22px}.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:18px}.intro h1{font:500 clamp(24px,4vw,38px) Georgia,serif;margin:0}.intro h1 em{font-style:normal;color:var(--gold)}.intro p{color:var(--muted);max-width:650px;line-height:1.6;font-size:12px}.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:18px}.field{display:grid;gap:6px;min-width:0}.field label{font-size:9px;letter-spacing:.14em;color:#c4c9d1;text-transform:uppercase;font-weight:800}.field input{width:100%;background:#080b12;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}.btn{border:1px solid var(--line);border-radius:8px;background:#1b202b;color:var(--ink);padding:10px 13px;cursor:pointer}.btn.gold{background:linear-gradient(135deg,#f1dca9,#c49a50);color:#171108;font-weight:800;border-color:#e4c47d}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.design{background:linear-gradient(160deg,#171b25,#0d1017);border:1px solid var(--line);border-radius:13px;padding:10px;min-width:0;overflow:hidden}.design.selected{border-color:var(--gold);box-shadow:0 0 0 1px #e6c47b55,0 12px 40px #0007}.preview{width:100%;aspect-ratio:4/5;display:block;background:#171717;border-radius:8px;object-fit:contain}.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 2px 3px}.meta strong{font:500 17px Georgia,serif}.meta span{font-size:9px;color:var(--muted)}.meta button{font-size:10px}.foot{color:var(--muted);font-size:10px;line-height:1.6;margin:18px 2px}.status{color:#b9e5d9;font-size:11px;min-height:16px;margin:8px 2px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.top{padding:13px}.wrap{padding:13px}.intro{display:block}.controls{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr;gap:12px}.design{padding:8px}.preview{max-height:600px}.tag{font-size:8px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">MAP<b>132</b> DIGITALS<small>SINGLE PHOTO · PREMIUM ALBUM DESIGN</small></div><span class="tag">● LOCAL PREVIEW · PHOTO STAYS ON DEVICE</span></header>
+<main class="wrap">
+<section class="intro"><div><h1>One photo. <em>Six premium directions.</em></h1><p>Upload one portrait and compare six distinct Telugu wedding-album page concepts. Every preview uses the same original photo; only the composition, background treatment, frame and typography change.</p></div></section>
+<section class="controls">
+<div class="field"><label>Choose one photo (or more)</label><input id="photo" type="file" accept="image/*" multiple></div>
+<div class="field"><label>Main title</label><input id="title" value="మన అందమైన జ్ఞాపకం"></div>
+<div class="field"><label>Subtitle</label><input id="subtitle" value="A STORY TO REMEMBER"></div>
+<div class="field"><label>Photo zoom</label><input id="zoom" type="range" min="90" max="130" value="100"></div>
+</section>
+<div class="status" id="status">Upload a photo to generate all six design previews. You can select more than one; each image will get its own six-style preview set.</div>
+<section class="grid" id="designs" aria-live="polite"></section>
+<p class="foot">Prototype scope: local browser preview and PNG export only. No paid API, external image service, or third-party template asset is used. This preview does not yet represent the complete editable multi-page album engine.</p>
+</main>
+<script>
+(function(){
+'use strict';
+const fileInput=document.getElementById('photo'),grid=document.getElementById('designs'),status=document.getElementById('status'),title=document.getElementById('title'),subtitle=document.getElementById('subtitle'),zoom=document.getElementById('zoom');
+const looks=[
+{id:'royal',name:'Royal Gold',desc:'Gold frame · ornamental luxury',bg:['#1b120d','#5c4025','#090a10'],accent:'#e9c77e',mode:'frame'},
+{id:'cinema',name:'Telugu Cinematic',desc:'Dramatic light · deep contrast',bg:['#090d18','#343b4b','#08090e'],accent:'#f0c77c',mode:'cinema'},
+{id:'floral',name:'Floral Elegance',desc:'Blush · ivory · soft botanical mood',bg:['#ead8d0','#f7eee8','#9a6f69'],accent:'#986d65',mode:'floral'},
+{id:'heritage',name:'Temple Heritage',desc:'Traditional arch · bronze · vermilion',bg:['#260e0c','#874322','#130a08'],accent:'#edc36e',mode:'arch'},
+{id:'editorial',name:'Luxury Editorial',desc:'Magazine layout · refined minimalism',bg:['#e7dfd1','#f6f1e8','#9c8b75'],accent:'#33281e',mode:'editorial'},
+{id:'art',name:'Artistic Double Exposure',desc:'Layered portrait · atmospheric glow',bg:['#101b20','#39544e','#090d12'],accent:'#d8d0a1',mode:'double'}
+];
+let sources=[],selected=null;
+function roundRect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function draw(img,look){
+ const c=document.createElement('canvas');c.width=900;c.height=1125;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,900,1125);g.addColorStop(0,look.bg[0]);g.addColorStop(.55,look.bg[1]);g.addColorStop(1,look.bg[2]);x.fillStyle=g;x.fillRect(0,0,900,1125);
+ const glow=x.createRadialGradient(450,420,20,450,420,650);glow.addColorStop(0,look.accent+'55');glow.addColorStop(1,'transparent');x.fillStyle=glow;x.fillRect(0,0,900,1125);
+ const z=Number(zoom.value)/100,ratio=img.width/img.height,boxRatio=look.mode==='editorial'?.76:.82;let w=700*boxRatio,h=w/ratio;if(h>790){h=790;w=h*ratio}w*=z;h*=z;
+ let px=(900-w)/2,py=look.mode==='editorial'?120:135;if(look.mode==='cinema')px=210;if(look.mode==='floral')py=115;if(look.mode==='double')px=150;
+ if(look.mode==='double'){x.save();x.globalAlpha=.24;x.filter='blur(1px)';x.drawImage(img,px-105,py-50,w*1.18,h*1.1);x.restore()}
+ x.save();x.shadowColor='#000b';x.shadowBlur=38;x.shadowOffsetY=18;
+ if(look.mode==='arch'){x.fillStyle='#c18a4b';x.beginPath();x.roundRect(px-28,py-28,w+56,h+56,[260,260,18,18]);x.fill()}
+ if(look.mode==='floral'){x.fillStyle='#fff7ef';x.fillRect(px-24,py-24,w+48,h+48)}
+ if(look.mode==='editorial'){x.fillStyle='#f5efe4';x.fillRect(95,90,710,945);x.shadowBlur=0}
+ if(look.mode==='royal'){x.strokeStyle=look.accent;x.lineWidth=5;x.strokeRect(px-25,py-25,w+50,h+50);x.strokeStyle=look.accent+'88';x.lineWidth=1.5;x.strokeRect(px-37,py-37,w+74,h+74)}
+ x.beginPath();x.rect(px,py,w,h);x.clip();x.drawImage(img,px,py,w,h);x.restore();
+ if(look.mode==='cinema'){const shade=x.createLinearGradient(0,py+h*.52,0,py+h);shade.addColorStop(0,'transparent');shade.addColorStop(1,'#05070de8');x.fillStyle=shade;x.fillRect(px,py,w,h)}
+ if(look.mode==='floral'){x.strokeStyle='#fff9';x.lineWidth=3;x.strokeRect(px-13,py-13,w+26,h+26);for(let i=0;i<16;i++){const a=i*Math.PI/8,xx=450+Math.cos(a)*385,yy=560+Math.sin(a)*490;x.fillStyle='#b78b82aa';x.beginPath();x.ellipse(xx,yy,8,18,a,0,Math.PI*2);x.fill()}}
+ if(look.mode==='arch'){x.strokeStyle='#e9c77e';x.lineWidth=5;x.beginPath();x.roundRect(px-30,py-30,w+60,h+60,[270,270,10,10]);x.stroke()}
+ if(look.mode==='editorial'){x.fillStyle='#6b5743';x.font='22px Georgia';x.fillText('THE WEDDING JOURNAL',105,135);x.fillStyle='#30261d';x.font='italic 42px Georgia';x.fillText(title.value.slice(0,25),105,965);x.fillStyle='#766a5d';x.font='17px Arial';x.fillText(subtitle.value.toUpperCase().slice(0,45),105,1000);x.fillStyle='#8a775e';x.fillRect(105,1020,140,2)}
+ else {x.textAlign='center';x.fillStyle=look.accent;x.font='22px Georgia';x.fillText(subtitle.value.toUpperCase().slice(0,48),450,1010);x.fillStyle='#fff4df';x.shadowColor='#000';x.shadowBlur=16;x.font='48px Georgia';x.fillText(title.value.slice(0,26),450,1070);x.shadowBlur=0}
+ if(look.mode==='royal'){x.strokeStyle=look.accent;x.lineWidth=2;x.strokeRect(38,38,824,1049);x.fillStyle=look.accent;x.beginPath();x.arc(450,64,7,0,Math.PI*2);x.fill()}
+ if(look.mode==='cinema'){x.fillStyle=look.accent;x.fillRect(70,970,90,3);x.textAlign='left';x.fillStyle='#fff';x.font='17px Arial';x.fillText('A MAP132 CINEMATIC MEMORY',70,945)}
+ if(look.mode==='double'){x.strokeStyle=look.accent+'99';x.lineWidth=2;x.beginPath();x.arc(450,555,405,0,Math.PI*2);x.stroke()}
+ return c;
+}
+function render(){
+ grid.innerHTML='';
+ if(!sources.length){return}
+ sources.forEach((img,index)=>{
+ const heading=document.createElement('h2');heading.textContent=sources.length>1?'PHOTO '+(index+1)+' · '+(img.name||'Selected image'):'DESIGN PREVIEWS';heading.style.cssText='grid-column:1/-1;font:12px Arial;letter-spacing:.16em;color:#d7c18f;margin:8px 2px 0';grid.appendChild(heading);
+ looks.forEach(look=>{
+ const card=document.createElement('article');card.className='design';const canvas=draw(img,look);const preview=document.createElement('canvas');preview.className='preview';preview.width=900;preview.height=1125;preview.getContext('2d').drawImage(canvas,0,0);
+ const meta=document.createElement('div');meta.className='meta';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=look.name;const desc=document.createElement('div');desc.textContent=look.desc;desc.style.cssText='font-size:9px;color:#a6adba;margin-top:4px';info.append(name,desc);const actions=document.createElement('div');const choose=document.createElement('button');choose.className='btn';choose.textContent='Select';choose.onclick=()=>{document.querySelectorAll('.design').forEach(n=>n.classList.remove('selected'));card.classList.add('selected');selected=canvas;status.textContent=look.name+' selected for photo '+(index+1)+'.'};
+ const save=document.createElement('button');save.className='btn gold';save.textContent='PNG';save.onclick=()=>{const a=document.createElement('a');a.download='MAP132-'+look.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+(index+1)+'.png';a.href=canvas.toDataURL('image/png');a.click()};actions.append(choose,save);actions.style.cssText='display:flex;gap:5px;flex-wrap:wrap';meta.append(info,actions);card.append(preview,meta);grid.appendChild(card);
+ });
+ });
+ status.textContent=sources.length+' photo(s) loaded. Each photo has '+looks.length+' distinct premium design previews. All processing stays in this browser.';
+}
+fileInput.addEventListener('change',async e=>{
+ const files=Array.from(e.target.files||[]).filter(f=>f.type.startsWith('image/'));
+ sources=[];grid.innerHTML='';if(!files.length){status.textContent='No supported image selected.';return}
+ status.textContent='Loading '+files.length+' image(s)…';
+ for(const file of files){try{const url=URL.createObjectURL(file);const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});sources.push(Object.assign(img,{name:file.name}))}catch(err){status.textContent='One image could not be read; remaining valid images will continue.'}}
+ render();
+});
+[title,subtitle,zoom].forEach(el=>el.addEventListener('input',render));
+})();
+</script>
+</body></html>
