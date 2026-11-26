@@ -13,7 +13,10 @@ test('premium album preview links to real layered PSD references rather than gra
 
 test('photo replacement supports multiple local images and preserves framed placeholders', () => {
   assert.match(html, /type="file" accept="image\/\*" multiple/);
-  assert.match(html, /photos\.push\(\{name:f\.name,url:URL\.createObjectURL\(f\)\}\)/);
+  assert.match(html, /const p=\{name:f\.name,url:URL\.createObjectURL\(f\)\}/);
+  assert.match(html, /photos\.push\(p\)/);
+  assert.match(html, /function addPhotoFiles\(files\)/);
+  assert.match(html, /photo\(s\) placed into empty album frames/);
   assert.match(html, /function replacePhoto\(slot,index\)/);
   assert.match(html, /slotState\[current\+"-"\+slot\]/);
   assert.match(html, /Drag a photo onto a framed placeholder/);
