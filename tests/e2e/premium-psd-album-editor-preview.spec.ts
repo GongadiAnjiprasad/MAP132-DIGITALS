@@ -22,6 +22,17 @@ test('local photo can be placed into a selected album frame and cropped', async 
   await page.locator('#zoom').fill('1.5');
 });
 
+test('uploading multiple photos automatically fills available album frames', async ({ page }) => {
+  await page.goto('/premium-psd-album-editor-preview.html');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2sAAAAASUVORK5CYII=', 'base64');
+  await page.locator('#photos').setInputFiles([1, 2, 3].map(n => ({
+    name: `photo-${n}.png`, mimeType: 'image/png', buffer: png,
+  })));
+  await expect(page.locator('.photo-thumb')).toHaveCount(3);
+  await expect(page.locator('.photo-slot img')).toHaveCount(3);
+  await expect(page.locator('#status')).toContainText('3 photo(s) placed');
+});
+
 test('template switching updates spread and title remains editable', async ({ page }) => {
   await page.goto('/premium-psd-album-editor-preview.html');
   await page.locator('.template[data-template="royal"]').click();
