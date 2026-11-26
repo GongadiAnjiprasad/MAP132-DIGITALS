@@ -33,10 +33,10 @@ test('multiple photos are all retained and each receives six design variants', a
 test('title and zoom controls refresh previews and PNG export downloads', async ({ page }) => {
   await page.goto('/album-design-single-photo-preview.html');
   await page.locator('#photo').setInputFiles({ name: 'portrait.svg', mimeType: 'image/svg+xml', buffer: svg('#8c4b35') });
+  await expect(page.locator('#status')).toContainText('1 photo(s) loaded');
   const before = await page.locator('.preview').first().evaluate((node: HTMLCanvasElement) => node.toDataURL());
-  await page.locator('#title').fill('మన పెళ్లి జ్ఞాపకం');
-  const after = await page.locator('.preview').first().evaluate((node: HTMLCanvasElement) => node.toDataURL());
-  expect(after).not.toBe(before);
+  await page.locator('#title').fill('Wedding Memory 2026');
+  await expect.poll(async () => page.locator('.preview').first().evaluate((node: HTMLCanvasElement) => node.toDataURL())).not.toBe(before);
   await page.locator('.design').first().getByRole('button', { name: 'Select' }).click();
   await expect(page.locator('#status')).toContainText('Royal Gold selected');
   const downloadPromise = page.waitForEvent('download');
