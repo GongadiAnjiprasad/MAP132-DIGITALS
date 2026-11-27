@@ -7,10 +7,11 @@ export type FlipStrip = { x: number; scaleX: number; curveY: number; shade: numb
 export function flipStripGeometry(stripIndex: number, stripCount: number, progress: number, width: number): FlipStrip {
   const p = clamp(progress, 0, 1);
   const u = (stripIndex + 0.5) / stripCount;
+  const left = stripIndex / stripCount;
   const angle = p * Math.PI;
   const fold = width * (1 - p);
   const scaleX = Math.cos(angle);
-  const x = fold + (u * width - width) * scaleX;
+  const x = fold + (left * width - width) * scaleX;
   return {
     x,
     scaleX,
