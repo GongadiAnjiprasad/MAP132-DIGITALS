@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recommendStoryOrder, type VisualAnalysis } from "../src/modules/auto-reel/story-analysis.ts";
+import { recommendStoryOrder } from "../src/modules/auto-reel/story-analysis.ts";
 
-function visual(role: VisualAnalysis["role"], quality: number, histogram: number[]): VisualAnalysis {
+function visual(role, quality, histogram) {
   return {
     brightness: .5, contrast: .2, detail: .5, saturation: .4, aspect: 1,
     composition: .7, quality, histogram, role,
