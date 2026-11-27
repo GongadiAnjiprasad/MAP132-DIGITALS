@@ -34,3 +34,23 @@ test("auto reel duration and aspect controls are available without a fixed photo
   await expect(page.locator("#reelAspect option")).toHaveCount(4);
   await expect(page.getByText(/no fixed photo-count limit/i)).toBeVisible();
 });
+
+test("auto reel offers a locally generated soundtrack and user-uploaded music", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  await expect(page.locator("#reelSoundtrackMode")).toHaveValue("generate");
+  await expect(page.locator("#reelScoreMood")).toBeVisible();
+  await expect(page.locator("#reelScoreMood option")).toHaveCount(3);
+  await page.locator("#reelSoundtrackMode").selectOption("upload");
+  await expect(page.locator("#reelMusic")).toBeVisible();
+  await expect(page.locator("#reelScoreMood")).toBeHidden();
+  await page.locator("#reelSoundtrackMode").selectOption("generate");
+  await expect(page.locator("#reelScoreMood")).toBeVisible();
+});
+
+test("all cinematic soundtrack moods are selectable", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  for (const mood of ["romantic", "epic", "dreamy"]) {
+    await page.locator("#reelScoreMood").selectOption(mood);
+    await expect(page.locator("#reelScoreMood")).toHaveValue(mood);
+  }
+});
