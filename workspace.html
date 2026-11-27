@@ -274,8 +274,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ai-section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}.ai-section-title h3,.ai-command-lower h3{margin:0 0 4px;font-size:17px}.ai-section-title>span{color:var(--gold);font-size:9px;letter-spacing:.1em}.ai-agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ai-agent-card{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px 10px;align-items:start}.ai-agent-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid var(--line);border-radius:7px;color:var(--gold);font-size:15px}.ai-agent-card strong{font-size:12px}.ai-agent-card p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}.ai-agent-card>small{grid-column:2;color:var(--gold);font-size:8px;font-weight:800;letter-spacing:.09em}
 .ai-command-lower{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}.ai-command-lower article{padding:16px}.ai-command-lower ul{margin:10px 0 0;padding-left:17px;color:var(--muted);font-size:10px;line-height:1.8}.ai-empty{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.6}.ai-command-foot{margin:15px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 @media(max-width:650px){.ai-command-stats{grid-template-columns:1fr}.ai-agent-grid,.ai-command-lower{grid-template-columns:1fr}.ai-agent-card{padding:12px}}
+
+/* Private Video Design entry */
+.auto-reel-entry{display:grid;gap:7px;max-width:760px;margin:18px 0 16px;padding:18px 20px;border:1px solid rgba(232,199,122,.42);border-radius:18px;background:radial-gradient(ellipse at 88% 0%,rgba(232,199,122,.16),transparent 48%),linear-gradient(135deg,rgba(25,30,39,.96),rgba(12,15,21,.96));box-shadow:inset 0 1px 0 rgba(232,199,122,.18),0 12px 28px rgba(0,0,0,.2);transition:border-color .18s ease,transform .18s ease}
+.auto-reel-entry:hover{border-color:rgba(245,220,167,.82);transform:translateY(-1px)}
+.auto-reel-entry-kicker{color:var(--gold);font-size:9px;font-weight:700;letter-spacing:.18em}
+.auto-reel-entry strong{font:700 18px var(--map132-font-display);color:var(--map132-text)}
+.auto-reel-entry-copy{max-width:620px;color:var(--map132-muted);font-size:11px;line-height:1.6}
+.auto-reel-entry-action{display:flex;align-items:center;gap:7px;color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:600px){.auto-reel-entry{padding:15px;border-radius:16px}.auto-reel-entry strong{font-size:16px}}
+
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <section class="welcome"><div class="kicker">Private creator area · Workspace</div><h1>Your creative control room.</h1><p>Organise your brand resources, editing references, reusable assets and project links in one place.</p></section>
+<a class="auto-reel-entry" href="/auto-reel.html" aria-label="Open Auto Reel Creator">
+  <span class="auto-reel-entry-kicker">VIDEO DESIGN · LOCAL RENDER</span>
+  <strong>Auto Reel Creator</strong>
+  <span class="auto-reel-entry-copy">Turn your photos into a cinematic reel with automatic motion, transitions and music timing.</span>
+  <span class="auto-reel-entry-action">Open creator <span aria-hidden="true">→</span></span>
+</a>
 <nav class="resource-switcher" aria-label="Choose resource library">
  <button type="button" class="resource-pill active" data-resource-view="sounds" aria-pressed="true"><span class="resource-pill-icon">♫</span><strong>Cinematic Sounds</strong></button>
  <button type="button" class="resource-pill" data-resource-view="fonts" aria-pressed="false"><span class="resource-pill-icon">Aa</span><strong>Cinematic Fonts</strong></button>
