@@ -1,4 +1,5 @@
 import { buildTimeline, stateAt, type ReelSlot } from "./timeline";
+import { analyseImage, type VisualAnalysis } from "./story-analysis";
 
 export type PhotoAsset = {
   file: File;
@@ -7,6 +8,8 @@ export type PhotoAsset = {
   width: number;
   height: number;
   score: number;
+  analysis: VisualAnalysis;
+  originalIndex: number;
 };
 
 export type ReelTheme = "eternal" | "royal" | "memories" | "mono";
@@ -67,7 +70,7 @@ export function scorePhoto(bitmap: ImageBitmap): number {
   return Math.round((exposure * 0.45 + detail * 0.35 + contrast * 0.2) * 1000) / 1000;
 }
 
-export async function loadPhoto(file: File): Promise<PhotoAsset> {
+export async function loadPhoto(file: File, originalIndex = 0): Promise<PhotoAsset> {
   if (!file.type.startsWith("image/")) {
     throw new Error(file.name + " is not a supported image.");
   }
@@ -79,13 +82,16 @@ export async function loadPhoto(file: File): Promise<PhotoAsset> {
     bitmap = await createImageBitmap(file);
   }
 
+  const analysis = analyseImage(bitmap);
   return {
     file,
     bitmap,
     url: URL.createObjectURL(file),
     width: bitmap.width,
     height: bitmap.height,
-    score: scorePhoto(bitmap),
+    score: analysis.quality,
+    analysis,
+    originalIndex,
   };
 }
 
