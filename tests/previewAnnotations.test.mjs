@@ -24,3 +24,17 @@ test('preview annotations remain isolated from production services',()=>{
   assert.match(config,/Intentionally no production KV/);
   assert.ok(preview.includes('url.pathname.startsWith("/api/")'));
 });
+
+test('isolated preview provides demo-only admin login and never proxies production authentication',()=>{
+  assert.match(preview,/map132_preview_session=demo/);
+  assert.match(preview,/body\.password !== "preview"/);
+  assert.match(preview,/authenticated: hasPreviewSession\(request\)/);
+  assert.match(preview,/demo: true/);
+  assert.match(preview,/Google Drive, KV, or private portfolio data/);
+});
+test('demo resource API requires preview session and returns only category fixtures',()=>{
+  assert.match(preview,/url\.pathname === "\/api\/my-drive\/assets"/);
+  assert.match(preview,/previewAssets\.filter\(asset => asset\.category === category\)/);
+  assert.match(preview,/Demo login required/);
+  assert.match(preview,/demo-only/);
+});
