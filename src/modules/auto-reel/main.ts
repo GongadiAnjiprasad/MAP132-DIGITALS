@@ -11,6 +11,7 @@ import {
 import "./auto-reel.css";
 import { closePhotoAssets, drawReelFrame, loadPhoto, type FrameSettings, type PhotoAsset, type ReelTheme } from "./engine";
 import { buildTimeline, frameCount } from "./timeline";
+import { recommendStoryOrder } from "./story-analysis";
 
 const byId = <T extends HTMLElement>(id: string): T => {
   const element = document.getElementById(id);
@@ -129,12 +130,13 @@ async function acceptPhotos(files: FileList | File[]): Promise<void> {
   const loaded: PhotoAsset[] = [];
   try {
     for (let index = 0; index < selected.length; index += 1) {
-      loaded.push(await loadPhoto(selected[index]));
+      loaded.push(await loadPhoto(selected[index], index));
       setStatus("Analysing photos… " + (index + 1) + " of " + selected.length);
       if (index % 4 === 0) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     }
     closePhotoAssets(assets);
-    assets = loaded;
+    const story = recommendStoryOrder(loaded.map((asset) => ({ asset, analysis: asset.analysis })));
+    assets = story.map((item) => item.asset);
     photoGrid.replaceChildren();
     for (const asset of assets) {
       const card = document.createElement("div");
@@ -143,11 +145,12 @@ async function acceptPhotos(files: FileList | File[]): Promise<void> {
       image.src = asset.url;
       image.alt = asset.file.name;
       const label = document.createElement("span");
-      label.textContent = asset.file.name;
+      const role = asset.analysis.role.charAt(0).toUpperCase() + asset.analysis.role.slice(1);
+      label.textContent = asset.file.name + " · " + role + " · " + Math.round(asset.analysis.quality * 100) + "%";
       card.append(image, label);
       photoGrid.append(card);
     }
-    setStatus(assets.length + " photos analysed. Original upload order is preserved; processing stays in this browser.", "success");
+    setStatus(assets.length + " photos analysed locally. A suggested visual arc is arranged from measurable composition, tonal and detail cues; no face or scene recognition is claimed. Processing stays in this browser.", "success");
     updateControls();
   } catch (error) {
     for (const asset of loaded) closePhotoAssets([asset]);
