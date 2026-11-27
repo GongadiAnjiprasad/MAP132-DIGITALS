@@ -274,6 +274,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ai-section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}.ai-section-title h3,.ai-command-lower h3{margin:0 0 4px;font-size:17px}.ai-section-title>span{color:var(--gold);font-size:9px;letter-spacing:.1em}.ai-agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ai-agent-card{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px 10px;align-items:start}.ai-agent-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid var(--line);border-radius:7px;color:var(--gold);font-size:15px}.ai-agent-card strong{font-size:12px}.ai-agent-card p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}.ai-agent-card>small{grid-column:2;color:var(--gold);font-size:8px;font-weight:800;letter-spacing:.09em}
 .ai-command-lower{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}.ai-command-lower article{padding:16px}.ai-command-lower ul{margin:10px 0 0;padding-left:17px;color:var(--muted);font-size:10px;line-height:1.8}.ai-empty{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.6}.ai-command-foot{margin:15px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 @media(max-width:650px){.ai-command-stats{grid-template-columns:1fr}.ai-agent-grid,.ai-command-lower{grid-template-columns:1fr}.ai-agent-card{padding:12px}}
+
+.mydrive-category-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 22px}
+.mydrive-category-button{min-width:0;min-height:48px;padding:11px 13px;border:1px solid var(--map132-border);border-radius:12px;background:linear-gradient(145deg,#171a21,#101217);color:var(--map132-text);font:600 12px var(--map132-font-body);text-align:left}
+.mydrive-category-button:after{content:'＋';float:right;color:var(--gold)}
+.mydrive-category-button.active{border-color:var(--gold);background:#d7b47718;color:var(--gold)}
+.mydrive-category-button.active:after{content:'−'}
+@media(max-width:650px){.mydrive-category-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mydrive-category-button{font-size:11px;padding:10px}}
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <section class="welcome"><div class="kicker">Private creator area · Workspace</div><h1>Your creative control room.</h1><p>Organise your brand resources, editing references, reusable assets and project links in one place.</p></section>
 <nav class="resource-switcher" aria-label="Choose resource library">
@@ -315,7 +322,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <div class="mydrive-actions"><button type="button" id="myDriveRefresh">Refresh resources</button><button type="button" id="myDriveConnect">Connect Google Drive</button><button type="button" id="myDrivePicker" disabled>Choose a Drive folder</button><button type="button" class="mydrive-upload" id="myDriveChooseZip" disabled>Import ZIP from device</button><input type="file" id="myDriveLocalZip" accept=".zip,application/zip,application/x-zip-compressed" hidden><button type="button" id="myDriveLogout" hidden>Logout</button></div>
   <div class="mydrive-browse-list" id="myDriveBrowseList"></div>
   <p class="mydrive-sub">Select one folder only. Nested folders are scanned automatically; supported resources are sorted into Sound Effects, Wedding, Birthday, Trailer BGMs, Plugins, Fonts, Images and Videos. Device ZIP import safely extracts supported files from nested archives and saves them into the matching categories.</p>
-  <div class="mydrive-library-nav" aria-label="Resource library sections"><a href="#myDriveCategoryFonts">Fonts Library</a><a href="#myDriveCategorySoundEffects">Sound Effects Library</a></div><h3>Saved resources</h3><div class="mydrive-items" id="myDriveItems"><p class="mydrive-empty">No assets imported yet.</p></div>
+  <h3>Choose a resource category</h3><div class="mydrive-category-list" id="myDriveCategories" aria-label="Saved resource categories"></div><h3>Category resources</h3><div class="mydrive-items" id="myDriveItems"><p class="mydrive-empty">Choose a category to load only the resources you need.</p></div>
  </div>
 </section>
 
