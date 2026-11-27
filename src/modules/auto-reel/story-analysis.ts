@@ -41,6 +41,8 @@ export function analyseImage(bitmap: PixelSource & CanvasImageSource): VisualAna
   let edgeSum = 0;
   let centerEnergy = 0;
   let outerEnergy = 0;
+  let centerCount = 0;
+  let outerCount = 0;
   let count = 0;
 
   for (let y = 0; y < height; y += 1) {
@@ -67,8 +69,8 @@ export function analyseImage(bitmap: PixelSource & CanvasImageSource): VisualAna
         edgeSum += Math.abs(luma - aboveLuma);
       }
       const radial = Math.hypot((x + .5 - width / 2) / (width / 2), (y + .5 - height / 2) / (height / 2));
-      if (radial < .58) centerEnergy += luma;
-      else outerEnergy += luma;
+      if (radial < .58) { centerEnergy += luma; centerCount += 1; }
+      else { outerEnergy += luma; outerCount += 1; }
       count += 1;
     }
   }
@@ -78,8 +80,8 @@ export function analyseImage(bitmap: PixelSource & CanvasImageSource): VisualAna
   const contrast = Math.sqrt(Math.max(0, luminanceSquared / count - brightness * brightness));
   const detail = clamp(edgeSum / (count * .55));
   const saturation = saturationSum / count;
-  const centerMean = centerEnergy / (Math.PI * .58 * .58 * width * height);
-  const outerMean = outerEnergy / (count - Math.PI * .58 * .58 * width * height);
+  const centerMean = centerCount ? centerEnergy / centerCount : brightness;
+  const outerMean = outerCount ? outerEnergy / outerCount : brightness;
   const composition = clamp(.65 + Math.abs(centerMean - outerMean) * .7 - Math.abs(brightness - .5) * .25);
   const exposure = clamp(1 - Math.abs(brightness - .48) / .58);
   const quality = Math.round((exposure * .34 + clamp(contrast * 3) * .2 + detail * .24 + composition * .22) * 1000) / 1000;
