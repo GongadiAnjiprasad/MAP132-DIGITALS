@@ -112,28 +112,41 @@ test('A disconnected Google Drive session does not log out MAP132 Admin', async 
   await expect(page.locator('#myDriveStatus')).toContainText('You are logged in');
 });
 
-test('Connected My Drive displays saved persistent assets', async ({ page }) => {
+test('Connected My Drive loads no resources until a category is opened, then loads only that category', async ({ page }) => {
+  const requests = [];
   await page.route('**/api/admin/session', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
   }));
   await page.route('**/api/my-drive/session', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ connected: true, expiresAt: Date.now() + 60000 })
+    status: 200, contentType: 'application/json', body: JSON.stringify({ connected: true, expiresAt: Date.now() + 60000 })
   }));
-  await page.route('**/api/my-drive/assets?limit=50', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ assets: [{
-      id: 'font-123', name: 'sample-font.ttf', kind: 'font', size: 1024,
-      contentType: 'font/ttf', storedAt: '2026-11-12T10:00:00.000Z', licenseStatus: 'unverified'
-    }], cursor: null })
-  }));
+  await page.route('**/api/my-drive/assets?**', async route => {
+    requests.push(new URL(route.request().url()).searchParams.get('category'));
+    const category = new URL(route.request().url()).searchParams.get('category');
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ assets: category === 'Fonts' ? [{
+        id: 'font-123', name: 'sample-font.ttf', kind: 'font', category: 'Fonts', size: 1024,
+        contentType: 'font/ttf', storedAt: '2026-11-12T10:00:00.000Z', licenseStatus: 'unverified'
+      }] : [], cursor: null })
+    });
+  });
   await page.goto('/workspace.html');
   await page.locator('[data-resource-view="my-drive"]').click();
   await expect(page.locator('#myDriveContent')).toBeVisible();
+  await expect(page.locator('#myDriveCategories')).toContainText('Fonts');
+  await expect(page.locator('#myDriveItems')).toContainText('Choose a category');
+  expect(requests).toEqual([]);
+  await page.locator('.mydrive-category-button', { hasText: 'Fonts' }).click();
   await expect(page.locator('#myDriveItems')).toContainText('sample-font.ttf');
   await expect(page.locator('#myDriveItems a[download]')).toHaveAttribute('href', '/api/my-drive/assets/font-123/download');
+  expect(requests).toEqual(['Fonts']);
+  await page.locator('.mydrive-category-button', { hasText: 'Fonts' }).click();
+  await expect(page.locator('#myDriveItems')).toContainText('Choose a category');
+  expect(requests).toEqual(['Fonts']);
   await expect(page.locator('#myDriveConnect')).toHaveText('Reconnect Google Drive');
 });
+
 
 test('My Drive tab and inline login controls fit a narrow mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
