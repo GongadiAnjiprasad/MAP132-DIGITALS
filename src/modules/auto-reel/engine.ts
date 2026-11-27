@@ -1,5 +1,6 @@
 import { buildTimeline, stateAt, type ReelSlot } from "./timeline";
 import { analyseImage, type VisualAnalysis } from "./story-analysis";
+import { drawAlbumFlipFrame } from "./album-flip";
 
 export type PhotoAsset = {
   file: File;
@@ -22,6 +23,7 @@ export type FrameSettings = {
   theme: ReelTheme;
   title: string;
   ending: string;
+  mode?: "cinematic" | "album";
 };
 
 function sampleCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas {
@@ -323,9 +325,13 @@ export function drawReelFrame(
   const width = settings.width;
   const height = settings.height;
   const frame = stateAt(time, slots, transition);
-  drawPhotoLayer(context, assets[frame.current], frame.progress, settings, frame.current);
+  if (settings.mode === "album") {
+    drawAlbumFlipFrame(context, assets, frame.current, frame.incoming, frame.incoming === null ? 0 : frame.blend, time, settings.duration);
+  } else {
+    drawPhotoLayer(context, assets[frame.current], frame.progress, settings, frame.current);
+  }
 
-  if (frame.incoming !== null && frame.blend > 0) {
+  if (settings.mode !== "album" && frame.incoming !== null && frame.blend > 0) {
     if (overlayCanvas.width !== settings.width || overlayCanvas.height !== settings.height) {
       overlayCanvas.width = settings.width;
       overlayCanvas.height = settings.height;
