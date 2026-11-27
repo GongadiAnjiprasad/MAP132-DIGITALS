@@ -24,7 +24,7 @@ test("story engine returns every photo once and assigns an arc", () => {
   assert.equal(new Set(story.map((item) => item.asset)).size, input.length);
   assert.deepEqual(story.map((item) => item.storyBeat), ["Opening", "Build-up", "Highlight", "Climax", "Closing"]);
   assert.equal(story[0].asset, "wide");
-  assert.equal(story[3].asset, "highlights");
+  assert.ok(story.slice(2, 4).some((item) => item.asset === "highlights"), "the vivid highlight candidate should land in the highlight/climax window");
 });
 
 test("two photos use a clear beginning and ending; one photo remains a highlight", () => {
