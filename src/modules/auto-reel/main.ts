@@ -240,9 +240,11 @@ async function renderReel(): Promise<void> {
       throw new Error("This browser cannot encode a compatible MP4 video at this resolution. Try 720p or a current version of Chrome.");
     }
 
-    const audioCodec = musicFile ? await getFirstEncodableAudioCodec(["aac", "opus"]) : null;
-    if (musicFile && !audioCodec) {
-      throw new Error("This browser cannot encode the selected music track. Try a current version of Chrome or render without music.");
+    const useGeneratedScore = soundtrackMode.value === "generate";
+    const hasAudio = useGeneratedScore || Boolean(musicFile);
+    const audioCodec = hasAudio ? await getFirstEncodableAudioCodec(["aac", "opus"]) : null;
+    if (hasAudio && !audioCodec) {
+      throw new Error("This browser cannot encode audio. Try a current version of Chrome or render without a soundtrack.");
     }
 
     const target = new BufferTarget();
@@ -261,8 +263,11 @@ async function renderReel(): Promise<void> {
 
     await output.start();
 
-    if (musicFile && audioSource) {
-      const audioBuffer = await prepareMusic(musicFile, duration);
+    if (audioSource) {
+      setStatus(useGeneratedScore ? "Composing an original soundtrack locally…" : "Preparing your selected music track…");
+      const audioBuffer = useGeneratedScore
+        ? await generateCinematicScore(duration, scoreMood.value as ScoreMood)
+        : await prepareMusic(musicFile as File, duration);
       await audioSource.add(audioBuffer);
       audioSource.close();
       if (audioCodec === "opus") {
@@ -317,6 +322,13 @@ photoInput.addEventListener("change", () => {
 musicInput.addEventListener("change", () => {
   musicFile = musicInput.files?.[0] ?? null;
   musicName.textContent = musicFile ? musicFile.name : "No music selected";
+});
+
+soundtrackMode.addEventListener("change", () => {
+  const generated = soundtrackMode.value === "generate";
+  scoreMoodField.hidden = !generated;
+  uploadMusicField.hidden = generated;
+  setStatus(generated ? "An original instrumental score will be synthesized locally during rendering." : "Choose an audio file you have permission to use.");
 });
 
 durationSelect.addEventListener("change", () => {
