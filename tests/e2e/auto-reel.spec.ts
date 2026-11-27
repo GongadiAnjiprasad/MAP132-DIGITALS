@@ -1,0 +1,29 @@
+import { expect, test } from "@playwright/test";
+
+const tinyPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/W2cAAAAASUVORK5CYII=",
+  "base64",
+);
+
+test("auto reel workspace loads and accepts a dynamic photo collection", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  await expect(page.getByRole("heading", { name: "Auto Reel Creator" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /generate cinematic reel/i })).toBeDisabled();
+
+  await page.locator("#reelPhotos").setInputFiles([
+    { name: "couple-01.png", mimeType: "image/png", buffer: tinyPng },
+    { name: "couple-02.png", mimeType: "image/png", buffer: tinyPng },
+    { name: "couple-03.png", mimeType: "image/png", buffer: tinyPng },
+  ]);
+
+  await expect(page.locator("#photoCount")).toContainText("3 photos ready");
+  await expect(page.getByRole("button", { name: /generate cinematic reel/i })).toBeEnabled();
+  await expect(page.locator("#photoGrid .photo-thumb")).toHaveCount(3);
+});
+
+test("auto reel duration and aspect controls are available without a fixed photo limit", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  await expect(page.locator("#reelDuration option")).toHaveCount(8);
+  await expect(page.locator("#reelAspect option")).toHaveCount(4);
+  await expect(page.getByText(/no fixed photo-count limit/i)).toBeVisible();
+});
