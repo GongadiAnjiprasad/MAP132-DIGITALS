@@ -307,6 +307,9 @@ export function drawReelFrame(
   const overlay = overlayCanvas.getContext("2d");
   if (!context || !overlay) throw new Error("Canvas rendering is unavailable.");
 
+  // Keep transition geometry in this renderer scope; drawPhotoLayer has its own locals.
+  const width = settings.width;
+  const height = settings.height;
   const frame = stateAt(time, slots, transition);
   drawPhotoLayer(context, assets[frame.current], frame.progress, settings, frame.current);
 
