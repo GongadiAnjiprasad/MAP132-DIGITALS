@@ -154,17 +154,13 @@ test('workspace mobile layout keeps resource cards and action controls aligned',
 });
 
 
-test('Cinematic font previews wait for the real Google Font face before reporting ready', () => {
-  const start = rootHtml.indexOf("function loadFont(f,sample='')");
-  const end = rootHtml.indexOf('async function downloadFont', start);
-  assert.ok(start >= 0 && end > start, 'Font loader must be present');
-  const loader = rootHtml.slice(start, end);
-  assert.ok(loader.includes("link.addEventListener('load'"));
-  assert.ok(loader.includes('await document.fonts.load('));
-  assert.ok(loader.includes("face.status==='loaded'"));
-  assert.ok(loader.includes('fontLoads.set(f,task)'));
-  assert.ok(loader.includes('Preview unavailable'));
-  assert.ok(rootHtml.includes('const loadedFonts=new Set(),fontLoads=new Map()'));
+test('My Drive remains available after removing the standalone Cinematic Fonts page', () => {
+  assert.ok(rootHtml.includes('data-resource-view="my-drive"'));
+  assert.ok(rootHtml.includes('data-resource-panel="my-drive"'));
+  assert.ok(rootHtml.includes('myDriveLoginForm'));
+  assert.ok(rootHtml.includes('myDriveRefresh'));
+  assert.ok(rootHtml.includes('myDriveConnect'));
+  assert.ok(rootHtml.includes('MAP132 Workspace'));
   assert.equal(rootHtml, publishedHtml);
 });
 
