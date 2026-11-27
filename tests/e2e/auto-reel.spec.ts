@@ -24,10 +24,13 @@ test("auto reel workspace loads and accepts a dynamic photo collection", async (
 test("auto reel duration and aspect controls are available without a fixed photo limit", async ({ page }) => {
   await page.goto("/auto-reel.html");
   await expect(page.locator("#reelDuration option")).toHaveCount(4);
-  await expect(page.locator("#reelDuration option").allTextContents()).resolves.toEqual(["30 seconds", "60 seconds", "90 seconds", "120 seconds"]);
+  const durationValues = await page.locator("#reelDuration option").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+  expect(durationValues).toEqual(["30", "60", "90", "120"]);
   await expect(page.locator("#reelDuration")).toHaveValue("30");
-  await page.locator("#reelDuration").selectOption("120");
-  await expect(page.locator("#reelDuration")).toHaveValue("120");
+  for (const duration of ["60", "90", "120", "30"]) {
+    await page.locator("#reelDuration").selectOption(duration);
+    await expect(page.locator("#reelDuration")).toHaveValue(duration);
+  }
   await expect(page.locator("#reelAspect option")).toHaveCount(4);
   await expect(page.getByText(/no fixed photo-count limit/i)).toBeVisible();
 });
