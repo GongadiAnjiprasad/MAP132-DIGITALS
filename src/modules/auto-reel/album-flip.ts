@@ -174,3 +174,30 @@ export function drawAlbumFlipFrame(
     ctx.restore();
   }
 }
+
+/** Mix a short, locally synthesized paper-rustle sweep at each page turn into the chosen/generated score. */
+export function mixPageTurnSfx(buffer: AudioBuffer, times: number[], volume = 0.16): void {
+  const sampleRate = buffer.sampleRate;
+  const length = Math.min(Math.round(sampleRate * 0.34), buffer.length);
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const cueSamples = times.map((time) => Math.round(time * sampleRate));
+  for (let channel = 0; channel < channels; channel += 1) {
+    const data = buffer.getChannelData(channel);
+    for (const start of cueSamples) {
+      if (start >= data.length || start < 0) continue;
+      let filtered = 0;
+      let seed = 712367 + start + channel * 197;
+      const attack = 0.018;
+      for (let i = 0; i < length && start + i < data.length; i += 1) {
+        seed = (seed * 16807) % 2147483647;
+        const noise = seed / 1073741823.5 - 1;
+        const t = i / sampleRate;
+        const envelope = Math.pow(Math.sin(Math.PI * Math.min(1, t / .34)), 1.15) * Math.exp(-t * 2.8);
+        filtered += (noise - filtered) * (0.16 + 0.08 * Math.sin(t * 19));
+        const sweep = Math.sin(2 * Math.PI * (210 + 460 * Math.exp(-t * 8)) * t) * 0.13;
+        const click = t < attack ? Math.sin(2 * Math.PI * 980 * t) * (1 - t / attack) * 0.08 : 0;
+        data[start + i] += (filtered * 0.72 + sweep + click) * envelope * volume;
+      }
+    }
+  }
+}
