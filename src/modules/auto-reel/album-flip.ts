@@ -45,7 +45,12 @@ function drawPage(ctx: CanvasRenderingContext2D, asset: PhotoAsset, x: number, y
   const margin = width * .026;
   ctx.fillStyle = "#f7f1e7";
   ctx.fillRect(x + margin, y + margin, w - margin * 2, h - margin * 2);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x + margin * 1.2, y + margin * 1.2, w - margin * 2.4, h - margin * 2.4);
+  ctx.clip();
   drawCoverImage(ctx, asset.bitmap, asset.width, asset.height, x + margin * 1.2, y + margin * 1.2, w - margin * 2.4, h - margin * 2.4);
+  ctx.restore();
   ctx.strokeStyle = "rgba(126,94,49,.28)";
   ctx.lineWidth = Math.max(1, width / 1080);
   ctx.strokeRect(x + margin, y + margin, w - margin * 2, h - margin * 2);
@@ -68,7 +73,6 @@ export function drawAlbumFlipFrame(
   const pageY = height * .075;
   const pageW = width * .83;
   const pageH = height * .85;
-  const radius = width * .012;
 
   ctx.save();
   ctx.clearRect(0, 0, width, height);
@@ -105,15 +109,23 @@ export function drawAlbumFlipFrame(
       ctx.fillStyle = "#f6f0e5";
       ctx.fillRect(destX, destY, visibleW, pageH);
       const inset = width * .025;
-      const sourceX = sx + inset;
-      const sourceW = Math.max(1, stripW - inset * 1.5);
+      const innerW = pageW - inset * 2.4;
+      const innerH = pageH - width * .04;
+      const imageAspect = active.width / active.height;
+      const pageAspect = innerW / innerH;
+      const cropW = imageAspect > pageAspect ? active.height * pageAspect : active.width;
+      const cropH = imageAspect > pageAspect ? active.height : active.width / pageAspect;
+      const cropX = (active.width - cropW) / 2;
+      const cropY = (active.height - cropH) / 2;
+      const sourceX = cropX + (i / strips) * cropW;
+      const sourceW = cropW / strips;
       ctx.beginPath();
       ctx.rect(destX, destY, visibleW, pageH);
       ctx.clip();
       ctx.translate(destX, destY);
       ctx.scale(geo.scaleX < 0 ? -1 : 1, 1);
       const imageX = geo.scaleX < 0 ? -visibleW : 0;
-      ctx.drawImage(active.bitmap, sourceX, 0, sourceW, active.height, imageX, width * .02, visibleW, pageH - width * .04);
+      ctx.drawImage(active.bitmap, sourceX, cropY, sourceW, cropH, imageX, width * .02, visibleW, pageH - width * .04);
       ctx.restore();
     } else {
       ctx.save();
@@ -150,7 +162,6 @@ export function drawAlbumFlipFrame(
   if (cover > 0) {
     ctx.save();
     ctx.globalAlpha = cover;
-    const hinge = closing ? 1 - closing : opening;
     ctx.fillStyle = "#24180e";
     ctx.fillRect(pageX, pageY, pageW, pageH);
     const leather = ctx.createLinearGradient(pageX, pageY, pageX + pageW, pageY + pageH);
