@@ -67,6 +67,10 @@ test("album flip mode is default, previews the cover/page reveal, and keeps moti
     { name: "album-b.png", mimeType: "image/png", buffer: tinyPng },
   ]);
   await expect(page.locator("#reelPreview")).toHaveAttribute("data-mode", "album");
+  const coverPixels = await page.locator("#reelPreview").evaluate((canvas) => {
+    const ctx = (canvas as HTMLCanvasElement).getContext("2d");
+    return ctx?.getImageData(0, 0, (canvas as HTMLCanvasElement).width, (canvas as HTMLCanvasElement).height).data.reduce((sum, value) => sum + value, 0);
+  });
   await page.locator("#reelScrubber").evaluate((element) => {
     (element as HTMLInputElement).value = "2.2";
     element.dispatchEvent(new Event("input", { bubbles: true }));
@@ -76,6 +80,11 @@ test("album flip mode is default, previews the cover/page reveal, and keeps moti
     return ctx?.getImageData(180, 320, 1, 1).data.join(",");
   });
   expect(revealedPage).toBeTruthy();
+  const openPagePixels = await page.locator("#reelPreview").evaluate((canvas) => {
+    const ctx = (canvas as HTMLCanvasElement).getContext("2d");
+    return ctx?.getImageData(0, 0, (canvas as HTMLCanvasElement).width, (canvas as HTMLCanvasElement).height).data.reduce((sum, value) => sum + value, 0);
+  });
+  expect(openPagePixels).not.toBe(coverPixels);
   await page.locator("#reelMode").selectOption("cinematic");
   await expect(page.locator("#reelPreview")).toHaveAttribute("data-mode", "cinematic");
   await page.locator("#reelMode").selectOption("album");
