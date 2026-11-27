@@ -142,7 +142,7 @@ test('active My Drive resource cards provide previews or clear format details pl
   assert.ok(rootHtml.includes('id="myDriveCategories"'));
   assert.ok(rootHtml.includes('mydrive-category-button'));
   assert.ok(rootHtml.includes('Choose a category to load only the resources you need.'));
-  assert.ok(source.includes("'&category=' + encodeURIComponent(category)"));
+  assert.ok(source.includes("?limit=50&category=' + encodeURIComponent(category)"));
   assert.ok(source.includes("asset.kind === 'template' || asset.kind === 'archive'"));
   assert.ok(source.includes("assetUrl(asset, 'download')"));
   assert.ok(rootHtml.includes('mydrive-generic-preview'));
