@@ -112,7 +112,7 @@ test('A disconnected Google Drive session does not log out MAP132 Admin', async 
   await expect(page.locator('#myDriveStatus')).toContainText('You are logged in');
 });
 
-test('Connected My Drive loads no resources until a category is opened, then loads only that category', async ({ page }) => {
+test('My Drive opens each category as a separate page and font details as a nested page', async ({ page }) => {
   const requests = [];
   await page.route('**/api/admin/session', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
@@ -131,19 +131,32 @@ test('Connected My Drive loads no resources until a category is opened, then loa
       }] : [], cursor: null })
     });
   });
+  await page.route('**/api/my-drive/assets/font-123/preview', route => route.fulfill({
+    status: 200, contentType: 'font/ttf', body: ''
+  }));
   await page.goto('/workspace.html');
   await page.locator('[data-resource-view="my-drive"]').click();
   await expect(page.locator('#myDriveContent')).toBeVisible();
   await expect(page.locator('#myDriveCategories')).toContainText('Fonts');
   await expect(page.locator('#myDriveItems')).toContainText('Choose a category');
   expect(requests).toEqual([]);
-  await page.locator('.mydrive-category-button', { hasText: 'Fonts' }).click();
+  await page.locator('.mydrive-category-button[aria-label="Open Fonts category"]').click();
+  await expect(page).toHaveURL(/driveCategory=Fonts/);
+  await expect(page.locator('#myDriveContent')).toHaveClass(/mydrive-category-page/);
+  await expect(page.locator('#myDriveCategories')).toBeHidden();
   await expect(page.locator('#myDriveItems')).toContainText('sample-font.ttf');
   await expect(page.locator('#myDriveItems a[download]')).toHaveAttribute('href', '/api/my-drive/assets/font-123/download');
   expect(requests).toEqual(['Fonts']);
-  await page.locator('.mydrive-category-button', { hasText: 'Fonts' }).click();
-  await expect(page.locator('#myDriveItems')).toContainText('Choose a category');
-  expect(requests).toEqual(['Fonts']);
+  await page.locator('#myDriveItems button', { hasText: 'Font details' }).click();
+  await expect(page).toHaveURL(/fontAsset=font-123/);
+  await expect(page.locator('.mydrive-page-heading h2')).toHaveText('Font Details');
+  await expect(page.locator('#myDriveItems .mydrive-font-detail')).toBeVisible();
+  await page.locator('.mydrive-page-back').click();
+  await expect(page).toHaveURL(/driveCategory=Fonts/);
+  await expect(page.locator('.mydrive-page-heading h2')).toHaveText('Fonts Library');
+  await page.locator('.mydrive-page-back').click();
+  await expect(page).not.toHaveURL(/driveCategory=/);
+  await expect(page.locator('#myDriveCategories')).toBeVisible();
   await expect(page.locator('#myDriveConnect')).toHaveText('Reconnect Google Drive');
 });
 
