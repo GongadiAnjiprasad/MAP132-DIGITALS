@@ -1,0 +1,25 @@
+# MAP132 DIGITALS — Auto Reel Creator
+
+## Scope
+Private browser-local photo-to-reel workflow under /auto-reel.html, linked from the Creator Workspace. The first implementation targets still photographs, automatic motion/framing, crossfade transitions, optional background music, theme overlays, preview scrubbing and MP4 export. There is no fixed photo-count limit; practical capacity depends on device memory and browser encoder support.
+
+## Open-source foundation and attribution
+- Rendering concepts are adapted from PhantomAnas/Slideshow-Maker, an MIT-licensed desktop slideshow project: Ken Burns motion, blurred-background fill, deterministic timeline math, crossfades, exact-duration calculation and music trimming/fade. Its PySide6 desktop UI and Python runtime are not imported into the website.
+- The upstream MIT notice is preserved in THIRD_PARTY_LICENSES/SLIDESHOW-MAKER-MIT.txt.
+- Browser MP4 muxing/encoding uses mediabunny pinned in package.json, licensed MPL-2.0. The library is used unmodified; its license notice is included in THIRD_PARTY_LICENSES/MEDIABUNNY-MPL-2.0.txt.
+- No paid API, paid rendering service, cloud media upload, R2 storage or Workers AI is required.
+
+## Privacy and processing
+Photo decoding, canvas composition, optional audio decoding and video encoding run in the user's browser. Photos and music are not uploaded to MAP132 endpoints. Fonts are loaded from Google Fonts for the title treatment; system serif fallbacks remain available if that service is blocked.
+
+## Current limitations
+- Still-photo input only in this first prototype. Video-clip ingestion, automatic beat detection, local face-aware framing and advanced AI story selection are not claimed as implemented.
+- MP4 codec support depends on browser/device WebCodecs availability. The UI reports unsupported encoders instead of using a paid fallback.
+- 1080p rendering can be slow or memory-intensive on mobile devices; Auto quality selects a lower profile on small/low-memory devices.
+- Upload order is preserved. Local image scoring is used for analysis feedback, not face recognition or a claim of AI understanding.
+
+## Verification gates
+- Unit tests cover duration math, transition states and frame counts for 1, 2, 15, 100 and 125 photos.
+- Playwright checks the desktop/mobile entry page, photo upload, dynamic collection count, and settings.
+- Full render/MP4 codec verification must be run on representative Android Chrome and desktop Chromium devices before declaring production-ready.
+- Production main remains untouched; this work is isolated on feat/ai-auto-reel-creator-2026-11-27.
