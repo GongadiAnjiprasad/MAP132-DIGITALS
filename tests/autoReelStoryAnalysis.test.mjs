@@ -42,3 +42,14 @@ test("short collections preserve the uploaded order", () => {
   ];
   assert.deepEqual(recommendStoryOrder(items).map((item) => item.asset), ["first", "second"]);
 });
+
+test("three visually similar uploads remain exactly three assets", () => {
+  const items = [
+    { asset: "one", analysis: visual("portrait", .8, [1, 0, 0]) },
+    { asset: "two", analysis: visual("portrait", .7, [1, 0, 0]) },
+    { asset: "three", analysis: visual("portrait", .6, [1, 0, 0]) },
+  ];
+  const ordered = recommendStoryOrder(items);
+  assert.equal(ordered.length, 3);
+  assert.deepEqual(ordered.map((item) => item.asset).sort(), ["one", "three", "two"]);
+});
