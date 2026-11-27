@@ -97,7 +97,8 @@ function drawPreview(time = Number(scrubber.value || 0)): void {
   const height = aspectSelect.value === "16:9" ? 203
     : aspectSelect.value === "1:1" ? 360
       : aspectSelect.value === "4:5" ? 450 : 640;
-  previewCanvas.dataset.mode = modeSelect.value;\n  previewCanvas.width = width;
+  previewCanvas.dataset.mode = modeSelect.value;
+  previewCanvas.width = width;
   previewCanvas.height = height;
   previewCanvas.style.aspectRatio = width + " / " + height;
   previewLayer.width = width;
