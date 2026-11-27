@@ -73,3 +73,11 @@ test("beat alignment safely falls back when there are more photos than beats", (
 test("beat alignment rejects invalid tempo", () => {
   assert.throws(() => buildBeatAlignedTimeline(3, 30, 0), /tempo/i);
 });
+
+test("beat alignment falls back before the final photo becomes a near-zero frame", () => {
+  const timeline = buildBeatAlignedTimeline(43, 30, 84);
+  assert.equal(timeline.beatAligned, false);
+  assert.equal(timeline.slots.length, 43);
+  assert.ok(timeline.slots.at(-1).duration > 0.05);
+  assert.equal(timeline.total, 30);
+});
