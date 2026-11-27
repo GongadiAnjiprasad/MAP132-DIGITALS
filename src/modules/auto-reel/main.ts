@@ -121,6 +121,7 @@ function updateControls(): void {
   const duration = getDuration();
   scrubber.max = String(duration);
   scrubber.value = "0";
+  customDuration.hidden = durationSelect.value !== "custom";
   customDuration.parentElement?.toggleAttribute("hidden", durationSelect.value !== "custom");
   drawPreview(0);
 }
