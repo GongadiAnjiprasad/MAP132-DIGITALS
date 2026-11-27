@@ -104,7 +104,7 @@
     #myDriveContent:not(.mydrive-category-page) .mydrive-category-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
     #myDriveContent:not(.mydrive-category-page) .mydrive-category-button{min-height:94px;text-align:left;padding:18px;border:1px solid rgba(232,199,122,.2);border-radius:14px;background:linear-gradient(145deg,#171a21,#101217);color:#f4f0e8;font-weight:700;position:relative}
     #myDriveContent:not(.mydrive-category-page) .mydrive-category-button:after{content:'↗';position:absolute;right:16px;top:14px;color:#e8c77a}
-    #myDriveContent:not(.mydrive-category-page) .mydrive-category-button:before{content:'RESOURCE CATEGORY';display:block;color:#a8a9ad;font-size:9px;letter-spacing:.14em;margin-bottom:12px;font-weight:500}
+    #myDriveContent:not(.mydrive-category-page) .mydrive-category-button:before{content:'RESOURCE CATEGORY';display:block;color:#a8a9ad;font-size:9px;letter-spacing:.14em;margin-bottom:12px;font-weight:500}\n    #myDriveContent .mydrive-category-description{display:block;color:#a8a9ad;font-size:10px;line-height:1.45;font-weight:400;margin-top:7px;max-width:90%}
     #myDriveContent:not(.mydrive-category-page) .mydrive-category-button.active{border-color:#e8c77a;background:#242018}
     #myDriveContent .mydrive-font-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) auto minmax(220px,1fr);gap:10px;margin:0 0 18px}
     #myDriveContent .mydrive-font-toolbar input{min-width:0;padding:11px 13px;border:1px solid rgba(232,199,122,.2);background:#0b0d11;color:#f4f0e8;border-radius:8px}
@@ -207,6 +207,7 @@
       const button = make('button', 'mydrive-category-button' + (state.activeCategory === category ? ' active' : ''), categoryLabels[category] || category);
       button.type = 'button';
       button.setAttribute('aria-label', 'Open ' + (categoryLabels[category] || category) + ' category');
+      button.appendChild(make('small', 'mydrive-category-description', categoryDescriptions[category] || 'Browse saved resources'));
       button.addEventListener('click', () => selectCategory(category));
       categoryList.appendChild(button);
     });
@@ -287,7 +288,7 @@
     } else if (asset.kind === 'video') { const video = make('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.src = assetUrl(asset); video.style.width = '100%'; card.appendChild(video); }
     else if (asset.kind === 'image') { const img = make('img'); img.src = assetUrl(asset); img.alt = asset.name || 'Saved image'; img.loading = 'lazy'; img.style.cssText = 'max-width:100%;max-height:220px;object-fit:contain'; card.appendChild(img); }
     else if (asset.kind === 'font') {
-      const sample = make('div', 'mydrive-font-sample', 'Aa Bb Cc · MAP132 DIGITALS · The Final Chapter · తెలుగు'); sample.dataset.fontAsset = asset.id; card.appendChild(sample);
+      const sample = make('div', 'mydrive-font-sample', fontSample.value || 'Aa Bb Cc · MAP132 DIGITALS · The Final Chapter · తెలుగు'); sample.dataset.fontAsset = asset.id; card.appendChild(sample);
       void previewFont(asset, sample);
     } else if (asset.kind === 'template' || asset.kind === 'archive' || asset.kind === 'other') {
       const preview = make('div', 'mydrive-generic-preview'); preview.appendChild(make('strong', '', 'Creative resource preview')); preview.appendChild(make('span', '', (asset.name.split('.').pop() || 'FILE').toUpperCase() + ' · ' + (asset.contentType || 'application file'))); preview.appendChild(make('p', '', 'This editing-project format cannot be rendered directly in the browser. Download it to open in its compatible editing app.')); card.appendChild(preview);
