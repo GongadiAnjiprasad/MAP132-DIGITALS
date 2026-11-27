@@ -3,12 +3,12 @@ import { test, expect } from '@playwright/test';
 test('Workspace exposes only My Drive and Agent Health resource views', async ({ page }) => {
   await page.goto('/workspace.html');
   await expect(page.locator('[data-resource-view="my-drive"]')).toBeVisible();
-  await expect(page.locator('[data-resource-view="agent-health"]')).toBeVisible();
+  await expect(page.locator('[data-resource-view="ai-command-center"]')).toBeVisible();
   await expect(page.locator('[data-resource-view="sounds"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-view="fonts"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-view="audio-stems"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-panel="my-drive"]')).toBeVisible();
-  await expect(page.locator('[data-resource-panel="agent-health"]')).toBeAttached();
+  await expect(page.locator('[data-resource-panel="ai-command-center"]')).toBeAttached();
   await expect(page.locator('[data-resource-panel="sounds"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-panel="fonts"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-panel="audio-stems"]')).toHaveCount(0);
