@@ -27,15 +27,33 @@
         <div class="reel-field">
           <label for="reelPhotos">Add photographs</label>
           <input id="reelPhotos" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple>
-          <p class="reel-hint">No fixed photo-count limit. Device memory and available browser resources determine how many full-resolution images can be processed comfortably. The creator analyses visual properties and suggests an editorial order; the original file names remain visible.</p>
+          <p class="reel-hint">No fixed photo-count limit. Device memory and available browser resources determine how many full-resolution images can be processed comfortably. The creator analyses measurable visual cues and suggests an editorial order; the original file names remain visible. Music is generated locally or supplied by you.</p>
           <div id="photoCount" class="reel-hint" aria-live="polite">No photos added yet</div>
           <div id="photoGrid" class="reel-photo-grid" aria-label="Selected photographs"></div>
         </div>
 
         <div class="reel-field">
-          <label for="reelMusic">Background music (optional)</label>
-          <input id="reelMusic" type="file" accept="audio/*">
-          <p id="musicName" class="reel-hint">No music selected</p>
+          <label for="reelSoundtrackMode">Soundtrack engine</label>
+          <select id="reelSoundtrackMode">
+            <option value="generate" selected>Generate original cinematic score · Free & local</option>
+            <option value="upload">Use my own music track</option>
+          </select>
+          <p class="reel-hint">Original instrumental music is synthesized on this device. It is not an AI model or a licensed song. No audio is uploaded.</p>
+        </div>
+        <div class="reel-two">
+          <div class="reel-field" id="scoreMoodField">
+            <label for="reelScoreMood">Music mood</label>
+            <select id="reelScoreMood">
+              <option value="romantic" selected>Romantic · Warm strings & piano-like tones</option>
+              <option value="epic">Epic · Deep cinematic percussion</option>
+              <option value="dreamy">Dreamy · Soft ambient score</option>
+            </select>
+          </div>
+          <div class="reel-field" id="uploadMusicField" hidden>
+            <label for="reelMusic">Upload soundtrack</label>
+            <input id="reelMusic" type="file" accept="audio/*">
+            <p id="musicName" class="reel-hint">No music selected</p>
+          </div>
         </div>
 
         <div class="reel-two">
