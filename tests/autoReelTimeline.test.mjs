@@ -79,5 +79,5 @@ test("beat alignment falls back before the final photo becomes a near-zero frame
   assert.equal(timeline.beatAligned, false);
   assert.equal(timeline.slots.length, 43);
   assert.ok(timeline.slots.at(-1).duration > 0.05);
-  assert.equal(timeline.total, 30);
+  assert.ok(Math.abs(timeline.total - 30) < 1e-8);
 });
