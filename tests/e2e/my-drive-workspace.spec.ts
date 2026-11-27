@@ -1,17 +1,42 @@
 import { test, expect } from '@playwright/test';
 
-test('Workspace exposes only My Drive and Agent Health resource views', async ({ page }) => {
+test('Workspace opens as a private multi-page mini-site with Home, My Drive and Agent Health', async ({ page }) => {
+  await page.route('**/api/admin/session', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
+  }));
+  await page.route('**/api/my-drive/session', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ connected: false, expiresAt: null })
+  }));
+  await page.route('**/api/agent-queue/status', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, dailyAgentNeuronCap: 0, reservedNeuronsToday: 0, counts: {} })
+  }));
+  await page.route('**/api/agent-queue/tasks?**', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] })
+  }));
   await page.goto('/workspace.html');
+  await expect(page.locator('[data-workspace-page="home"]')).toBeVisible();
+  await expect(page.locator('#workspaceHomePage')).toBeVisible();
   await expect(page.locator('[data-resource-view="my-drive"]')).toBeVisible();
   await expect(page.locator('[data-resource-view="ai-command-center"]')).toBeVisible();
   await expect(page.locator('[data-resource-view="sounds"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-view="fonts"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-view="audio-stems"]')).toHaveCount(0);
-  await expect(page.locator('[data-resource-panel="my-drive"]')).toBeVisible();
+  await expect(page.locator('[data-resource-panel="my-drive"]')).toBeHidden();
   await expect(page.locator('[data-resource-panel="ai-command-center"]')).toBeAttached();
   await expect(page.locator('[data-resource-panel="sounds"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-panel="fonts"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-panel="audio-stems"]')).toHaveCount(0);
+
+  await page.locator('[data-workspace-page="my-drive"]').click();
+  await expect(page.locator('#myDrivePanel')).toBeVisible();
+  await expect(page).toHaveURL(/workspacePage=my-drive/);
+  await page.locator('[data-workspace-page="agent-health"]').click();
+  await expect(page.locator('#aiCommandCenterPanel')).toBeVisible();
+  await expect(page).toHaveURL(/workspacePage=agent-health/);
+  await page.goBack();
+  await expect(page.locator('#myDrivePanel')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#workspaceHomePage')).toBeVisible();
 });
 
 test('Signed-out users see inline Admin login and cannot access My Drive content', async ({ page }) => {
