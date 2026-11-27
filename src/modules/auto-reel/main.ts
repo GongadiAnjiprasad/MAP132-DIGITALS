@@ -10,7 +10,7 @@ import {
 } from "mediabunny";
 import "./auto-reel.css";
 import { closePhotoAssets, drawReelFrame, loadPhoto, type FrameSettings, type PhotoAsset, type ReelTheme } from "./engine";
-import { buildTimeline, frameCount } from "./timeline";
+import { buildBeatAlignedTimeline, buildTimeline, frameCount } from "./timeline";
 import { recommendStoryOrder } from "./story-analysis";
 import { generateCinematicScore, type ScoreMood } from "./soundtrack";
 
@@ -84,7 +84,9 @@ function frameSettings(width: number, height: number, duration: number): FrameSe
 function drawPreview(time = Number(scrubber.value || 0)): void {
   if (!assets.length) return;
   const duration = getDuration();
-  const timeline = buildTimeline(assets.length, duration, 0.38);
+  const timeline = soundtrackMode.value === "generate"
+    ? buildBeatAlignedTimeline(assets.length, duration, scoreMood.value === "epic" ? 92 : scoreMood.value === "dreamy" ? 76 : 84, 0.42)
+    : buildTimeline(assets.length, duration, 0.38);
   const width = 360;
   const height = aspectSelect.value === "16:9" ? 203
     : aspectSelect.value === "1:1" ? 360
@@ -222,7 +224,9 @@ async function renderReel(): Promise<void> {
     const height = dimensions.height;
     const fps = 30;
     const totalFrames = frameCount(duration, fps);
-    const timeline = buildTimeline(assets.length, duration, 0.38);
+    const timeline = soundtrackMode.value === "generate"
+      ? buildBeatAlignedTimeline(assets.length, duration, scoreMood.value === "epic" ? 92 : scoreMood.value === "dreamy" ? 76 : 84, 0.42)
+      : buildTimeline(assets.length, duration, 0.38);
     const settings = frameSettings(width, height, duration);
     const renderCanvas = document.createElement("canvas");
     renderCanvas.width = width;
