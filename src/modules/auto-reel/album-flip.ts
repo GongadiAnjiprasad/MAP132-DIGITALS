@@ -162,27 +162,33 @@ export function drawAlbumFlipFrame(
   const cover = Math.max(opening, closing);
   if (cover > 0) {
     ctx.save();
-    ctx.globalAlpha = cover;
+    const panelW = pageW * cover;
+    const panelX = closing > 0 ? pageX + pageW - panelW : pageX;
     ctx.fillStyle = "#24180e";
-    ctx.fillRect(pageX, pageY, pageW, pageH);
-    const leather = ctx.createLinearGradient(pageX, pageY, pageX + pageW, pageY + pageH);
+    ctx.fillRect(panelX, pageY, panelW, pageH);
+    const leather = ctx.createLinearGradient(panelX, pageY, panelX + panelW, pageY + pageH);
     leather.addColorStop(0, "#68472b");
     leather.addColorStop(.45, "#302014");
     leather.addColorStop(1, "#8c6740");
     ctx.fillStyle = leather;
-    ctx.fillRect(pageX, pageY, pageW, pageH);
+    ctx.fillRect(panelX, pageY, panelW, pageH);
     ctx.strokeStyle = "rgba(239,207,151,.55)";
     ctx.lineWidth = Math.max(1, width * .003);
-    ctx.strokeRect(pageX + width * .028, pageY + width * .028, pageW - width * .056, pageH - width * .056);
+    ctx.strokeRect(panelX + width * .028, pageY + width * .028, Math.max(0, panelW - width * .056), pageH - width * .056);
     ctx.strokeStyle = "rgba(239,207,151,.28)";
     ctx.lineWidth = Math.max(1, width * .0012);
-    ctx.strokeRect(pageX + width * .04, pageY + width * .04, pageW - width * .08, pageH - width * .08);
+    ctx.strokeRect(panelX + width * .04, pageY + width * .04, Math.max(0, panelW - width * .08), pageH - width * .08);
     ctx.textAlign = "center";
     ctx.fillStyle = "#f2ddb0";
     ctx.font = "600 " + Math.round(width * .042) + "px Georgia, serif";
-    ctx.fillText("A STORY TO REMEMBER", width / 2, height * .47);
+    ctx.fillText("A STORY TO REMEMBER", panelX + panelW / 2, height * .47, panelW * .85);
     ctx.font = "italic 500 " + Math.round(width * .027) + "px Georgia, serif";
-    ctx.fillText("MAP132 · CINEMATIC ALBUM", width / 2, height * .54);
+    ctx.fillText("MAP132 · CINEMATIC ALBUM", panelX + panelW / 2, height * .54, panelW * .85);
+    const edge = ctx.createLinearGradient(panelX + panelW - width * .025, 0, panelX + panelW, 0);
+    edge.addColorStop(0, "rgba(0,0,0,0)");
+    edge.addColorStop(1, "rgba(0,0,0,.48)");
+    ctx.fillStyle = edge;
+    ctx.fillRect(panelX + panelW - width * .025, pageY, width * .025, pageH);
     ctx.restore();
   }
 }
