@@ -27,10 +27,10 @@ test('Workspace opens as a private multi-page mini-site with Home, My Drive and 
   await expect(page.locator('[data-resource-panel="fonts"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-panel="audio-stems"]')).toHaveCount(0);
 
-  await page.locator('[data-workspace-page="my-drive"]').click();
+  await page.locator('.workspace-page-nav [data-workspace-page="my-drive"]').click();
   await expect(page.locator('#myDrivePanel')).toBeVisible();
   await expect(page).toHaveURL(/workspacePage=my-drive/);
-  await page.locator('[data-workspace-page="agent-health"]').click();
+  await page.locator('.workspace-page-nav [data-workspace-page="agent-health"]').click();
   await expect(page.locator('#aiCommandCenterPanel')).toBeVisible();
   await expect(page).toHaveURL(/workspacePage=agent-health/);
   await page.goBack();
