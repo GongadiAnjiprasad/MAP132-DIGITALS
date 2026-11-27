@@ -1,5 +1,5 @@
 import type { PhotoAsset } from "./engine";
-import { clamp } from "./timeline";
+function clamp(value: number, min: number, max: number): number { return Math.min(max, Math.max(min, value)); }
 
 export type FlipStrip = { x: number; scaleX: number; curveY: number; shade: number; backside: boolean };
 
