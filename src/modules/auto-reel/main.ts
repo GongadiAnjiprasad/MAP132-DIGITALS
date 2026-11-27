@@ -12,6 +12,7 @@ import "./auto-reel.css";
 import { closePhotoAssets, drawReelFrame, loadPhoto, type FrameSettings, type PhotoAsset, type ReelTheme } from "./engine";
 import { buildTimeline, frameCount } from "./timeline";
 import { recommendStoryOrder } from "./story-analysis";
+import { generateCinematicScore, type ScoreMood } from "./soundtrack";
 
 const byId = <T extends HTMLElement>(id: string): T => {
   const element = document.getElementById(id);
@@ -21,6 +22,10 @@ const byId = <T extends HTMLElement>(id: string): T => {
 
 const photoInput = byId<HTMLInputElement>("reelPhotos");
 const musicInput = byId<HTMLInputElement>("reelMusic");
+const soundtrackMode = byId<HTMLSelectElement>("reelSoundtrackMode");
+const scoreMood = byId<HTMLSelectElement>("reelScoreMood");
+const scoreMoodField = byId<HTMLDivElement>("scoreMoodField");
+const uploadMusicField = byId<HTMLDivElement>("uploadMusicField");
 const durationSelect = byId<HTMLSelectElement>("reelDuration");
 const aspectSelect = byId<HTMLSelectElement>("reelAspect");
 const qualitySelect = byId<HTMLSelectElement>("reelQuality");
@@ -249,7 +254,7 @@ async function renderReel(): Promise<void> {
     });
     output.addVideoTrack(videoSource);
 
-    if (musicFile && audioCodec) {
+    if (hasAudio && audioCodec) {
       audioSource = new AudioBufferSource({ codec: audioCodec, quality: new Quality("high") });
       output.addAudioTrack(audioSource);
     }
@@ -292,7 +297,7 @@ async function renderReel(): Promise<void> {
     outputPanel.hidden = false;
     progressLabel.textContent = "Finished · MP4 ready";
     progressFill.style.width = "100%";
-    setStatus("Your " + duration + "-second reel is ready. The file was rendered locally in your browser.", "success");
+    setStatus("Your " + duration + "-second reel is ready with " + (useGeneratedScore ? "an original locally synthesized score" : musicFile ? "your selected soundtrack" : "no soundtrack") + ". Rendered locally in your browser.", "success");
     outputPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (error) {
     try { videoSource?.close(); } catch { /* already closed */ }
