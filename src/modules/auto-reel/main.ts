@@ -21,7 +21,6 @@ const byId = <T extends HTMLElement>(id: string): T => {
 const photoInput = byId<HTMLInputElement>("reelPhotos");
 const musicInput = byId<HTMLInputElement>("reelMusic");
 const durationSelect = byId<HTMLSelectElement>("reelDuration");
-const customDuration = byId<HTMLInputElement>("reelCustomDuration");
 const aspectSelect = byId<HTMLSelectElement>("reelAspect");
 const qualitySelect = byId<HTMLSelectElement>("reelQuality");
 const themeSelect = byId<HTMLSelectElement>("reelTheme");
@@ -49,22 +48,15 @@ let outputUrl: string | null = null;
 let loading = false;
 
 function getDuration(): number {
-  if (durationSelect.value === "custom") {
-    const value = Number(customDuration.value);
-    if (!Number.isFinite(value) || value < 5 || value > 300) {
-      throw new Error("Choose a custom duration between 5 and 300 seconds.");
-    }
-    return value;
+  const duration = Number(durationSelect.value);
+  if (![30, 60, 90, 120].includes(duration)) {
+    throw new Error("Choose a reel duration of 30, 60, 90 or 120 seconds.");
   }
-  return Number(durationSelect.value);
+  return duration;
 }
 
 function getDimensions(): { width: number; height: number } {
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  const profile = qualitySelect.value === "auto"
-    ? ((memory && memory <= 4) || window.innerWidth < 700 ? 720 : 1080)
-    : Number(qualitySelect.value);
-  const base = profile === 720 ? 720 : 1080;
+  const base = qualitySelect.value === "720" ? 720 : 1080;
   if (aspectSelect.value === "16:9") return { width: base === 720 ? 1280 : 1920, height: base };
   if (aspectSelect.value === "1:1") return { width: base, height: base };
   if (aspectSelect.value === "4:5") return { width: base, height: Math.round(base * 1.25) };
@@ -121,8 +113,6 @@ function updateControls(): void {
   const duration = getDuration();
   scrubber.max = String(duration);
   scrubber.value = "0";
-  customDuration.hidden = durationSelect.value !== "custom";
-  customDuration.parentElement?.toggleAttribute("hidden", durationSelect.value !== "custom");
   drawPreview(0);
 }
 
@@ -326,7 +316,7 @@ durationSelect.addEventListener("change", () => {
   }
 });
 
-for (const control of [customDuration, aspectSelect, themeSelect, titleInput, endingInput]) {
+for (const control of [aspectSelect, themeSelect, titleInput, endingInput]) {
   control.addEventListener("input", () => {
     try { updateControls(); } catch (error) {
       setStatus(error instanceof Error ? error.message : "Check your reel settings.", "error");
@@ -335,7 +325,7 @@ for (const control of [customDuration, aspectSelect, themeSelect, titleInput, en
 }
 
 qualitySelect.addEventListener("change", () => {
-  setStatus("Export quality updated. Rendering uses your device's supported encoder.", "normal");
+  setStatus("Export profile updated. Full HD is selected by default.", "normal");
 });
 scrubber.addEventListener("input", () => drawPreview(Number(scrubber.value)));
 generateButton.addEventListener("click", () => void renderReel());
