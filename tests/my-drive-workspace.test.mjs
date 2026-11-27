@@ -139,9 +139,10 @@ test('active My Drive resource cards provide previews or clear format details pl
   assert.ok(source.includes('soundEffectSubcategory'));
   assert.ok(source.includes("'Whoosh','Riser','Impact','Boom','Transition','Cinematic Hit'"));
   assert.ok(source.includes("'X-Asset-Subcategory'"));
-  assert.ok(rootHtml.includes('mydrive-library-nav'));
-  assert.ok(rootHtml.includes('Fonts Library'));
-  assert.ok(rootHtml.includes('Sound Effects Library'));
+  assert.ok(rootHtml.includes('id="myDriveCategories"'));
+  assert.ok(rootHtml.includes('mydrive-category-button'));
+  assert.ok(rootHtml.includes('Choose a category to load only the resources you need.'));
+  assert.ok(source.includes("'&category=' + encodeURIComponent(category)"));
   assert.ok(source.includes("asset.kind === 'template' || asset.kind === 'archive'"));
   assert.ok(source.includes("assetUrl(asset, 'download')"));
   assert.ok(rootHtml.includes('mydrive-generic-preview'));
