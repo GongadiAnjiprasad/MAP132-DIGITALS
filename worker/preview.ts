@@ -370,7 +370,7 @@ export default {
     }
     if (url.pathname.startsWith("/api/my-drive/assets/") && request.method === "GET") {
       if (!hasPreviewSession(request)) return Response.json({ error: "Demo login required." }, { status: 401 });
-      const match = url.pathname.match(/^\\/api\\/my-drive\\/assets\\/([^/]+)\\/(preview|download)$/);
+      const match = url.pathname.match(/^\/api\/my-drive\/assets\/([^/]+)\/(preview|download)$/);
       const asset = match ? previewAssets.find(item => item.id === decodeURIComponent(match[1])) : null;
       if (!asset) return Response.json({ error: "Demo resource not found." }, { status: 404 });
       return new Response("MAP132 DIGITALS demo resource. This is sample content only.", {
