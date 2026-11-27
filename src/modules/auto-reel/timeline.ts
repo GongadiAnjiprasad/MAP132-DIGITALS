@@ -116,7 +116,8 @@ export function buildBeatAlignedTimeline(
 
   const transition = clamp(requestedTransition, 0, Math.min(0.8, beat * 0.48));
   const slots: ReelSlot[] = [];
-  const lastStartBeat = totalBeats;
+  const beatsPerShot = totalBeats / itemCount;
+  const lastStartBeat = Math.max(itemCount - 1, Math.round(totalBeats - beatsPerShot));
   for (let index = 0; index < itemCount; index += 1) {
     const startBeat = Math.round((index * lastStartBeat) / (itemCount - 1));
     const start = index === 0 ? 0 : Math.min(totalSeconds - 0.05, startBeat * beat);
