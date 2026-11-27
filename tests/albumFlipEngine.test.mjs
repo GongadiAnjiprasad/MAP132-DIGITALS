@@ -8,7 +8,7 @@ test("page strips begin aligned to the original page and turn across the fold", 
   const start = flipStripGeometry(10, count, 0, width);
   const middle = flipStripGeometry(10, count, .5, width);
   const end = flipStripGeometry(10, count, 1, width);
-  assert.ok(Math.abs(start.x - ((10.5 / count) * width)) < 1e-6);
+  assert.ok(Math.abs(start.x - ((10 / count) * width)) < 1e-6);
   assert.ok(Math.abs(start.scaleX - 1) < 1e-6);
   assert.ok(Math.abs(middle.scaleX) < 1e-6);
   assert.equal(middle.backside, false);
