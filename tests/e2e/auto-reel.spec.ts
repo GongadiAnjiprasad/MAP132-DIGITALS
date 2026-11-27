@@ -19,6 +19,9 @@ test("auto reel workspace loads and accepts a dynamic photo collection", async (
   await expect(page.locator("#photoCount")).toContainText("3 photos ready");
   await expect(page.getByRole("button", { name: /generate cinematic reel/i })).toBeEnabled();
   await expect(page.locator("#photoGrid .photo-thumb")).toHaveCount(3);
+  await expect(page.locator("#photoGrid .photo-thumb").nth(0)).toContainText("Opening");
+  await expect(page.locator("#photoGrid .photo-thumb").nth(1)).toContainText("Highlight");
+  await expect(page.locator("#photoGrid .photo-thumb").nth(2)).toContainText("Closing");
 });
 
 test("auto reel duration and aspect controls are available without a fixed photo limit", async ({ page }) => {
