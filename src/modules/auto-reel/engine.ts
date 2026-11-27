@@ -317,8 +317,22 @@ export function drawReelFrame(
     }
     drawPhotoLayer(overlay, assets[frame.incoming], frame.incomingProgress, settings, frame.incoming);
     context.save();
-    context.globalAlpha = frame.blend;
-    context.drawImage(overlayCanvas, 0, 0);
+    const transitionStyle = frame.current % 3;
+    if (transitionStyle === 0) {
+      context.globalAlpha = frame.blend;
+      context.drawImage(overlayCanvas, 0, 0);
+    } else if (transitionStyle === 1) {
+      context.beginPath();
+      context.rect(width * (1 - frame.blend), 0, width * frame.blend, height);
+      context.clip();
+      context.drawImage(overlayCanvas, 0, 0);
+    } else {
+      const radius = Math.hypot(width, height) * frame.blend;
+      context.beginPath();
+      context.arc(width * .5, height * .48, radius, 0, Math.PI * 2);
+      context.clip();
+      context.drawImage(overlayCanvas, 0, 0);
+    }
     context.restore();
   }
 
