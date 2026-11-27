@@ -24,3 +24,12 @@ Photo decoding, canvas composition, optional audio decoding and video encoding r
 - Playwright checks the desktop/mobile entry page, photo upload, dynamic collection count, and settings.
 - Full render/MP4 codec verification must be run on representative Android Chrome and desktop Chromium devices before declaring production-ready.
 - Production main remains untouched; this work is isolated on feat/ai-auto-reel-creator-2026-11-27.
+
+
+## Cinematic Story Engine regression cases
+- 1 photo: use Highlight role; no artificial multi-stage sequence.
+- 2 photos: opening and closing roles.
+- 3+ photos: stage scoring creates an arc; thumbnail captions show the chosen beat.
+- Similar tonal histograms: defer likely duplicates after distinct shots when three or more distinct frames are available.
+- All photos are retained exactly once; story order is deterministic for fixed analyses.
+- Heuristic score is limited to measurable visual properties and must not be described as semantic AI.
