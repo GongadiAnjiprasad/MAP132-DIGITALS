@@ -69,6 +69,39 @@ test('My Drive saved resources use the Admin session and Google Drive session, w
   assert.equal(secondPage.cursor, null);
 });
 
+test('My Drive category filtering returns only matching resources and keeps pagination cursors', async () => {
+  const kv = memoryKv({
+    'my-drive/session/session-id': await encryptedSession(SESSION_SECRET),
+    'my-drive/assets/asset-1': JSON.stringify({ id: 'asset-1', name: 'one.ttf', category: 'Fonts' }),
+    'my-drive/assets/asset-2': JSON.stringify({ id: 'asset-2', name: 'impact.wav', category: 'Sound Effects' }),
+    'my-drive/assets/asset-3': JSON.stringify({ id: 'asset-3', name: 'two.otf', category: 'Fonts' }),
+    'my-drive/assets/asset-4': JSON.stringify({ id: 'asset-4', name: 'wedding.jpg', category: 'Wedding' }),
+    'my-drive/assets/asset-5': JSON.stringify({ id: 'asset-5', name: 'three.woff2', category: 'Fonts' }),
+  });
+  const env = { MAP132_KV: kv, MY_DRIVE_SESSION_SECRET: SESSION_SECRET, ADMIN_PASSWORD };
+  const cookie = (await adminCookie()) + '; map132_drive_session=session-id';
+  const first = await handleMyDriveAssets(new Request('https://example.test/api/my-drive/assets?limit=2&category=Fonts', { headers: { Cookie: cookie } }), env);
+  assert.equal(first.status, 200);
+  const firstPage = await first.json();
+  assert.deepEqual(firstPage.assets.map(asset => asset.id), ['asset-1', 'asset-3']);
+  assert.ok(firstPage.cursor);
+
+  const second = await handleMyDriveAssets(new Request('https://example.test/api/my-drive/assets?limit=2&category=Fonts&cursor=' + encodeURIComponent(firstPage.cursor), { headers: { Cookie: cookie } }), env);
+  assert.equal(second.status, 200);
+  const secondPage = await second.json();
+  assert.deepEqual(secondPage.assets.map(asset => asset.id), ['asset-5']);
+  assert.equal(secondPage.cursor, null);
+});
+
+test('My Drive category filtering rejects unknown categories', async () => {
+  const kv = memoryKv({ 'my-drive/session/session-id': await encryptedSession(SESSION_SECRET) });
+  const env = { MAP132_KV: kv, MY_DRIVE_SESSION_SECRET: SESSION_SECRET, ADMIN_PASSWORD };
+  const cookie = (await adminCookie()) + '; map132_drive_session=session-id';
+  const response = await handleMyDriveAssets(new Request('https://example.test/api/my-drive/assets?category=Secret', { headers: { Cookie: cookie } }), env);
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: 'Unknown resource category.' });
+});
+
 test('A legacy My Drive unlock cookie cannot replace a valid Admin session', async () => {
   const kv = memoryKv({
     'my-drive/unlock/old-unlock-id': 'unlocked',
