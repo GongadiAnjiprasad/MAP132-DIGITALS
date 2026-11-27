@@ -18,7 +18,7 @@
     <section class="reel-hero">
       <div class="reel-kicker">Private creator workspace · Video Design</div>
       <h1>Auto Reel Creator</h1>
-      <p>Turn your photographs into a cinematic vertical film. Choose a look and soundtrack; the browser handles the framing, motion, transitions, music timing and MP4 render. Your photos stay on this device.</p>
+      <p>Turn your photographs into a cinematic vertical film. Choose a cinematic look and soundtrack; the editor builds layered visuals, camera motion, transitions, music timing and MP4 render. Your photos stay on this device.</p>
     </section>
 
     <div class="reel-layout">
@@ -42,14 +42,10 @@
           <div class="reel-field">
             <label for="reelDuration">Video duration</label>
             <select id="reelDuration">
-              <option value="15">15 seconds</option>
-              <option value="20">20 seconds</option>
               <option value="30" selected>30 seconds</option>
-              <option value="45">45 seconds</option>
               <option value="60">60 seconds</option>
               <option value="90">90 seconds</option>
               <option value="120">120 seconds</option>
-              <option value="custom">Custom duration</option>
             </select>
           </div>
           <div class="reel-field">
@@ -62,12 +58,7 @@
             </select>
           </div>
         </div>
-        <div class="reel-field" id="customDurationWrap">
-          <label for="reelCustomDuration">Custom duration in seconds (5–300)</label>
-          <input id="reelCustomDuration" type="number" min="5" max="300" value="30" hidden>
-        </div>
-
-        <div class="reel-two">
+                <div class="reel-two">
           <div class="reel-field">
             <label for="reelTheme">Cinematic look</label>
             <select id="reelTheme">
@@ -80,9 +71,8 @@
           <div class="reel-field">
             <label for="reelQuality">Export resolution</label>
             <select id="reelQuality">
-              <option value="auto" selected>Auto · Device-aware</option>
-              <option value="720">720p · Faster</option>
-              <option value="1080">1080p · High quality</option>
+              <option value="1080" selected>1080p · Full HD</option>
+              <option value="720">720p · Standard HD</option>
             </select>
           </div>
         </div>
