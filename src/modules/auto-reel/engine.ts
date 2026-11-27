@@ -142,12 +142,22 @@ function drawPhotoLayer(
   context.restore();
 
   const fit = Math.min(width / asset.width, height / asset.height);
-  const direction = sceneIndex % 4;
-  const zoom = direction === 1 ? 1.055 - eased * 0.105 : 0.955 + eased * 0.105;
+  const direction = sceneIndex % 6;
+  const push = eased * eased * (3 - 2 * eased);
+  const zoom = direction === 1 ? 1.19 - push * 0.16
+    : direction === 2 ? 1.04 + push * 0.13
+      : direction === 3 ? 1.16 - push * 0.10
+        : direction === 4 ? 1.02 + push * 0.17
+          : 1.045 + push * 0.12;
   const drawWidth = asset.width * fit * zoom;
   const drawHeight = asset.height * fit * zoom;
-  const driftX = (direction === 2 ? -1 : 1) * Math.sin(eased * Math.PI) * width * 0.024;
-  const driftY = (direction === 3 ? -1 : 1) * Math.cos(eased * Math.PI) * height * 0.016;
+  const driftX = direction === 2 ? (0.5 - eased) * width * 0.075
+    : direction === 4 ? Math.sin(eased * Math.PI) * width * 0.045
+      : (eased - 0.5) * width * 0.018;
+  const driftY = direction === 3 ? (0.5 - eased) * height * 0.065
+    : direction === 5 ? Math.sin(eased * Math.PI) * height * 0.035
+      : (0.5 - eased) * height * 0.018;
+  const roll = direction === 5 ? Math.sin(eased * Math.PI) * 0.006 : 0;
 
   context.save();
   context.shadowColor = "rgba(0,0,0,.48)";
@@ -156,13 +166,9 @@ function drawPhotoLayer(
     : theme === "royal" ? "saturate(1.16) contrast(1.06)"
       : theme === "memories" ? "saturate(.88) sepia(.12) contrast(1.02)"
         : "saturate(1.08) contrast(1.04)";
-  context.drawImage(
-    asset.bitmap,
-    (width - drawWidth) / 2 + driftX,
-    (height - drawHeight) / 2 + driftY,
-    drawWidth,
-    drawHeight,
-  );
+  context.translate(width / 2 + driftX, height / 2 + driftY);
+  context.rotate(roll);
+  context.drawImage(asset.bitmap, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
   context.filter = "none";
   context.restore();
 
