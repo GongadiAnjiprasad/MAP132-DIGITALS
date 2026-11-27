@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTimeline, frameCount, stateAt } from "../src/modules/auto-reel/timeline.ts";
+import { buildBeatAlignedTimeline, buildTimeline, frameCount, stateAt } from "../src/modules/auto-reel/timeline.ts";
 
 test("timeline solves exact requested duration for any positive photo count", () => {
   for (const count of [1, 2, 15, 100, 125]) {
@@ -45,4 +45,31 @@ test("invalid counts and durations fail clearly", () => {
   assert.throws(() => buildTimeline(0, 30), /at least one photo/i);
   assert.throws(() => buildTimeline(3, 0), /duration/i);
   assert.throws(() => frameCount(-1, 30), /duration/i);
+});
+
+test("generated-score timeline aligns photo changes to beat boundaries and preserves exact duration", () => {
+  for (const duration of [30, 60, 90, 120]) {
+    const bpm = 84;
+    const timeline = buildBeatAlignedTimeline(12, duration, bpm, 0.42);
+    assert.equal(timeline.slots.length, 12);
+    assert.equal(timeline.total, duration);
+    assert.equal(timeline.beatAligned, true);
+    const beat = 60 / bpm;
+    for (const slot of timeline.slots.slice(1)) {
+      const nearestBeat = Math.round(slot.start / beat) * beat;
+      assert.ok(Math.abs(slot.start - nearestBeat) < 1e-8);
+    }
+    assert.ok(timeline.slots.at(-1).duration > 0.25);
+  }
+});
+
+test("beat alignment safely falls back when there are more photos than beats", () => {
+  const timeline = buildBeatAlignedTimeline(80, 30, 84, 0.42);
+  assert.equal(timeline.beatAligned, false);
+  assert.equal(timeline.slots.length, 80);
+  assert.ok(Math.abs(timeline.total - 30) < 1e-8);
+});
+
+test("beat alignment rejects invalid tempo", () => {
+  assert.throws(() => buildBeatAlignedTimeline(3, 30, 0), /tempo/i);
 });
