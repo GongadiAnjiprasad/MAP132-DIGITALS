@@ -109,7 +109,7 @@ export function buildBeatAlignedTimeline(
   const totalBeats = Math.round(totalSeconds / beat);
   // If there are more photos than available beats, retain the regular timeline
   // rather than pretending that every cut can land on a beat.
-  if (totalBeats < itemCount - 1) {
+  if (totalBeats <= itemCount - 1) {
     const timeline = buildTimeline(itemCount, totalSeconds, requestedTransition);
     return { ...timeline, beatAligned: false };
   }
