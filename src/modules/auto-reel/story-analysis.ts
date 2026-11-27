@@ -116,7 +116,8 @@ export function recommendStoryOrder<T>(
   if (analysed.length < 3) return analysed;
 
   const distinct = analysed.filter((item) => item.duplicateOf === null);
-  const pool = distinct.length >= 3 ? distinct : analysed;
+  const hasEnoughDistinctShots = distinct.length >= 3;
+  const pool = hasEnoughDistinctShots ? distinct : analysed;
   const byQuality = [...pool].sort((a, b) => b.analysis.quality - a.analysis.quality);
   const opening = byQuality.find((item) => item.analysis.role === "establishing") ?? byQuality[0];
   const remaining = pool.filter((item) => item !== opening);
@@ -130,6 +131,10 @@ export function recommendStoryOrder<T>(
     return roleOrder[a.analysis.role] - roleOrder[b.analysis.role];
   });
   const ordered = [opening, ...middle, ...(closing ? [closing] : [])];
-  const duplicates = analysed.filter((item) => item.duplicateOf !== null);
+  // When there are too few distinct shots, `pool` already contains every photo;
+  // appending duplicates again would inflate the collection (e.g. 3 identical photos -> 5).
+  const duplicates = hasEnoughDistinctShots
+    ? analysed.filter((item) => item.duplicateOf !== null)
+    : [];
   return [...ordered, ...duplicates];
 }
