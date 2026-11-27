@@ -5,7 +5,7 @@
   if (!panel || panel.dataset.initialized) return;
   panel.dataset.initialized = 'true';
 
-  const state = { authenticated: false, connected: false, busy: false, refreshing: false, assets: [], cursor: null, pickerPromise: null, refreshPromise: null };
+  const state = { authenticated: false, connected: false, busy: false, refreshing: false, assets: [], cursor: null, activeCategory: null, categoryCursors: {}, pickerPromise: null, refreshPromise: null };
   const status = $('myDriveStatus');
   const loginForm = $('myDriveLoginForm');
   const loginPassword = $('myDriveAdminPassword');
@@ -15,6 +15,8 @@
   const gate = $('myDriveGate');
   const content = $('myDriveContent');
   const items = $('myDriveItems');
+  const categoryList = $('myDriveCategories');
+  const categories = ['Sound Effects','Wedding','Birthday','Trailer BGMs','Plugins','Fonts','Images','Videos','Other'];
 
   function showMessage(text, error) {
     status.textContent = text || '';
@@ -76,37 +78,65 @@
   }
 
   function renderAssets() {
+    categoryList.replaceChildren();
+    categories.forEach(category => {
+      const button = make('button', 'mydrive-category-button' + (state.activeCategory === category ? ' active' : ''), category);
+      button.type = 'button';
+      button.setAttribute('aria-expanded', String(state.activeCategory === category));
+      button.addEventListener('click', () => selectCategory(category));
+      categoryList.appendChild(button);
+    });
     items.replaceChildren();
-    if (!state.assets.length) {
-      items.appendChild(make('p', 'mydrive-empty', 'Import a ZIP or choose a Drive folder. Your Fonts and Sound Effects libraries will appear here.'));
+    if (!state.activeCategory) {
+      items.appendChild(make('p', 'mydrive-empty', 'Choose a category to load only the resources you need.'));
       return;
     }
-    const categories = ['Sound Effects','Wedding','Birthday','Trailer BGMs','Plugins','Fonts','Images','Videos','Other'];
-    categories.forEach(category => {
-      const grouped = state.assets.filter(asset => (asset.category || 'Other') === category);
-      if (!grouped.length) return;
-      const section = make('section', 'mydrive-category');
-      section.id = 'myDriveCategory' + category.replace(/[^a-z0-9]/gi, '');
-      section.appendChild(make('h3', '', (category === 'Fonts' ? 'Fonts Library' : category === 'Sound Effects' ? 'Sound Effects Library' : category) + ' · ' + grouped.length));
-      if (category === 'Sound Effects') {
-        const subcategories = ['Whoosh','Riser','Impact','Boom','Transition','Cinematic Hit','Logo Reveal','Swipe','Punch','Heartbeat','Suspense','Ambient','Action','Horror','Foley','Footsteps','Gunshots','Nature','Crowd','Vehicle','UI','Animal','Water','Fire','Other Effects'];
-        subcategories.forEach(subcategory => {
-          const subset = grouped.filter(asset => (asset.subcategory || soundEffectSubcategory((asset.sourcePath || '') + ' ' + asset.name)) === subcategory);
-          if (!subset.length) return;
-          const subgroup = make('div', 'mydrive-sfx-group');
-          subgroup.appendChild(make('h4', '', subcategory + ' · ' + subset.length));
-          const grid = make('div', 'mydrive-items-grid');
-          subset.forEach(asset => grid.appendChild(renderAssetCard(asset)));
-          subgroup.appendChild(grid); section.appendChild(subgroup);
-        });
-      } else {
+    if (!state.assets.length) {
+      items.appendChild(make('p', 'mydrive-empty', 'No saved resources in ' + state.activeCategory + ' yet.'));
+      if (state.cursor) { const more = make('button', '', 'Load more'); more.type = 'button'; more.addEventListener('click', loadMore); items.appendChild(more); }
+      return;
+    }
+    if (state.activeCategory === 'Sound Effects') {
+      const subcategories = ['Whoosh','Riser','Impact','Boom','Transition','Cinematic Hit','Logo Reveal','Swipe','Punch','Heartbeat','Suspense','Ambient','Action','Horror','Foley','Footsteps','Gunshots','Nature','Crowd','Vehicle','UI','Animal','Water','Fire','Other Effects'];
+      subcategories.forEach(subcategory => {
+        const subset = state.assets.filter(asset => (asset.subcategory || soundEffectSubcategory((asset.sourcePath || '') + ' ' + asset.name)) === subcategory);
+        if (!subset.length) return;
+        const subgroup = make('div', 'mydrive-sfx-group');
+        subgroup.appendChild(make('h4', '', subcategory + ' · ' + subset.length));
         const grid = make('div', 'mydrive-items-grid');
-        grouped.forEach(asset => grid.appendChild(renderAssetCard(asset)));
-        section.appendChild(grid);
-      }
-      items.appendChild(section);
-    });
+        subset.forEach(asset => grid.appendChild(renderAssetCard(asset)));
+        subgroup.appendChild(grid); items.appendChild(subgroup);
+      });
+    } else {
+      const grid = make('div', 'mydrive-items-grid');
+      state.assets.forEach(asset => grid.appendChild(renderAssetCard(asset)));
+      items.appendChild(grid);
+    }
     if (state.cursor) { const more = make('button', '', 'Load more saved resources'); more.type = 'button'; more.addEventListener('click', loadMore); items.appendChild(more); }
+  }
+
+  async function selectCategory(category) {
+    if (state.activeCategory === category) {
+      state.activeCategory = null; state.assets = []; state.cursor = null;
+      renderAssets();
+      showMessage('Resource category closed. No files are displayed.');
+      return;
+    }
+    state.activeCategory = category;
+    state.assets = [];
+    state.cursor = null;
+    renderAssets();
+    if (state.connected && state.authenticated) {
+      try { await loadCategory(category, false); }
+      catch (error) { showMessage(error.message || 'Could not load this resource category.', true); }
+    } else {
+      showMessage('Connect Google Drive to load ' + category + ' resources.');
+    }
+  }
+
+  async function reloadOpenCategory() {
+    if (state.activeCategory && state.connected && state.authenticated) await loadCategory(state.activeCategory, false);
+    else { state.assets = []; state.cursor = null; renderAssets(); }
   }
 
   function renderAssetCard(asset) {
@@ -148,9 +178,10 @@
     } finally { button.disabled = false; }
   }
 
-  async function loadAssets(append) {
-    if (!state.connected || !state.authenticated) return;
-    const query = '/api/my-drive/assets?limit=50' + (append && state.cursor ? '&cursor=' + encodeURIComponent(state.cursor) : '');
+  async function loadCategory(category, append) {
+    if (!state.connected || !state.authenticated || !category) return;
+    const cursor = append ? state.cursor : null;
+    const query = '/api/my-drive/assets?limit=50&category=' + encodeURIComponent(category) + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
     const data = await request(query);
     const incoming = Array.isArray(data.assets) ? data.assets : [];
     if (append) {
@@ -160,7 +191,9 @@
       state.assets = incoming;
     }
     state.cursor = typeof data.cursor === 'string' && data.cursor ? data.cursor : null;
+    state.categoryCursors[category] = state.cursor;
     renderAssets();
+    showMessage(category + ' loaded · ' + state.assets.length + ' resource(s).');
   }
 
   async function refreshState(force) {
@@ -181,7 +214,7 @@
       content.hidden = !state.authenticated;
       logoutButton.hidden = !state.authenticated;
       if (!state.authenticated) {
-        state.connected = false; state.assets = []; state.cursor = null; renderAssets();
+        state.connected = false; state.assets = []; state.cursor = null; state.activeCategory = null; renderAssets();
         showMessage('Enter your MAP132 Admin password to open My Drive.');
         return;
       }
@@ -194,23 +227,14 @@
         state.connected = false;
       }
       $('myDriveConnect').textContent = state.connected ? 'Reconnect Google Drive' : 'Connect Google Drive';
-      if (state.connected) {
-        try {
-          await loadAssets(false);
-          showMessage('Google Drive connected. Your saved resources are ready.');
-        } catch (assetError) {
-          state.assets = []; state.cursor = null; renderAssets();
-          showMessage(assetError.message || 'Google Drive resources could not be loaded. Reconnect Google Drive.', true);
-        }
-      } else {
-        state.assets = []; state.cursor = null; renderAssets();
-        showMessage('You are logged in. Connect Google Drive to import and retrieve resources.');
-      }
+      state.assets = []; state.cursor = null; state.activeCategory = null; state.categoryCursors = {}; renderAssets();
+      if (state.connected) showMessage('Google Drive connected. Choose a category to load its resources.');
+      else showMessage('You are logged in. Connect Google Drive to import and retrieve resources.');
     } catch (error) {
       state.authenticated = false;
       gate.hidden = false; content.hidden = true;
       logoutButton.hidden = true;
-      state.connected = false; state.assets = []; state.cursor = null; renderAssets();
+      state.connected = false; state.assets = []; state.cursor = null; state.activeCategory = null; renderAssets();
       showMessage(error.status === 401 ? 'Enter your MAP132 Admin password to open My Drive.' : (error.message || 'Admin login required. Please try again.'), true);
     } finally {
       state.refreshing = false;
@@ -241,7 +265,7 @@
     setBusy(true);
     try {
       await post('/api/admin/logout');
-      state.authenticated = false; state.connected = false; state.assets = []; state.cursor = null;
+      state.authenticated = false; state.connected = false; state.assets = []; state.cursor = null; state.activeCategory = null; state.categoryCursors = {};
       gate.hidden = false; content.hidden = true; logoutButton.hidden = true;
       renderAssets();
       showMessage('Logged out. My Drive is now locked.');
@@ -393,7 +417,7 @@
         }
       } catch (error) { failed++; }
     }
-    await loadAssets(false);
+    await reloadOpenCategory();
     showMessage('Folder sync complete: ' + saved + ' saved, ' + skipped + ' skipped/duplicate, ' + failed + ' failed. Only the selected folder was scanned.');
   }
 
@@ -562,9 +586,9 @@
   }
 
   async function loadMore() {
-    if (!state.cursor || state.busy) return;
+    if (!state.cursor || state.busy || !state.activeCategory) return;
     setBusy(true);
-    try { await loadAssets(true); }
+    try { await loadCategory(state.activeCategory, true); }
     catch (error) { showMessage(error.message || 'Could not load more saved resources.', true); }
     finally { setBusy(false); }
   }
