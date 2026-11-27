@@ -12,6 +12,7 @@ import "./auto-reel.css";
 import { closePhotoAssets, drawReelFrame, loadPhoto, type FrameSettings, type PhotoAsset, type ReelTheme } from "./engine";
 import { buildBeatAlignedTimeline, buildTimeline, frameCount } from "./timeline";
 import { recommendStoryOrder } from "./story-analysis";
+import { buildCinematicStory } from "./story-engine";
 import { generateCinematicScore, type ScoreMood } from "./soundtrack";
 
 const byId = <T extends HTMLElement>(id: string): T => {
@@ -49,6 +50,7 @@ const outputVideo = byId<HTMLVideoElement>("reelOutputVideo");
 const downloadLink = byId<HTMLAnchorElement>("downloadReel");
 
 let assets: PhotoAsset[] = [];
+let storyBeatByAsset = new Map<PhotoAsset, string>();
 let musicFile: File | null = null;
 let outputUrl: string | null = null;
 let loading = false;
@@ -142,8 +144,10 @@ async function acceptPhotos(files: FileList | File[]): Promise<void> {
       if (index % 4 === 0) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     }
     closePhotoAssets(assets);
-    const story = recommendStoryOrder(loaded.map((asset) => ({ asset, analysis: asset.analysis })));
+    const analysed = recommendStoryOrder(loaded.map((asset) => ({ asset, analysis: asset.analysis })));
+    const story = buildCinematicStory(analysed);
     assets = story.map((item) => item.asset);
+    storyBeatByAsset = new Map(story.map((item) => [item.asset, item.storyBeat]));
     photoGrid.replaceChildren();
     for (const asset of assets) {
       const card = document.createElement("div");
@@ -153,11 +157,11 @@ async function acceptPhotos(files: FileList | File[]): Promise<void> {
       image.alt = asset.file.name;
       const label = document.createElement("span");
       const role = asset.analysis.role.charAt(0).toUpperCase() + asset.analysis.role.slice(1);
-      label.textContent = asset.file.name + " · " + role + " · " + Math.round(asset.analysis.quality * 100) + "%";
+      label.textContent = (storyBeatByAsset.get(asset) ?? role) + " · " + asset.file.name + " · " + role + " · " + Math.round(asset.analysis.quality * 100) + "%";
       card.append(image, label);
       photoGrid.append(card);
     }
-    setStatus(assets.length + " photos analysed locally. A suggested visual arc is arranged from measurable composition, tonal and detail cues; no face or scene recognition is claimed. Processing stays in this browser.", "success");
+    setStatus(assets.length + " photos analysed locally and arranged into an Opening → Build-up → Highlight → Climax → Closing arc using composition, exposure, contrast, saturation, detail and tonal variety. No semantic/face AI is used; this is a heuristic editorial suggestion.", "success");
     updateControls();
   } catch (error) {
     for (const asset of loaded) closePhotoAssets([asset]);
