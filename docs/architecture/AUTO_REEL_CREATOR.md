@@ -1,7 +1,7 @@
 # MAP132 DIGITALS — Auto Reel Creator
 
 ## Scope
-Private browser-local photo-to-reel workflow under /auto-reel.html, linked from the Creator Workspace. The first implementation targets still photographs, automatic motion/framing, crossfade transitions, optional background music, theme overlays, preview scrubbing and MP4 export. There is no fixed photo-count limit; practical capacity depends on device memory and browser encoder support.
+Private browser-local photo-to-reel workflow under /auto-reel.html, linked from the Creator Workspace. The first implementation targets still photographs, automatic motion/framing, varied crossfade/curtain/radial transitions, editorial title cards, subtle film-grain and light-leak finishing, optional background music with fade-in/fade-out, theme grading, preview scrubbing and MP4 export. There is no fixed photo-count limit; practical capacity depends on device memory and browser encoder support.
 
 ## Open-source foundation and attribution
 - Rendering concepts are adapted from PhantomAnas/Slideshow-Maker, an MIT-licensed desktop slideshow project: Ken Burns motion, blurred-background fill, deterministic timeline math, crossfades, exact-duration calculation and music trimming/fade. Its PySide6 desktop UI and Python runtime are not imported into the website.
@@ -13,7 +13,8 @@ Private browser-local photo-to-reel workflow under /auto-reel.html, linked from 
 Photo decoding, canvas composition, optional audio decoding and video encoding run in the user's browser. Photos and music are not uploaded to MAP132 endpoints. Fonts are loaded from Google Fonts for the title treatment; system serif fallbacks remain available if that service is blocked.
 
 ## Current limitations
-- Still-photo input only in this first prototype. Video-clip ingestion, automatic beat detection, local face-aware framing and advanced AI story selection are not claimed as implemented.
+- Still-photo input only in this prototype. Video-clip ingestion, automatic beat detection, local face-aware framing and advanced AI story selection are not implemented or claimed.
+- Supported duration choices are exactly 30, 60, 90 and 120 seconds. Full HD (1080p) is the default export profile; 720p remains an optional profile.
 - MP4 codec support depends on browser/device WebCodecs availability. The UI reports unsupported encoders instead of using a paid fallback.
 - 1080p rendering can be slow or memory-intensive on mobile devices; Auto quality selects a lower profile on small/low-memory devices.
 - Upload order is preserved. Local image scoring is used for analysis feedback, not face recognition or a claim of AI understanding.
