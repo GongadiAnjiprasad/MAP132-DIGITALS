@@ -281,14 +281,33 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .mydrive-category-button.active{border-color:var(--gold);background:#d7b47718;color:var(--gold)}
 .mydrive-category-button.active:after{content:'−'}
 @media(max-width:650px){.mydrive-category-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mydrive-category-button{font-size:11px;padding:10px}}
-</style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
-<section class="welcome"><div class="kicker">Private creator area · Workspace</div><h1>Your creative control room.</h1><p>Organise your brand resources, editing references, reusable assets and project links in one place.</p></section>
-<nav class="resource-switcher" aria-label="Choose resource library">
- <button type="button" class="resource-pill active" data-resource-view="my-drive" aria-pressed="true"><span class="resource-pill-icon">☁</span><strong>My Drive</strong></button>
- <button type="button" class="resource-pill ai-command-tab" id="aiCommandCenterTab" data-resource-view="ai-command-center" aria-pressed="false"><span class="resource-pill-icon">✦</span><strong>Agent Health</strong></button>
-</nav>
 
-<section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" hidden>
+/* MAP132 private workspace: website-style internal page navigation */
+.workspace-page-nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 16px;margin:0 -1px 24px;background:rgba(9,11,16,.94);backdrop-filter:blur(18px);border:1px solid rgba(232,199,122,.24);border-radius:18px;box-shadow:0 12px 32px #0005}
+.workspace-page-brand{font-size:16px;font-weight:900;letter-spacing:.12em;white-space:nowrap}.workspace-page-brand span{color:var(--gold)}.workspace-page-brand small{font-size:9px;color:var(--muted);font-weight:500;letter-spacing:.08em}
+.workspace-page-links{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}.workspace-page-link{min-height:38px;padding:9px 16px;border:1px solid transparent;border-radius:999px;background:transparent;color:#c8c5bd;font-size:11px;font-weight:700;letter-spacing:.04em}.workspace-page-link:hover{border-color:var(--line);color:var(--ink);background:#ffffff08}.workspace-page-link.active{background:var(--gold);border-color:var(--gold);color:#17130f;box-shadow:0 4px 16px #d7b4772b}
+.workspace-private-mark{font-size:9px;letter-spacing:.13em;color:var(--gold);white-space:nowrap}.workspace-home-page{min-height:55vh}.workspace-home-page .welcome{padding:clamp(48px,8vw,100px) 0 36px}.workspace-home-page .welcome h1{max-width:850px}.workspace-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:8px 0 36px}.workspace-home-card{display:flex;flex-direction:column;align-items:flex-start;min-height:220px;padding:24px;text-align:left;border:1px solid rgba(232,199,122,.28);border-radius:18px;background:radial-gradient(ellipse at 100% 0%,#d7b47712,transparent 55%),linear-gradient(145deg,#171a21,#101217);color:var(--ink);box-shadow:inset 0 1px 0 #ffffff0a,0 12px 28px #0003;transition:transform .2s,border-color .2s,background .2s}.workspace-home-card:hover{transform:translateY(-3px);border-color:#d7b477aa;background:radial-gradient(ellipse at 100% 0%,#d7b47720,transparent 58%),linear-gradient(145deg,#1c2028,#101217)}.workspace-home-icon{font-size:25px;color:var(--gold);margin-bottom:18px}.workspace-home-eyebrow{font-size:9px;letter-spacing:.16em;color:var(--gold);margin-bottom:8px}.workspace-home-card strong{font-size:22px;letter-spacing:-.03em}.workspace-home-card small{max-width:440px;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.65}.workspace-home-open{margin-top:auto;padding-top:22px;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.04em}
+.workspace-home-page[hidden],.resource-panel[hidden]{display:none!important}
+@media(max-width:760px){.workspace-page-nav{position:relative;flex-wrap:wrap;padding:12px}.workspace-page-brand{flex:1}.workspace-private-mark{order:2;width:100%;padding:2px 4px}.workspace-page-links{order:3;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.workspace-page-link{padding:9px 5px;font-size:10px}.workspace-home-grid{grid-template-columns:1fr}.workspace-home-card{min-height:190px;padding:20px}}
+</style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
+<nav class="workspace-page-nav" aria-label="Workspace pages">
+ <a class="workspace-page-brand" href="?workspacePage=home" data-workspace-link="home">MAP<span>132</span> <small>DIGITALS</small></a>
+ <div class="workspace-page-links">
+  <button type="button" class="workspace-page-link active" data-workspace-page="home" aria-current="page">Home</button>
+  <button type="button" class="workspace-page-link" data-workspace-page="my-drive" data-resource-view="my-drive">My Drive</button>
+  <button type="button" class="workspace-page-link ai-command-tab" id="aiCommandCenterTab" data-workspace-page="agent-health" data-resource-view="ai-command-center">Agent Health</button>
+ </div>
+ <span class="workspace-private-mark">PRIVATE WORKSPACE</span>
+</nav>
+<section class="workspace-home-page" id="workspaceHomePage" data-workspace-page-panel="home">
+ <section class="welcome"><div class="kicker">MAP132 · PRIVATE CREATOR AREA</div><h1>Your creative control room.</h1><p>One private space for your creative resources and workspace health. Choose a page to continue your work.</p></section>
+ <div class="workspace-home-grid">
+  <button type="button" class="workspace-home-card" data-workspace-page="my-drive"><span class="workspace-home-icon">☁</span><span class="workspace-home-eyebrow">RESOURCE LIBRARY</span><strong>My Drive</strong><small>Browse your creative assets, fonts, SFX, images and videos.</small><span class="workspace-home-open">Open page ↗</span></button>
+  <button type="button" class="workspace-home-card" data-workspace-page="agent-health"><span class="workspace-home-icon">✦</span><span class="workspace-home-eyebrow">SYSTEM MONITORING</span><strong>Agent Health</strong><small>Check private agent status, queue connectivity and task history.</small><span class="workspace-home-open">Open page ↗</span></button>
+ </div>
+</section>
+
+<section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" data-workspace-page-panel="agent-health" hidden>
  <div class="ai-command-head"><div><div class="kicker">MAP132 · PRIVATE WORKSPACE</div><h2>AI Command Center</h2><p>Tell MAP132 what you want done. The coordinator will organise the work and show you a simple result.</p></div><span class="ai-private-pill">PRIVATE</span></div>
  <div class="ai-command-notice" role="status"><strong id="aiCommandCenterAccess">Checking private access…</strong><span id="aiCommandCenterRuntime">Your work stays inside the private Editor Workspace.</span></div>
  <div class="ai-command-stats" aria-label="Agent health status"><article><small>AI EXECUTION</small><strong id="agentHealthExecution">Checking…</strong><span id="agentHealthExecutionDetail">Checking runtime</span></article><article><small>QUEUE</small><strong id="agentHealthQueue">Checking…</strong><span id="agentHealthQueueDetail">Checking backend</span></article><article><small>LAST TASK</small><strong id="agentHealthLastTask">No tasks yet</strong><span id="agentHealthLastTaskDetail">Task history is loading</span></article><article><small>INTERNAL RESERVE ESTIMATE</small><strong id="agentHealthBudget">Checking…</strong><span id="agentHealthBudgetDetail">Daily reserve cap</span></article></div>
@@ -307,7 +326,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 
-<section class="mydrive-panel resource-panel" id="myDrivePanel" data-resource-panel="my-drive" hidden>
+<section class="mydrive-panel resource-panel" id="myDrivePanel" data-resource-panel="my-drive" data-workspace-page-panel="my-drive" hidden>
  <div class="mydrive-head"><h2>☁ My Drive Resource Library</h2><span class="kicker">PRIVATE · READ ONLY · IMPORT</span></div>
  <p class="mydrive-sub">Choose one folder from your Google Drive. MAP132 scans only that folder and its nested folders, sorts supported files into categories, and saves copies in your private “MAP132 Workspace” folder. Original Drive files are never changed.</p>
  <div class="mydrive-gate" id="myDriveGate">
@@ -329,8 +348,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 </main><script>
-// Switch the two resource libraries in-place without scrolling the workspace.
-(()=>{const buttons=[...document.querySelectorAll('[data-resource-view]')],panels=[...document.querySelectorAll('[data-resource-panel]')];if(!buttons.length||!panels.length)return;function show(view){buttons.forEach(b=>{const active=b.dataset.resourceView===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});panels.forEach(p=>{p.hidden=p.dataset.resourcePanel!==view})}document.querySelector('.resource-switcher').addEventListener('click',e=>{const b=e.target.closest('[data-resource-view]');if(b)show(b.dataset.resourceView)});show('my-drive')})();
+// Website-style page navigation contained entirely inside the private workspace.
+(()=>{const links=[...document.querySelectorAll('[data-workspace-page]')],panels=[...document.querySelectorAll('[data-workspace-page-panel]')];if(!links.length||!panels.length)return;const allowed=new Set(['home','my-drive','agent-health']);function render(page){if(!allowed.has(page))page='home';links.forEach(b=>{const active=b.dataset.workspacePage===page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});panels.forEach(p=>{p.hidden=p.dataset.workspacePagePanel!==page});document.title=(page==='home'?'Home':page==='my-drive'?'My Drive':'Agent Health')+' · MAP132 DIGITALS Workspace';window.scrollTo(0,0);}function navigate(page,push=true){if(!allowed.has(page))page='home';if(push){const url=new URL(location.href);url.searchParams.set('workspacePage',page);history.pushState({workspacePage:page},'',url)}render(page)}document.addEventListener('click',event=>{const link=event.target.closest('[data-workspace-page]');if(link){event.preventDefault();navigate(link.dataset.workspacePage,true)}});window.addEventListener('popstate',()=>render(new URLSearchParams(location.search).get('workspacePage')||'home'));const initial=new URLSearchParams(location.search).get('workspacePage')||'home';render(initial);})();
 </script><script>
 // Show the AI Command Center tab only for a valid MAP132 admin session.
 // The isolated preview has a preview-only, read-only marker endpoint; production does not.
