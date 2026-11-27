@@ -5,7 +5,7 @@
   if (!panel || panel.dataset.initialized) return;
   panel.dataset.initialized = 'true';
 
-  const state = { authenticated: false, connected: false, busy: false, refreshing: false, assets: [], cursor: null, activeCategory: null, categoryCursors: {}, pickerPromise: null, refreshPromise: null };
+  const state = { authenticated: false, connected: false, demo: false, busy: false, refreshing: false, assets: [], cursor: null, activeCategory: null, categoryCursors: {}, pickerPromise: null, refreshPromise: null };
   const status = $('myDriveStatus');
   const loginForm = $('myDriveLoginForm');
   const loginPassword = $('myDriveAdminPassword');
@@ -53,12 +53,12 @@
       const button = $(id);
       if (!button) return;
       const requiresConnection = id === 'myDrivePicker';
-      button.disabled = value || (requiresConnection && !state.connected);
+      button.disabled = value || (requiresConnection && (!state.connected || state.demo)) || (id === 'myDriveConnect' && state.demo);
     });
     const zip = $('myDriveLocalZip');
-    if (zip) zip.disabled = value || !state.connected;
+    if (zip) zip.disabled = value || !state.connected || state.demo;
     const zipButton = $('myDriveChooseZip');
-    if (zipButton) zipButton.disabled = value || !state.connected;
+    if (zipButton) zipButton.disabled = value || !state.connected || state.demo;
   }
 
   function make(tag, className, text) {
@@ -211,6 +211,7 @@
     try {
       const session = await request('/api/admin/session');
       state.authenticated = Boolean(session.authenticated);
+      state.demo = Boolean(session.demo);
       gate.hidden = state.authenticated;
       content.hidden = !state.authenticated;
       logoutButton.hidden = !state.authenticated;
@@ -222,17 +223,21 @@
       try {
         const drive = await request('/api/my-drive/session');
         state.connected = Boolean(drive.connected);
+        state.demo = state.demo || Boolean(drive.demo);
       } catch (driveError) {
         // Google Drive may be disconnected/expired while the MAP132 Admin
         // session is still valid. Do not turn a Drive-session 401 into Admin logout.
         state.connected = false;
       }
-      $('myDriveConnect').textContent = state.connected ? 'Reconnect Google Drive' : 'Connect Google Drive';
+      $('myDriveConnect').textContent = state.demo ? 'Google Drive disabled in preview' : (state.connected ? 'Reconnect Google Drive' : 'Connect Google Drive');
+      setBusy(false);
       state.assets = []; state.cursor = null; state.activeCategory = null; state.categoryCursors = {}; renderAssets();
-      if (state.connected) showMessage('Google Drive connected. Choose a category to load its resources.');
+      if (state.demo) showMessage('Demo preview unlocked. Choose a category to load sample resources; Google Drive and imports are disabled.');
+      else if (state.connected) showMessage('Google Drive connected. Choose a category to load its resources.');
       else showMessage('You are logged in. Connect Google Drive to import and retrieve resources.');
     } catch (error) {
       state.authenticated = false;
+      state.demo = false;
       gate.hidden = false; content.hidden = true;
       logoutButton.hidden = true;
       state.connected = false; state.assets = []; state.cursor = null; state.activeCategory = null; renderAssets();
@@ -266,7 +271,7 @@
     setBusy(true);
     try {
       await post('/api/admin/logout');
-      state.authenticated = false; state.connected = false; state.assets = []; state.cursor = null; state.activeCategory = null; state.categoryCursors = {};
+      state.authenticated = false; state.connected = false; state.demo = false; state.assets = []; state.cursor = null; state.activeCategory = null; state.categoryCursors = {};
       gate.hidden = false; content.hidden = true; logoutButton.hidden = true;
       renderAssets();
       showMessage('Logged out. My Drive is now locked.');
