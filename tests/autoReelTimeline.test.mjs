@@ -10,6 +10,17 @@ test("timeline solves exact requested duration for any positive photo count", ()
   }
 });
 
+test("all supported reel durations preserve exact timeline length", () => {
+  for (const duration of [30, 60, 90, 120]) {
+    for (const count of [1, 2, 15, 100]) {
+      const timeline = buildTimeline(count, duration, 0.38);
+      assert.equal(timeline.slots.length, count);
+      assert.ok(Math.abs(timeline.total - duration) < 1e-8);
+      assert.equal(frameCount(duration, 30), duration * 30);
+    }
+  }
+});
+
 test("single-photo reel has no transition and fills the requested duration", () => {
   const timeline = buildTimeline(1, 18, 0.38);
   assert.equal(timeline.transition, 0);
