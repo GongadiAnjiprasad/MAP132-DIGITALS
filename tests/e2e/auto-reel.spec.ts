@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+
+const tinyPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGPcUhHAgA0wYRUdtBIALWMBjNZFX5QAAAAASUVORK5CYII=",
+  "base64",
+);
+
+test("auto reel workspace loads and accepts a dynamic photo collection", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  await expect(page.getByRole("heading", { name: "Auto Reel Creator" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /generate cinematic reel/i })).toBeDisabled();
+
+  await page.locator("#reelPhotos").setInputFiles([
+    { name: "couple-01.png", mimeType: "image/png", buffer: tinyPng },
+    { name: "couple-02.png", mimeType: "image/png", buffer: tinyPng },
+    { name: "couple-03.png", mimeType: "image/png", buffer: tinyPng },
+  ]);
+
+  await expect(page.locator("#photoCount")).toContainText("3 photos ready");
+  await expect(page.getByRole("button", { name: /generate cinematic reel/i })).toBeEnabled();
+  await expect(page.locator("#photoGrid .photo-thumb")).toHaveCount(3);
+  await expect(page.locator("#photoGrid .photo-thumb").nth(0)).toContainText("Opening");
+  await expect(page.locator("#photoGrid .photo-thumb").nth(1)).toContainText("Highlight");
+  await expect(page.locator("#photoGrid .photo-thumb").nth(2)).toContainText("Closing");
+});
+
+test("auto reel duration and aspect controls are available without a fixed photo limit", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  await expect(page.locator("#reelDuration option")).toHaveCount(4);
+  const durationValues = await page.locator("#reelDuration option").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+  expect(durationValues).toEqual(["30", "60", "90", "120"]);
+  await expect(page.locator("#reelDuration")).toHaveValue("30");
+  for (const duration of ["60", "90", "120", "30"]) {
+    await page.locator("#reelDuration").selectOption(duration);
+    await expect(page.locator("#reelDuration")).toHaveValue(duration);
+  }
+  await expect(page.locator("#reelAspect option")).toHaveCount(4);
+  await expect(page.getByText(/no fixed photo-count limit/i)).toBeVisible();
+});
+
+test("auto reel offers a locally generated soundtrack and user-uploaded music", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  await expect(page.locator("#reelSoundtrackMode")).toHaveValue("generate");
+  await expect(page.locator("#reelScoreMood")).toBeVisible();
+  await expect(page.locator("#reelScoreMood option")).toHaveCount(3);
+  await page.locator("#reelSoundtrackMode").selectOption("upload");
+  await expect(page.locator("#reelMusic")).toBeVisible();
+  await expect(page.locator("#reelScoreMood")).toBeHidden();
+  await page.locator("#reelSoundtrackMode").selectOption("generate");
+  await expect(page.locator("#reelScoreMood")).toBeVisible();
+});
+
+test("all cinematic soundtrack moods are selectable", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  for (const mood of ["romantic", "epic", "dreamy"]) {
+    await page.locator("#reelScoreMood").selectOption(mood);
+    await expect(page.locator("#reelScoreMood")).toHaveValue(mood);
+  }
+});
