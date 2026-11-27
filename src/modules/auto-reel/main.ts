@@ -176,8 +176,9 @@ async function prepareMusic(file: File, duration: number): Promise<AudioBuffer> 
       for (let index = 0; index < length; index += 1) {
         const sourceSample = source[index % source.length] ?? 0;
         const seconds = index / decoded.sampleRate;
-        const fade = seconds > fadeStart ? Math.max(0, (duration - seconds) / fadeSeconds) : 1;
-        target[index] = sourceSample * 0.88 * fade;
+        const fadeOut = seconds > fadeStart ? Math.max(0, (duration - seconds) / fadeSeconds) : 1;
+        const fadeIn = Math.min(1, seconds / Math.min(1.25, duration * 0.12));
+        target[index] = sourceSample * 0.88 * fadeIn * fadeOut;
       }
     }
     return result;
