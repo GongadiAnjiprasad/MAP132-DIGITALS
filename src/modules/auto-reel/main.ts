@@ -14,6 +14,7 @@ import { buildBeatAlignedTimeline, buildTimeline, frameCount } from "./timeline"
 import { recommendStoryOrder } from "./story-analysis";
 import { buildCinematicStory } from "./story-engine";
 import { generateCinematicScore, type ScoreMood } from "./soundtrack";
+import { mixPageTurnSfx, pageTurnTimes } from "./album-flip";
 
 const byId = <T extends HTMLElement>(id: string): T => {
   const element = document.getElementById(id);
@@ -30,6 +31,7 @@ const uploadMusicField = byId<HTMLDivElement>("uploadMusicField");
 const durationSelect = byId<HTMLSelectElement>("reelDuration");
 const aspectSelect = byId<HTMLSelectElement>("reelAspect");
 const qualitySelect = byId<HTMLSelectElement>("reelQuality");
+const modeSelect = byId<HTMLSelectElement>("reelMode");
 const themeSelect = byId<HTMLSelectElement>("reelTheme");
 const titleInput = byId<HTMLInputElement>("reelTitle");
 const endingInput = byId<HTMLInputElement>("reelEnding");
@@ -80,6 +82,7 @@ function frameSettings(width: number, height: number, duration: number): FrameSe
     theme: themeSelect.value as ReelTheme,
     title: titleInput.value || "Eternal Love",
     ending: endingInput.value || "Together, Forever.",
+    mode: modeSelect.value as "album" | "cinematic",
   };
 }
 
@@ -93,7 +96,7 @@ function drawPreview(time = Number(scrubber.value || 0)): void {
   const height = aspectSelect.value === "16:9" ? 203
     : aspectSelect.value === "1:1" ? 360
       : aspectSelect.value === "4:5" ? 450 : 640;
-  previewCanvas.width = width;
+  previewCanvas.dataset.mode = modeSelect.value;\n  previewCanvas.width = width;
   previewCanvas.height = height;
   previewCanvas.style.aspectRatio = width + " / " + height;
   previewLayer.width = width;
@@ -310,7 +313,7 @@ async function renderReel(): Promise<void> {
     outputPanel.hidden = false;
     progressLabel.textContent = "Finished · MP4 ready";
     progressFill.style.width = "100%";
-    setStatus("Your " + duration + "-second reel is ready with " + (useGeneratedScore ? "an original locally synthesized score" : musicFile ? "your selected soundtrack" : "no soundtrack") + ". Rendered locally in your browser.", "success");
+    setStatus("Your " + duration + "-second " + (albumMode ? "cinematic album flip" : "reel") + " is ready with " + (useGeneratedScore ? "an original locally synthesized score" : musicFile ? "your selected soundtrack" : albumMode ? "synchronized paper-turn sound effects" : "no soundtrack") + ". Rendered locally in your browser.", "success");
     outputPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (error) {
     try { videoSource?.close(); } catch { /* already closed */ }
@@ -345,7 +348,7 @@ durationSelect.addEventListener("change", () => {
   }
 });
 
-for (const control of [aspectSelect, themeSelect, titleInput, endingInput]) {
+for (const control of [aspectSelect, themeSelect, titleInput, endingInput, modeSelect]) {
   control.addEventListener("input", () => {
     try { updateControls(); } catch (error) {
       setStatus(error instanceof Error ? error.message : "Check your reel settings.", "error");
