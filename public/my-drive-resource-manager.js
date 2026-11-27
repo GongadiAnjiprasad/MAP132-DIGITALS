@@ -162,7 +162,7 @@
     return card;
   }
   async function previewFont(asset, sample, button) {
-    button.disabled = true;
+    if (button) button.disabled = true;
     try {
       const response = await fetch(assetUrl(asset), { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) throw new Error('Could not retrieve this font from Google Drive.');
@@ -175,7 +175,7 @@
       showMessage('Font preview loaded: ' + asset.name);
     } catch (error) {
       showMessage(error.message || 'Font preview failed.', true);
-    } finally { button.disabled = false; }
+    } finally { if (button) button.disabled = false; }
   }
 
   async function loadCategory(category, append) {
@@ -183,6 +183,7 @@
     const cursor = append ? state.cursor : null;
     const query = '/api/my-drive/assets?limit=50&category=' + encodeURIComponent(category) + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
     const data = await request(query);
+    if (state.activeCategory !== category) return;
     const incoming = Array.isArray(data.assets) ? data.assets : [];
     if (append) {
       const ids = new Set(state.assets.map(asset => asset.id));
