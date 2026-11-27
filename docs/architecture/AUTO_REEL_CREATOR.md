@@ -17,7 +17,7 @@ Photo decoding, canvas composition, optional audio decoding and video encoding r
 - Supported duration choices are exactly 30, 60, 90 and 120 seconds. Full HD (1080p) is the default export profile; 720p remains an optional profile.
 - MP4 codec support depends on browser/device WebCodecs availability. The UI reports unsupported encoders instead of using a paid fallback.
 - 1080p rendering can be slow or memory-intensive on mobile devices; Auto quality selects a lower profile on small/low-memory devices.
-- Upload order is preserved. Local image scoring is used for analysis feedback, not face recognition or a claim of AI understanding.
+- Local analysis measures luminance distribution, contrast, edge detail, saturation, aspect ratio, a coarse center-vs-edge composition cue and tonal histogram similarity. It recommends an establishing/portrait/detail-oriented editorial sequence and groups likely tonal near-duplicates at the end. It does not identify faces, understand scene semantics, infer relationships, or detect emotions. The recommendation is heuristic and should be reviewed by the creator.
 
 ## Verification gates
 - Unit tests cover duration math, transition states and frame counts for 1, 2, 15, 100 and 125 photos.
