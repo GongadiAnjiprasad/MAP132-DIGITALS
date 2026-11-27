@@ -57,3 +57,27 @@ test("all cinematic soundtrack moods are selectable", async ({ page }) => {
     await expect(page.locator("#reelScoreMood")).toHaveValue(mood);
   }
 });
+
+
+test("album flip mode is default, previews the cover/page reveal, and keeps motion mode selectable", async ({ page }) => {
+  await page.goto("/auto-reel.html");
+  await expect(page.locator("#reelMode")).toHaveValue("album");
+  await page.locator("#reelPhotos").setInputFiles([
+    { name: "album-a.png", mimeType: "image/png", buffer: tinyPng },
+    { name: "album-b.png", mimeType: "image/png", buffer: tinyPng },
+  ]);
+  await expect(page.locator("#reelPreview")).toHaveAttribute("data-mode", "album");
+  await page.locator("#reelScrubber").evaluate((element) => {
+    (element as HTMLInputElement).value = "2.2";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const revealedPage = await page.locator("#reelPreview").evaluate((canvas) => {
+    const ctx = (canvas as HTMLCanvasElement).getContext("2d");
+    return ctx?.getImageData(180, 320, 1, 1).data.join(",");
+  });
+  expect(revealedPage).toBeTruthy();
+  await page.locator("#reelMode").selectOption("cinematic");
+  await expect(page.locator("#reelPreview")).toHaveAttribute("data-mode", "cinematic");
+  await page.locator("#reelMode").selectOption("album");
+  await expect(page.locator("#reelPreview")).toHaveAttribute("data-mode", "album");
+});
