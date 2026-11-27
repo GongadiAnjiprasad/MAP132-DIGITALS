@@ -1,7 +1,7 @@
 # MAP132 DIGITALS — Auto Reel Creator
 
 ## Scope
-Private browser-local photo-to-reel workflow under /auto-reel.html, linked from the Creator Workspace. The first implementation targets still photographs, automatic motion/framing, varied crossfade/curtain/radial transitions, editorial title cards, subtle film-grain and light-leak finishing, optional background music with fade-in/fade-out, theme grading, preview scrubbing and MP4 export. There is no fixed photo-count limit; practical capacity depends on device memory and browser encoder support.
+Private browser-local photo-to-reel workflow under /auto-reel.html, linked from the Creator Workspace. The current implementation targets still photographs, six varied camera-motion paths, crossfade/curtain/radial transitions, editorial title cards, subtle film-grain and light-leak finishing, theme grading, preview scrubbing and MP4 export. It can synthesize an original instrumental score locally in the browser (romantic, epic or dreamy), or accept a user-provided music track with fade-in/fade-out and duration matching. Generated-score photo changes are aligned to a tempo grid when the photo count permits; excessive photo counts fall back to an evenly timed sequence. There is no fixed photo-count limit; practical capacity depends on device memory and browser encoder support.
 
 ## Open-source foundation and attribution
 - Rendering concepts are adapted from PhantomAnas/Slideshow-Maker, an MIT-licensed desktop slideshow project: Ken Burns motion, blurred-background fill, deterministic timeline math, crossfades, exact-duration calculation and music trimming/fade. Its PySide6 desktop UI and Python runtime are not imported into the website.
