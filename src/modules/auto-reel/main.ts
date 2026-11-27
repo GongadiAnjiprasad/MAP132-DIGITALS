@@ -89,9 +89,10 @@ function frameSettings(width: number, height: number, duration: number): FrameSe
 function drawPreview(time = Number(scrubber.value || 0)): void {
   if (!assets.length) return;
   const duration = getDuration();
+  const requestedTransition = modeSelect.value === "album" ? 0.72 : 0.38;
   const timeline = soundtrackMode.value === "generate"
-    ? buildBeatAlignedTimeline(assets.length, duration, scoreMood.value === "epic" ? 92 : scoreMood.value === "dreamy" ? 76 : 84, 0.42)
-    : buildTimeline(assets.length, duration, 0.38);
+    ? buildBeatAlignedTimeline(assets.length, duration, scoreMood.value === "epic" ? 92 : scoreMood.value === "dreamy" ? 76 : 84, requestedTransition)
+    : buildTimeline(assets.length, duration, requestedTransition);
   const width = 360;
   const height = aspectSelect.value === "16:9" ? 203
     : aspectSelect.value === "1:1" ? 360
@@ -231,9 +232,10 @@ async function renderReel(): Promise<void> {
     const height = dimensions.height;
     const fps = 30;
     const totalFrames = frameCount(duration, fps);
+    const requestedTransition = modeSelect.value === "album" ? 0.72 : 0.38;
     const timeline = soundtrackMode.value === "generate"
-      ? buildBeatAlignedTimeline(assets.length, duration, scoreMood.value === "epic" ? 92 : scoreMood.value === "dreamy" ? 76 : 84, 0.42)
-      : buildTimeline(assets.length, duration, 0.38);
+      ? buildBeatAlignedTimeline(assets.length, duration, scoreMood.value === "epic" ? 92 : scoreMood.value === "dreamy" ? 76 : 84, requestedTransition)
+      : buildTimeline(assets.length, duration, requestedTransition);
     const settings = frameSettings(width, height, duration);
     const renderCanvas = document.createElement("canvas");
     renderCanvas.width = width;
@@ -252,7 +254,8 @@ async function renderReel(): Promise<void> {
     }
 
     const useGeneratedScore = soundtrackMode.value === "generate";
-    const hasAudio = useGeneratedScore || Boolean(musicFile);
+    const albumMode = modeSelect.value === "album";
+    const hasAudio = useGeneratedScore || Boolean(musicFile) || albumMode;
     const audioCodec = hasAudio ? await getFirstEncodableAudioCodec(["aac", "opus"]) : null;
     if (hasAudio && !audioCodec) {
       throw new Error("This browser cannot encode audio. Try a current version of Chrome or render without a soundtrack.");
@@ -276,9 +279,17 @@ async function renderReel(): Promise<void> {
 
     if (audioSource) {
       setStatus(useGeneratedScore ? "Composing an original soundtrack locally…" : "Preparing your selected music track…");
-      const audioBuffer = useGeneratedScore
-        ? await generateCinematicScore(duration, scoreMood.value as ScoreMood)
-        : await prepareMusic(musicFile as File, duration);
+      let audioBuffer: AudioBuffer;
+      if (useGeneratedScore) audioBuffer = await generateCinematicScore(duration, scoreMood.value as ScoreMood);
+      else if (musicFile) audioBuffer = await prepareMusic(musicFile, duration);
+      else {
+        const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioContextClass) throw new Error("Audio processing is unavailable for page-turn effects.");
+        const silenceContext = new AudioContextClass();
+        audioBuffer = silenceContext.createBuffer(2, Math.ceil(duration * silenceContext.sampleRate), silenceContext.sampleRate);
+        await silenceContext.close();
+      }
+      if (albumMode) mixPageTurnSfx(audioBuffer, pageTurnTimes(timeline.slots, duration));
       await audioSource.add(audioBuffer);
       audioSource.close();
       if (audioCodec === "opus") {
