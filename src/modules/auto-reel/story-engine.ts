@@ -33,7 +33,7 @@ export function scoreForBeat(analysis: VisualAnalysis, beat: StoryBeat): number 
     case "Opening":
       return quality * .24 + composition * .24 + establishing * .28 + versatility * .12 + exposure * .12;
     case "Build-up":
-      return quality * .2 + detail * .3 + versatility * .22 + contrast * .14 + saturation * .14 - portrait * .18 - saturation * .18;
+      return quality * .2 + detail * .3 + versatility * .22 + contrast * .14 + saturation * .14 - portrait * .18 - saturation * .35;
     case "Highlight":
       return quality * .2 + portrait * .24 + saturation * .2 + composition * .2 + contrast * .16;
     case "Climax":
