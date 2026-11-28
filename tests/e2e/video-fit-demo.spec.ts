@@ -9,6 +9,11 @@ test('Portfolio video-fit demo plays local landscape and portrait clips without 
 
   const landscape = videos.nth(0);
   const portrait = videos.nth(1);
+  for (const video of [landscape, portrait]) {
+    await video.evaluate((element: HTMLVideoElement) => { element.preload = 'auto'; element.load(); });
+    await expect.poll(() => video.evaluate(element => element.videoWidth > 0)).toBeTruthy();
+  }
+
   await expect(landscape).toHaveJSProperty('videoWidth', 320);
   await expect(landscape).toHaveJSProperty('videoHeight', 180);
   await expect(portrait).toHaveJSProperty('videoWidth', 180);
