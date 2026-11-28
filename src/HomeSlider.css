@@ -58,6 +58,8 @@
 .ms-project-frame{height:190px;position:relative;overflow:hidden;background:#171b22;border:1px solid var(--ms-line)}
 .ms-project-frame>span{position:absolute;top:9px;left:9px;padding:6px 8px;background:#090b10d9;color:var(--ms-gold);font-size:8px;letter-spacing:1px}
 .ms-project-media{width:100%;height:100%;object-fit:cover;border:0}
+/* Portfolio video players must preserve the complete source frame; images keep cover. */
+.ms-project-frame>video.ms-project-media{object-fit:contain;object-position:center;background:#05080d}
 .ms-project-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--ms-gold)}
 .ms-project-empty span{font-size:8px;letter-spacing:1.4px}
 .ms-project-card h3{margin:10px 0 4px;font:700 13px 'Manrope',sans-serif}
