@@ -598,7 +598,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <span className="ms-preview-swipe-hint ms-preview-swipe-right" aria-hidden="true"><ArrowRight size={25}/></span>
         </div>
         <div className="ms-preview-count">{String(heroDrivePreviewItems.length ? activePreviewVideoIndex + 1 : 1).padStart(2, '0')} / {String(heroDrivePreviewItems.length || 1).padStart(2, '0')}</div>
-        <p className="ms-preview-disclaimer">{heroDrivePreview ? [heroDrivePreview.title, heroDrivePreview.category, heroDrivePreview.description].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
+        <p className="ms-preview-disclaimer">{heroDrivePreview ? [heroDrivePreview.title, heroDrivePreview.category, projectDescription(heroDrivePreview)].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
       </div>
     </div>}
     <div className="ms-controls">
