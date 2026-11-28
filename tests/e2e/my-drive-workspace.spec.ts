@@ -16,6 +16,9 @@ test('Workspace opens as a private multi-page mini-site with Home, My Drive and 
   await page.goto('/workspace.html');
   await expect(page.locator('[data-workspace-page="home"]')).toBeVisible();
   await expect(page.locator('#workspaceHomePage')).toBeVisible();
+  await expect(page.locator('#workspaceHomePage .workspace-home-card')).toHaveCount(0);
+  await expect(page.locator('#workspaceHomePage')).not.toContainText('My Drive');
+  await expect(page.locator('#workspaceHomePage')).not.toContainText('Agent Health');
   await expect(page.locator('[data-resource-view="my-drive"]')).toBeVisible();
   await expect(page.locator('[data-resource-view="ai-command-center"]')).toBeVisible();
   await expect(page.locator('[data-resource-view="sounds"]')).toHaveCount(0);
