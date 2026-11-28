@@ -118,7 +118,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 @media(max-width:700px){.head{padding:12px 14px}.brand img{width:38px;height:38px}.brand b{font-size:11px}.brand small{font-size:9px}.status{font-size:9px;padding:7px 9px}main{padding:18px 12px}.intro{display:block}.controls{margin-top:14px}.frame-wrap{height:calc(100vh - 255px);min-height:460px;padding:7px;border-radius:12px}.foot{display:block}.foot span{display:block;margin-top:4px}}
 
 /* Preview annotation workspace */
-.annotation-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;margin:0 0 14px;padding:13px;border:1px solid #ffffff24;border-radius:12px;background:#101827}
+.annotation-tools{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;margin:0 0 14px;padding:15px;border:1px solid #ffcb7880;border-radius:12px;background:#101827f5;box-shadow:0 8px 28px #0009;backdrop-filter:blur(14px)}
 .annotation-tools h2{margin:0 0 5px;font-size:13px;color:#ffcb78}.annotation-tools p{margin:0;color:#aab6c8;font-size:11px;line-height:1.5}
 .annotation-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .annotation-actions button,.annotation-tools select,.annotation-tools input{border:1px solid #ffffff2a;background:#0b101b;color:#edf2fa;padding:9px 11px;border-radius:8px;font-size:11px;min-height:36px}
@@ -146,11 +146,11 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
   </section>
 
   <section class="annotation-tools" aria-label="Preview bug annotation tools">
-    <div><h2>BUG MARKING · REVIEW MODE</h2><p>Choose a marker shape, enter a note, then tap the exact element inside the preview. Markers stay visible while you review.</p></div>
+    <div><h2>🛠 MARK A BUG · CLICK THE PREVIEW</h2><p>1. Choose Circle / Arrow / Highlight / Number. 2. Enter a short note. 3. Press <b>＋ START MARKING</b>, then click the problem inside the website below. 4. Press <b>CREATE BUG REPORT</b> to prepare your report.</p></div>
     <div class="annotation-actions">
       <select id="annotation-shape" aria-label="Marker shape"><option value="pin">Number marker</option><option value="circle">Circle</option><option value="arrow">Arrow</option><option value="highlight">Highlight area</option></select>
       <input id="annotation-note" class="annotation-note" maxlength="240" placeholder="What is wrong here?" aria-label="Bug comment">
-      <button type="button" id="annotation-start" class="primary" aria-pressed="false">＋ Mark area</button>
+      <button type="button" id="annotation-start" class="primary" aria-pressed="false">＋ START MARKING</button>
       <button type="button" id="annotation-clear">Clear all</button>
       <button type="button" id="annotation-report" class="primary">Create bug report ↗</button>
     </div>
