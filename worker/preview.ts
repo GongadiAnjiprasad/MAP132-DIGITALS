@@ -129,6 +129,10 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 .annotation-item span{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.annotation-item button{border:0;background:transparent;color:#ffcb78;padding:2px 4px;cursor:pointer}
 .annotation-status{grid-column:1/-1;color:#ffcb78;font-size:10px;min-height:13px}
 @media(max-width:700px){.annotation-tools{grid-template-columns:1fr;padding:11px}.annotation-actions{gap:6px}.annotation-actions button,.annotation-tools select,.annotation-tools input{font-size:10px;padding:8px}.annotation-list{gap:5px}}
+#map132-preview-bug-launcher{position:fixed;right:22px;bottom:92px;z-index:2147483647;display:flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid #ffcb78;border-radius:999px;background:#111827;color:#ffcb78;box-shadow:0 6px 24px #000b,0 0 0 3px #ffcb7822;font:800 12px/1.2 Arial,sans-serif;cursor:pointer}
+#map132-preview-bug-launcher:before{content:'🐞';font-size:15px}
+#map132-preview-bug-launcher:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:600px){#map132-preview-bug-launcher{right:12px;bottom:88px;padding:10px 13px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -160,6 +164,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
   <section class="frame-wrap" aria-label="Website preview"><iframe class="frame" id="site-preview" title="MAP132 DIGITALS website preview" src="/__map132_site_preview__/" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>
   <div class="foot"><span><strong>DEMO ONLY:</strong> sample projects and placeholder visuals are used. Your actual Drive files and private portfolio data are not loaded.</span><span>Changes here do not publish to the live website.</span></div>
 </main>
+<button type="button" id="map132-preview-bug-launcher" aria-label="Mark a bug in this preview">Mark a bug</button>
 <script>
 const frame=document.getElementById('site-preview');
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{
@@ -172,6 +177,7 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
   const note=document.getElementById('annotation-note'),list=document.getElementById('annotation-list');
   const status=document.getElementById('annotation-status'),clear=document.getElementById('annotation-clear');
   const report=document.getElementById('annotation-report');
+  const launcher=document.getElementById('map132-preview-bug-launcher');
   const storageKey='map132-preview-annotations-v1:'+location.pathname;
   let annotations=[];let active=false;let frameDoc=null;
   try{annotations=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(annotations))annotations=[];}catch{annotations=[];}
@@ -260,6 +266,7 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
     }catch{say('Preview is still loading. Wait for the website to appear, then try again.');}
   };
   frame.addEventListener('load',connectFrame);
+  launcher.addEventListener('click',()=>{start.click();document.querySelector('.annotation-tools').scrollIntoView({behavior:'smooth',block:'center'});});
   start.addEventListener('click',()=>{
     if(!frameDoc){connectFrame();if(!frameDoc)return;}
     active=!active;start.setAttribute('aria-pressed',String(active));
