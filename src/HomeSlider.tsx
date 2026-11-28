@@ -39,12 +39,12 @@ const serviceCards = [
 ];
 
 const workCategoryCards = [
-  { id: 'Cinematic Trailers', description: 'Movie-style edits, teasers and dramatic visual stories.', pattern: /cinematic|film|trailer/i },
-  { id: 'Wedding / B’Day', description: 'Wedding highlights, birthday films and special moments.', pattern: /wedding|birthday|celebration|event/i },
-  { id: 'Advertisements', description: 'Brand promotions, product showcases and ad films.', pattern: /brand|advert|commercial|product/i },
-  { id: 'AI Services', description: 'AI-powered visuals, generated scenes and creative edits.', pattern: /\bai\b|artificial|futur/i },
-  { id: 'Insta Reels', description: 'Vertical reels, short-form edits and social-first videos.', pattern: /reel|short|instagram/i },
-  { id: 'YouTube Related', description: 'YouTube videos, creator edits and channel content.', pattern: /youtube|podcast|interview|creator|news/i }
+  { id: 'Cinematic Films', description: 'Movie-style edits, teasers and dramatic visual stories.', pattern: /cinematic|film|trailer|teaser/i },
+  { id: 'Wedding & Events', description: 'Wedding highlights, birthday films and special moments.', pattern: /wedding|birthday|bday|celebration|event/i },
+  { id: 'Brand Promotions', description: 'Brand promotions, product showcases and ad films.', pattern: /brand|advert|commercial|product|promotion|promo/i },
+  { id: 'AI Video Creation', description: 'AI-powered visuals, generated scenes and creative edits.', pattern: /\bai\b|artificial|futur|generative/i },
+  { id: 'Reels & Shorts', description: 'Vertical reels, short-form edits and social-first videos.', pattern: /reel|short|instagram|insta/i },
+  { id: 'YouTube Videos', description: 'YouTube videos, creator edits and channel content.', pattern: /youtube|podcast|interview|creator|news/i }
 ];
 
 function safeLink(value: string) {
@@ -95,7 +95,7 @@ function ProjectPreview({ item }: { item: PortfolioItem }) {
   const src = item.driveFileId ? '/api/portfolio/video/' + encodeURIComponent(item.driveFileId) : item.mediaUrl || safeLink(item.url || '');
   const embed = mediaEmbed(item);
   if (embed) return <iframe className="ms-project-media" src={embed} title={item.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
-  if (item.kind === 'video' && src) return <video className="ms-project-media" src={src} controls playsInline preload="none" />;
+  if (item.kind === 'video' && src) return <video className="ms-project-media" src={src} poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined} controls playsInline preload="none" />;
   if (item.kind === 'image' && src) return <img className="ms-project-media" src={src} alt={item.title} loading="lazy" />;
   return <div className="ms-project-empty"><Play size={24}/><span>PROJECT PREVIEW</span></div>;
 }
@@ -585,7 +585,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <span className="ms-preview-swipe-hint ms-preview-swipe-right" aria-hidden="true"><ArrowRight size={25}/></span>
         </div>
         <div className="ms-preview-count">{String(heroDrivePreviewItems.length ? activePreviewVideoIndex + 1 : 1).padStart(2, '0')} / {String(heroDrivePreviewItems.length || 1).padStart(2, '0')}</div>
-        <p className="ms-preview-disclaimer">{heroDrivePreview ? heroDrivePreview.title + ' · Published MAP132 portfolio video' : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more published videos in this category.' : heroDrivePreview ? 'This is the published video for this category.' : 'Only published Google Drive videos can be previewed here.'}</p>
+        <p className="ms-preview-disclaimer">{heroDrivePreview ? [heroDrivePreview.title, heroDrivePreview.category, heroDrivePreview.description].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
       </div>
     </div>}
     <div className="ms-controls">
