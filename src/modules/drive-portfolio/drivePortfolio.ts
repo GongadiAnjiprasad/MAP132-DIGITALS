@@ -33,8 +33,31 @@ export function drivePortfolioCategory(relativePath: string, fileName: string): 
   return categoryFromText(folderPath) || categoryFromText(fileName) || 'Other Projects';
 }
 
-function titleFromFileName(name: string): string {
-  return name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled video';
+function titleFromFileName(name: string, category: string): string {
+  const clean = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const generic = clean.match(/^(?:insta(?:gram)?\s*)?reel\s*(\d+)$|^(?:video|clip|export|final)\s*(\d+)$/i);
+  if (generic) {
+    const number = generic[1] || generic[2];
+    const label = category === 'Reels & Shorts' ? 'Instagram Reel' :
+      category === 'YouTube Videos' ? 'YouTube Video' :
+      category === 'Cinematic Films' ? 'Cinematic Film' : 'Selected Project';
+    return label + (number ? ' ' + number.padStart(2, '0') : '');
+  }
+  return clean || 'Untitled video';
+}
+
+function descriptionForCategory(category: string): string {
+  const descriptions: Record<string, string> = {
+    'Wedding & Events': 'Wedding and event film · MAP132 DIGITALS selected work',
+    'Birthday Films': 'Birthday celebration film · MAP132 DIGITALS selected work',
+    'Brand Promotions': 'Brand promotion film · MAP132 DIGITALS selected work',
+    'AI Video Creation': 'AI-assisted visual project · MAP132 DIGITALS selected work',
+    'Reels & Shorts': 'Vertical short-form edit · MAP132 DIGITALS selected work',
+    'YouTube Videos': 'YouTube and creator video · MAP132 DIGITALS selected work',
+    'Cinematic Films': 'Cinematic trailer and teaser · MAP132 DIGITALS selected work',
+    'Other Projects': 'Selected video project · MAP132 DIGITALS',
+  };
+  return descriptions[category] || descriptions['Other Projects'];
 }
 
 /** Maps only supported video files from one selected Drive folder into public portfolio records. */
@@ -51,11 +74,12 @@ export function buildDrivePortfolioItems(
     if (!fileId || !VIDEO_EXTENSIONS.has(candidate.extension.toLowerCase()) || candidate.assetKind !== 'video' || seen.has(fileId)) continue;
     seen.add(fileId);
     const existing = existingByFile.get(fileId);
+    const category = drivePortfolioCategory(candidate.relativePath, candidate.fileName);
     result.push({
       id: existing?.id || 'drive-' + fileId,
-      title: titleFromFileName(candidate.fileName),
-      category: drivePortfolioCategory(candidate.relativePath, candidate.fileName),
-      description: candidate.relativePath,
+      title: titleFromFileName(candidate.fileName, category),
+      category,
+      description: descriptionForCategory(category),
       kind: 'video',
       url: 'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/view',
       source: 'drive',

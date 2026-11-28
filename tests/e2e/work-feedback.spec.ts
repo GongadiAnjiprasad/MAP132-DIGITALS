@@ -419,8 +419,10 @@ test('homepage live feedback cards include translation controls and the MAP132 r
   const controls=feed.locator('.feedback-translation-controls').first();
   await expect(controls.locator('svg.feedback-translation-icon')).toBeVisible();
   const buttonSize=await controls.getByRole('button',{name:'Translate to Telugu'}).evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
-  expect(buttonSize.width).toBeLessThanOrEqual(18);
-  expect(buttonSize.height).toBeLessThanOrEqual(18);
+  expect(buttonSize.width).toBeGreaterThanOrEqual(30);
+  expect(buttonSize.width).toBeLessThanOrEqual(40);
+  expect(buttonSize.height).toBeGreaterThanOrEqual(28);
+  expect(buttonSize.height).toBeLessThanOrEqual(36);
   await feed.getByRole('button', { name: 'Translate to Telugu' }).click();
   expect(translationPayload).toEqual({text:'Excellent video editing and storytelling.',targetLanguage:'te'});
   await expect(feed.getByText('వీడియో ఎడిటింగ్ మరియు కథనం అద్భుతంగా ఉన్నాయి.')).toBeVisible();

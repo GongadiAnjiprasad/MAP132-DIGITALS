@@ -3140,3 +3140,17 @@ main:not(:has(> section:target))>#work .work-card:nth-child(n+4){display:none}
   .feedback-launch.royal-feedback-launch::before{width:46px;height:46px}
   .feedback-launch.royal-feedback-launch .feedback-mark{width:46px;height:46px}
 }
+
+
+/* Comfortable touch targets for the Telugu / English review translation controls. */
+.feedback-translation-controls{gap:7px;margin:2px 0 14px;min-height:32px;align-items:center}
+.feedback-translation-controls button{min-width:32px;width:auto;height:30px;padding:0 9px;border-radius:8px;font-size:10px;line-height:1}
+.feedback-translation-controls .feedback-translation-icon{width:15px;height:15px;margin-right:3px}
+.ms-live-review-card{padding:clamp(17px,2.2vw,23px);gap:12px}
+.ms-review-feed-grid{gap:18px}
+@media(max-width:700px){
+ .feedback-translation-controls{gap:8px;margin-bottom:15px}
+ .feedback-translation-controls button{min-width:36px;height:34px;padding:0 11px}
+ .ms-live-review-card{padding:17px}
+ .ms-review-feed-grid{gap:13px}
+}

@@ -35,6 +35,8 @@ test('brand logo uses generated transparent WebP while retaining PNG fallback', 
   assert.ok(slider.includes('/resources/Logo.webp'));
   assert.ok(workflow.includes('sharp-cli@6.1.0'));
   assert.ok(workflow.includes('test -s public/resources/Logo.webp'));
+  assert.ok(workflow.includes('resize 276'));
+  assert.ok(workflow.includes('-q 85 --alphaQuality 90'));
 });
 
 test('feedback launcher reveal avoids animated layout and paint-heavy properties', () => {
@@ -67,4 +69,35 @@ test('SVG and HTML favicon references use the optimized logo, not the 3.5 MB PNG
   assert.ok(favicon.includes('/resources/Logo.webp'));
   assert.ok(!favicon.includes('/resources/Logo.png'));
   assert.ok(html.includes('type="image/webp" href="/resources/Logo.webp"'));
+});
+
+test('Drive portfolio descriptions never expose raw folder paths', () => {
+  const source = read('../src/modules/drive-portfolio/drivePortfolio.ts');
+  assert.ok(source.includes('description: descriptionForCategory(category)'));
+  assert.ok(!source.includes('description: candidate.relativePath'));
+  assert.ok(source.includes('Vertical short-form edit · MAP132 DIGITALS selected work'));
+});
+
+test('empty portfolio categories remain discoverable and use Coming Soon labels', () => {
+  const source = read('../src/HomeSlider.tsx');
+  assert.ok(source.includes("'COMING SOON'"));
+  assert.ok(source.includes('workCategoryCards.find(category => category.id === activeProjectCategory)'));
+  assert.ok(source.includes('New projects will appear here when published.'));
+});
+
+test('Drive video playback accepts supported video files with generic Drive MIME metadata', () => {
+  const source = read('../worker/index.ts');
+  assert.ok(source.includes("fields','id,name,mimeType,trashed"));
+  assert.ok(source.includes('supportedVideoExtension'));
+  assert.ok(source.includes("extension==='webm'?'video/webm'"));
+});
+
+test('portfolio videos do not compete with the initial page load before playback', () => {
+  const source = read('../src/HomeSlider.tsx');
+  assert.ok(source.includes('controls playsInline preload="none"'));
+});
+test('generic Drive reel filenames receive clean public-facing titles', () => {
+  const source = read('../src/modules/drive-portfolio/drivePortfolio.ts');
+  assert.ok(source.includes("label = category === 'Reels & Shorts' ? 'Instagram Reel'"));
+  assert.ok(source.includes('title: titleFromFileName(candidate.fileName, category)'));
 });

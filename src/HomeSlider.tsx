@@ -95,7 +95,7 @@ function ProjectPreview({ item }: { item: PortfolioItem }) {
   const src = item.driveFileId ? '/api/portfolio/video/' + encodeURIComponent(item.driveFileId) : item.mediaUrl || safeLink(item.url || '');
   const embed = mediaEmbed(item);
   if (embed) return <iframe className="ms-project-media" src={embed} title={item.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
-  if (item.kind === 'video' && src) return <video className="ms-project-media" src={src} controls playsInline preload="metadata" />;
+  if (item.kind === 'video' && src) return <video className="ms-project-media" src={src} controls playsInline preload="none" />;
   if (item.kind === 'image' && src) return <img className="ms-project-media" src={src} alt={item.title} loading="lazy" />;
   return <div className="ms-project-empty"><Play size={24}/><span>PROJECT PREVIEW</span></div>;
 }
@@ -506,7 +506,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
               {workCategoryCards.map(category => {
                 const count = content.items.filter(item => category.pattern.test(item.category)).length;
                 return <button type="button" key={category.id} className={activeProjectCategory === category.id ? 'work-category-tab active' : 'work-category-tab'} aria-pressed={activeProjectCategory === category.id} onClick={() => selectWorkCategory(category.id)}>
-                  <span>{category.id}</span><small>{count} {count === 1 ? 'PROJECT' : 'PROJECTS'}</small>
+                  <span>{category.id}</span><small>{count > 0 ? `${count} ${count === 1 ? 'PROJECT' : 'PROJECTS'}` : 'COMING SOON'}</small>
                 </button>;
               })}
             </div>
@@ -517,7 +517,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             <span>{selectedWorkItems.length} {selectedWorkItems.length === 1 ? 'PROJECT' : 'PROJECTS'}</span>
           </div>}
           {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{item.title}</h3><p>{item.description}</p></article>)}</div>}
-          {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Add projects through the workspace to populate this gallery.' : 'No published projects in this category yet. Add matching projects through the workspace to populate this gallery.'}</span></p></div>}
+          {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory === 'All Projects' ? 'Selected work is being prepared' : activeProjectCategory + ' · Coming soon'}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Our published projects will appear here as soon as they are ready.' : 'No published projects in this category yet. ' + (workCategoryCards.find(category => category.id === activeProjectCategory)?.description || 'New work is being prepared for this category.') + ' New projects will appear here when published.'}</span></p></div>}
           {activeProjectCategory !== null && orderedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
             <button type="button" onClick={() => setActiveProjectPage(page => Math.max(1, page - 1))} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
             <span>Page {activeProjectPage} of {selectedWorkPageCount}</span>
