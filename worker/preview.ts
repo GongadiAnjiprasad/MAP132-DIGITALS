@@ -235,6 +235,10 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
     try{
       frameDoc=frame.contentDocument;
       if(!frameDoc||!frameDoc.body)throw new Error('Preview document not ready');
+      frameDoc.addEventListener('map132-preview-start-marking',()=>{
+        active=true;start.setAttribute('aria-pressed','true');start.textContent='Tap an element…';
+        frameDoc.body.style.cursor='crosshair';say('Bug marking is ON. Tap the exact problem area in the website.');
+      });
       frameDoc.addEventListener('click',event=>{
         if(!active)return;
         const target=event.target instanceof frameDoc.defaultView.Element?event.target:null;
@@ -412,6 +416,11 @@ export default {
       rewriter.on("head", {
         element(element) {
           element.append(`<style>
+            /* Preview-only bug marker launcher: keep it visible beside the site's floating F control. */
+            #map132-preview-bug-launcher{position:fixed!important;right:22px!important;bottom:92px!important;z-index:2147483646!important;display:flex!important;align-items:center!important;gap:8px!important;padding:11px 15px!important;border:1px solid #ffcb78!important;border-radius:999px!important;background:#111827!important;color:#ffcb78!important;box-shadow:0 6px 24px #000b,0 0 0 3px #ffcb7822!important;font:800 12px/1.2 Arial,sans-serif!important;letter-spacing:.02em!important;cursor:pointer!important}
+            #map132-preview-bug-launcher:before{content:"🐞";font-size:15px}
+            #map132-preview-bug-launcher:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
+            @media(max-width:600px){#map132-preview-bug-launcher{right:12px!important;bottom:88px!important;padding:10px 13px!important;font-size:11px!important}}
             /* Preview-only normal document flow: avoid layers covering text while scrolling. */
             html { scroll-behavior: auto !important; scroll-padding-top: 12px !important; }
             html, body { overflow-x: hidden !important; overflow-y: auto !important; height: auto !important; }
@@ -425,6 +434,19 @@ export default {
             .site main > section:target { animation: none !important; transform: none !important; }
             [id], section { scroll-margin-top: 12px !important; }
           </style>`, { html: true });
+        },
+      });
+      rewriter.on("body", {
+        element(element) {
+          element.append(`<button id="map132-preview-bug-launcher" type="button" aria-label="Mark a bug in this preview">Mark a bug</button>
+            <script>
+              (function(){
+                var button=document.getElementById('map132-preview-bug-launcher');
+                if(button)button.addEventListener('click',function(){
+                  document.dispatchEvent(new CustomEvent('map132-preview-start-marking'));
+                });
+              })();
+            </script>`, { html: true });
         },
       });
     } else {
