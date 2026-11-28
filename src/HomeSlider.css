@@ -1997,27 +1997,24 @@
   .ms-form-row { grid-template-columns: minmax(0,1fr); }
 }
 
-
-/* Portfolio top-edge bleed guard: mask stray page imagery in the gap below the header.
-   Keep the category toolbar above this mask so its controls remain interactive. */
-.map132-slider-site .ms-work-page {
+/* Each horizontal slide is a strict viewport: prevent adjacent slide pixels
+   from painting through during scroll/compositing at the page boundary. */
+.map132-slider-site > .ms-stage {
   isolation: isolate;
-  background-color: #090b10;
+  contain: paint;
+  clip-path: inset(0);
 }
-.map132-slider-site .ms-work-page::before {
-  content: "";
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: block;
-  height: 30px;
-  margin-bottom: -30px;
-  background: #090b10;
-  pointer-events: none;
+.map132-slider-site .ms-track {
+  position: relative;
+  isolation: isolate;
 }
-.map132-slider-site .ms-work-page .ms-work-category-sticky {
-  z-index: 30;
+.map132-slider-site .ms-page {
+  position: relative;
+  z-index: 0;
+  contain: paint;
+  background-color: var(--ms-bg);
 }
-.map132-slider-site[data-theme="light"] .ms-work-page::before {
-  background: #faf8f3;
+.map132-slider-site .ms-work-page {
+  z-index: 1;
+  background: linear-gradient(130deg,#10151d,#0b0e13 70%);
 }
