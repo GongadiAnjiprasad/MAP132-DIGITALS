@@ -89,3 +89,13 @@ test('Drive video playback accepts supported video files with generic Drive MIME
   assert.ok(source.includes('supportedVideoExtension'));
   assert.ok(source.includes("extension==='webm'?'video/webm'"));
 });
+
+test('portfolio videos do not compete with the initial page load before playback', () => {
+  const source = read('../src/HomeSlider.tsx');
+  assert.ok(source.includes('controls playsInline preload="none"'));
+});
+test('generic Drive reel filenames receive clean public-facing titles', () => {
+  const source = read('../src/modules/drive-portfolio/drivePortfolio.ts');
+  assert.ok(source.includes("label = category === 'Reels & Shorts' ? 'Instagram Reel'"));
+  assert.ok(source.includes('title: titleFromFileName(candidate.fileName, category)'));
+});
