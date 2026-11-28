@@ -22,7 +22,10 @@ test('Drive poster endpoint proxies only published Google Drive thumbnails', () 
   assert.ok(worker.includes("type.startsWith('image/')"));
   assert.ok(worker.includes('const fallbackPoster=()=>'));
   assert.ok(worker.includes('MAP132 DIGITALS</text>'));
-  assert.ok(home.includes("poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/'"));
+  assert.ok(home.includes("const poster = item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/'"));
+  assert.ok(home.includes('className="ms-project-poster"'));
+  assert.ok(home.includes('className="ms-project-poster-fallback"'));
+  assert.ok(home.includes('onError={() => setPosterFailed(true)}'));
   assert.ok(home.includes("id: 'Brand Promotions'"));
   assert.ok(home.includes("id: 'Reels & Shorts'"));
   assert.ok(!home.includes("id: 'Advertisements'"));
