@@ -129,10 +129,10 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 .annotation-item span{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.annotation-item button{border:0;background:transparent;color:#ffcb78;padding:2px 4px;cursor:pointer}
 .annotation-status{grid-column:1/-1;color:#ffcb78;font-size:10px;min-height:13px}
 @media(max-width:700px){.annotation-tools{grid-template-columns:1fr;padding:11px}.annotation-actions{gap:6px}.annotation-actions button,.annotation-tools select,.annotation-tools input{font-size:10px;padding:8px}.annotation-list{gap:5px}}
-#map132-preview-bug-launcher{position:fixed;right:22px;bottom:92px;z-index:2147483647;display:flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid #ffcb78;border-radius:999px;background:#111827;color:#ffcb78;box-shadow:0 6px 24px #000b,0 0 0 3px #ffcb7822;font:800 12px/1.2 Arial,sans-serif;cursor:pointer}
+#map132-preview-bug-launcher{position:fixed;right:20px;bottom:20px;z-index:2147483647!important;display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:8px;padding:12px 16px;border:2px solid #ffcb78;border-radius:999px;background:#111827;color:#ffcb78;box-shadow:0 8px 30px #000d,0 0 0 4px #ffcb7833;font:900 13px/1.2 Arial,sans-serif;cursor:pointer}
 #map132-preview-bug-launcher:before{content:'🐞';font-size:15px}
 #map132-preview-bug-launcher:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(max-width:600px){#map132-preview-bug-launcher{right:12px;bottom:88px;padding:10px 13px;font-size:11px}}
+@media(max-width:600px){#map132-preview-bug-launcher{right:14px;bottom:16px;padding:11px 14px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -424,10 +424,10 @@ export default {
         element(element) {
           element.append(`<style>
             /* Preview-only bug marker launcher: keep it visible beside the site's floating F control. */
-            #map132-preview-bug-launcher{position:fixed!important;right:22px!important;bottom:92px!important;z-index:2147483646!important;display:flex!important;align-items:center!important;gap:8px!important;padding:11px 15px!important;border:1px solid #ffcb78!important;border-radius:999px!important;background:#111827!important;color:#ffcb78!important;box-shadow:0 6px 24px #000b,0 0 0 3px #ffcb7822!important;font:800 12px/1.2 Arial,sans-serif!important;letter-spacing:.02em!important;cursor:pointer!important}
+            #map132-preview-bug-launcher{position:fixed!important;right:20px!important;bottom:20px!important;z-index:2147483647!important;display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;gap:8px!important;padding:12px 16px!important;border:2px solid #ffcb78!important;border-radius:999px!important;background:#111827!important;color:#ffcb78!important;box-shadow:0 8px 30px #000d,0 0 0 4px #ffcb7833!important;font:900 13px/1.2 Arial,sans-serif!important;letter-spacing:.02em!important;cursor:pointer!important}
             #map132-preview-bug-launcher:before{content:"🐞";font-size:15px}
             #map132-preview-bug-launcher:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
-            @media(max-width:600px){#map132-preview-bug-launcher{right:12px!important;bottom:88px!important;padding:10px 13px!important;font-size:11px!important}}
+            @media(max-width:600px){#map132-preview-bug-launcher{right:14px!important;bottom:16px!important;padding:11px 14px!important;font-size:12px!important}}
             /* Preview-only normal document flow: avoid layers covering text while scrolling. */
             html { scroll-behavior: auto !important; scroll-padding-top: 12px !important; }
             html, body { overflow-x: hidden !important; overflow-y: auto !important; height: auto !important; }
