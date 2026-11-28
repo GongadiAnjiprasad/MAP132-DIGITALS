@@ -158,7 +158,7 @@ async function api(req:Request,env:Env){const url=new URL(req.url),path=url.path
  const metadata=await metadataResponse.json() as {thumbnailLink?:string;mimeType?:string;trashed?:boolean};
  if(metadata.trashed||!metadata.thumbnailLink)return fallbackPoster();
  let thumbnailUrl:URL;try{thumbnailUrl=new URL(metadata.thumbnailLink);}catch{return json({error:'Invalid Google Drive thumbnail URL.'},502);}
- if(thumbnailUrl.protocol!=='https:'||!thumbnailUrl.hostname.endsWith('.googleusercontent.com'))return json({error:'Unsupported Google Drive thumbnail host.'},502);
+ if(thumbnailUrl.protocol!=='https:'||!thumbnailUrl.hostname.endsWith('.googleusercontent.com'))return fallbackPoster();
  const thumbnail=await fetch(thumbnailUrl.toString(),{headers:{Authorization:'Bearer '+accessToken,Accept:'image/*'}});
  const type=thumbnail.headers.get('Content-Type')||'';
  if(!thumbnail.ok||!thumbnail.body||!type.startsWith('image/'))return fallbackPoster();
