@@ -116,7 +116,27 @@ async function syncDrivePortfolioScheduled(env:Env){
   await env.MAP132_KV.put('my-drive/portfolio-last-auto-sync',JSON.stringify({at:new Date().toISOString(),folderId:folder.id,folderName:folder.name,count:synced.length}));
   return {status:'success',count:synced.length};
 }
-async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;if(path.startsWith('/api/agent-queue/')){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.AGENT_QUEUE)return json({error:'Private agent queue is not configured.'},503);const id=env.AGENT_QUEUE.idFromName('map132-private-agent-queue');const stub=env.AGENT_QUEUE.get(id);const queuePath=path.slice('/api/agent-queue'.length)||'/';return stub.fetch(new Request('https://agent-queue'+queuePath+url.search,req));}if(path.startsWith('/api/portfolio/video/')&&method==='GET'){
+async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;if(path.startsWith('/api/portfolio/poster/')&&method==='GET'){
+ const fileId=path.slice('/api/portfolio/poster/'.length);
+ if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
+ const content=await read(env);
+ const published=(content.items||[]).some((item:any)=>item&&item.kind==='video'&&item.source==='drive'&&item.driveFileId===fileId&&typeof item.driveFolderId==='string');
+ if(!published)return json({error:'This video is not published in the MAP132 portfolio.'},404);
+ const accessToken=await getPublishedDriveAccessToken(env);
+ if(!accessToken)return json({error:'Google Drive poster is unavailable.'},503);
+ const metadataUrl=new URL('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId));
+ metadataUrl.searchParams.set('fields','id,thumbnailLink,mimeType,trashed');
+ const metadataResponse=await fetch(metadataUrl,{headers:{Authorization:'Bearer '+accessToken,Accept:'application/json'}});
+ if(!metadataResponse.ok)return json({error:'Google Drive thumbnail is unavailable.'},metadataResponse.status===404?404:502);
+ const metadata=await metadataResponse.json() as {thumbnailLink?:string;mimeType?:string;trashed?:boolean};
+ if(metadata.trashed||!metadata.thumbnailLink)return json({error:'No Google Drive thumbnail is available for this video.'},404);
+ let thumbnailUrl:URL;try{thumbnailUrl=new URL(metadata.thumbnailLink);}catch{return json({error:'Invalid Google Drive thumbnail URL.'},502);}
+ if(thumbnailUrl.protocol!=='https:'||!thumbnailUrl.hostname.endsWith('googleusercontent.com'))return json({error:'Unsupported Google Drive thumbnail host.'},502);
+ const thumbnail=await fetch(thumbnailUrl.toString(),{headers:{Authorization:'Bearer '+accessToken,Accept:'image/*'}});
+ const type=thumbnail.headers.get('Content-Type')||'';
+ if(!thumbnail.ok||!thumbnail.body||!type.startsWith('image/'))return json({error:'Google Drive thumbnail could not be loaded.'},502);
+ return new Response(thumbnail.body,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
+}if(path.startsWith('/api/agent-queue/')){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.AGENT_QUEUE)return json({error:'Private agent queue is not configured.'},503);const id=env.AGENT_QUEUE.idFromName('map132-private-agent-queue');const stub=env.AGENT_QUEUE.get(id);const queuePath=path.slice('/api/agent-queue'.length)||'/';return stub.fetch(new Request('https://agent-queue'+queuePath+url.search,req));}if(path.startsWith('/api/portfolio/video/')&&method==='GET'){
  const fileId=path.slice('/api/portfolio/video/'.length);
  if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
  const content=await read(env);
