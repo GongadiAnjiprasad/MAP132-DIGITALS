@@ -84,6 +84,7 @@ test('Portfolio category controls remain sticky while scrolling project content'
   const sticky = page.locator('.ms-work-category-sticky');
   await expect(sticky).toBeVisible();
   await expect(sticky).toHaveCSS('position', 'sticky');
+  await expect(sticky).toHaveCSS('margin-bottom', '0px');
   await expect(sticky.locator('.work-category-tabs button')).toHaveCount(6);
 });
 
