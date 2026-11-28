@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 
 const categories = [
-  'Cinematic Trailers',
-  'Wedding / B’Day',
-  'Advertisements',
-  'AI Services',
-  'Insta Reels',
-  'YouTube Related',
+  'Cinematic Films',
+  'Wedding & Events',
+  'Brand Promotions',
+  'AI Video Creation',
+  'Reels & Shorts',
+  'YouTube Videos',
 ];
 
 test('Portfolio starts with all published projects and keeps category tabs visible', async ({ page }) => {
@@ -25,16 +25,16 @@ test('Selecting a category updates the same page and keeps all category tabs ava
   await page.goto('/');
   await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
   const tabs = page.getByRole('group', { name: 'Choose a project category' });
-  const wedding = tabs.getByRole('button', { name: /Wedding \/ B’Day/ });
+  const wedding = tabs.getByRole('button', { name: /Wedding & Events/ });
   await wedding.click();
   await expect(wedding).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.ms-work-results-heading h3')).toHaveText('Wedding / B’Day');
+  await expect(page.locator('.ms-work-results-heading h3')).toHaveText('Wedding & Events');
   await expect(tabs).toBeVisible();
   await expect(page.locator('.ms-work-prompt')).toHaveCount(0);
   await expect(page.locator('.ms-sample-banner')).toContainText('No published projects in this category yet');
-  await tabs.getByRole('button', { name: /AI Services/ }).click();
+  await tabs.getByRole('button', { name: /AI Video Creation/ }).click();
   await expect(tabs.getByRole('button', { name: /AI Services/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.ms-work-results-heading h3')).toHaveText('AI Services');
+  await expect(page.locator('.ms-work-results-heading h3')).toHaveText('AI Video Creation');
   await expect(tabs).toBeVisible();
 });
 
