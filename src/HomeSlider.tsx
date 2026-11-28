@@ -262,6 +262,11 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const whatsapp = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
   const whatsappUrl = whatsapp ? 'https://wa.me/' + whatsapp : '';
   const goTo = (index: number) => { window.dispatchEvent(new Event('map132-page-change')); setActive(Math.max(0, Math.min(pages.length - 1, index))); };
+  // Re-entering Portfolio must always start at its heading, not retain a scrolled
+  // position where the sticky category bar can sit above the page title.
+  useEffect(() => {
+    if (active === 1 && workPageRef.current) workPageRef.current.scrollTop = 0;
+  }, [active]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (activePreview !== null) {
