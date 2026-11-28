@@ -1996,3 +1996,28 @@
 @media (max-width: 1100px) {
   .ms-form-row { grid-template-columns: minmax(0,1fr); }
 }
+
+
+/* Portfolio top-edge bleed guard: mask stray page imagery in the gap below the header.
+   Keep the category toolbar above this mask so its controls remain interactive. */
+.map132-slider-site .ms-work-page {
+  isolation: isolate;
+  background-color: #090b10;
+}
+.map132-slider-site .ms-work-page::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: block;
+  height: 30px;
+  margin-bottom: -30px;
+  background: #090b10;
+  pointer-events: none;
+}
+.map132-slider-site .ms-work-page .ms-work-category-sticky {
+  z-index: 30;
+}
+.map132-slider-site[data-theme="light"] .ms-work-page::before {
+  background: #faf8f3;
+}
