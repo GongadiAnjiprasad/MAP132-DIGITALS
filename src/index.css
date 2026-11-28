@@ -3156,23 +3156,3 @@ main:not(:has(> section:target))>#work .work-card:nth-child(n+4){display:none}
 }
 
 
-/* Portfolio video fit: preserve the complete source frame instead of cropping it. */
-.site .work-card .media-frame .work-video-runtime {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-}
-.site .work-card .media-frame .work-video-runtime > video.work-media {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
-  background: #05080d;
-}
-.site .work-card:hover .media-frame .work-video-runtime > video.work-media {
-  transform: none;
-}
