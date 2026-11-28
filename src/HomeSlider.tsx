@@ -93,7 +93,7 @@ function mediaEmbed(item: PortfolioItem) {
 }
 function projectDescription(item: PortfolioItem) {
   const description = String(item.description || '').trim();
-  if (description && !/(?:MAP132\s+Portfolio|\.mp4\b|\.webm\b|\.mov\b|\.m4v\b|(?:^|\s)[^\s]+\/[^^\s]+)/i.test(description)) return description;
+  if (description && !/(?:MAP132\s+Portfolio|\.mp4\b|\.webm\b|\.mov\b|\.m4v\b|(?:^|\s)[^\s]+\/[^\s]+)/i.test(description)) return description;
   return workCategoryCards.find(category => category.pattern.test(item.category))?.description || 'Selected video project by MAP132 DIGITALS.';
 }
 function ProjectPreview({ item }: { item: PortfolioItem }) {
