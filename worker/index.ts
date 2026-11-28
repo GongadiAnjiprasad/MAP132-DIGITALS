@@ -84,7 +84,7 @@ async function syncDrivePortfolioScheduled(env:Env){
       for(const file of page.files||[]){
         if(!file?.id||file.trashed)continue;
         if(file.mimeType==='application/vnd.google-apps.folder')queue.push({id:file.id,name:file.name||'Folder',path:current.path+'/'+(file.name||'Folder')});
-        else if(String(file.mimeType||'').startsWith('video/'))files.push({...file,relativePath:current.path+'/'+(file.name||'Video')});
+        else if(String(file.mimeType||'').startsWith('video/')||/\.(mp4|webm|mov|m4v)$/i.test(String(file.name||'')))files.push({...file,relativePath:current.path+'/'+(file.name||'Video')});
         if(files.length>=maxFiles)throw new Error('Automatic Drive sync exceeded the 5,000-video safety limit; existing portfolio items were kept.');
       }
       pageToken=page.nextPageToken||'';
@@ -95,21 +95,41 @@ async function syncDrivePortfolioScheduled(env:Env){
   const oldByFile=new Map(oldFolderItems.map((item:any)=>[item.driveFileId,item]));
   const seen=new Set<string>();
   const synced=files.filter(file=>!seen.has(file.id)&&seen.add(file.id)).map(file=>{
-    const name=String(file.name||'Video'),text=(file.relativePath+' '+name).toLowerCase().replace(/[_-]+/g,' ');
+    const name=String(file.name||'Video'),fileText=name.toLowerCase().replace(/[_-]+/g,' ').replace(/\.[^.]+$/,' ').trim();
+    const folderText=String(file.relativePath||'').replace(/\/[^/]*$/,'').toLowerCase().replace(/[_-]+/g,' ');
+    const text=(folderText+' '+fileText).trim();
     let category='Other Projects';
-    const fileText=name.toLowerCase().replace(/[_-]+/g,' ');
-    const folderText=String(file.relativePath||'').toLowerCase().replace(/[_-]+/g,' ');
-    if(/birthday|bday|birth day/.test(fileText))category='Birthday Films';
-    else if(/wedding|marriage|pelli/.test(fileText))category='Wedding & Events';
-    else if(/birthday|bday|birth day/.test(folderText)&&!/wedding|marriage|pelli/.test(folderText))category='Birthday Films';
-    else if(/wedding|marriage|pelli/.test(folderText))category='Wedding & Events';
+    if(/wedding|marriage|pelli/.test(text))category='Wedding & Events';
+    else if(/birthday|bday|birth day/.test(text))category='Birthday Films';
     else if(/advert|\bads?\b|promotion|promo|brand/.test(text))category='Brand Promotions';
     else if(/\bai\b|artificial intelligence|generative/.test(text))category='AI Video Creation';
     else if(/reel|instagram|\binsta\b|shorts?/.test(text))category='Reels & Shorts';
     else if(/youtube|podcast|interview/.test(text))category='YouTube Videos';
     else if(/cinematic|trailer|teaser/.test(text))category='Cinematic Films';
+    const clean=name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim();
+    const generic=/^(?:add|video|clip|export|final|untitled|insta(?:gram)?\s*reel\s*\d*|reel\s*\d*)$/i.test(clean);
+    const reelNumber=clean.match(/(?:insta(?:gram)?\s*)?reel\s*(\d+)/i)?.[1];
+    const title=generic
+      ? category==='Reels & Shorts' ? 'Instagram Reel'+(reelNumber?' '+reelNumber.padStart(2,'0'):'')
+        : category==='Brand Promotions' ? 'Brand Promotion'
+        : category==='Wedding & Events' ? 'Wedding Film'
+        : category==='Birthday Films' ? 'Birthday Film'
+        : category==='Cinematic Films' ? 'Cinematic Film'
+        : category==='YouTube Videos' ? 'YouTube Video'
+        : category==='AI Video Creation' ? 'AI Video Project' : 'Selected Video Project'
+      : clean||'Selected Video Project';
+    const descriptions:Record<string,string>={
+      'Wedding & Events':'Wedding and event film · MAP132 DIGITALS selected work',
+      'Birthday Films':'Birthday celebration film · MAP132 DIGITALS selected work',
+      'Brand Promotions':'Brand promotion film · MAP132 DIGITALS selected work',
+      'AI Video Creation':'AI-assisted visual project · MAP132 DIGITALS selected work',
+      'Reels & Shorts':'Vertical short-form edit · MAP132 DIGITALS selected work',
+      'YouTube Videos':'YouTube and creator video · MAP132 DIGITALS selected work',
+      'Cinematic Films':'Cinematic trailer and teaser · MAP132 DIGITALS selected work',
+      'Other Projects':'Selected video project · MAP132 DIGITALS'
+    };
     const previous=oldByFile.get(file.id) as any;
-    return {id:previous?.id||'drive-'+file.id,title:name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim()||'Untitled video',category,description:file.relativePath,kind:'video',url:'https://drive.google.com/file/d/'+encodeURIComponent(file.id)+'/view',source:'drive',driveFileId:file.id,driveFolderId:folder.id};
+    return {id:previous?.id||'drive-'+file.id,title,category,description:descriptions[category]||descriptions['Other Projects'],kind:'video',url:'https://drive.google.com/file/d/'+encodeURIComponent(file.id)+'/view',source:'drive',driveFileId:file.id,driveFolderId:folder.id};
   });
   const unrelated=(existing.items||[]).filter((item:any)=>item?.driveFolderId!==folder.id);
   await env.MAP132_KV.put('portfolio/content',JSON.stringify({...existing,items:[...synced,...unrelated]}));
