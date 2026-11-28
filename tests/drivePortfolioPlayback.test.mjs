@@ -18,8 +18,10 @@ test('Drive video playback is restricted to items published in portfolio content
 test('Drive poster endpoint proxies only published Google Drive thumbnails', () => {
   assert.ok(worker.includes("path.startsWith('/api/portfolio/poster/')"));
   assert.ok(worker.includes("fields','id,thumbnailLink,mimeType,trashed"));
-  assert.ok(worker.includes("thumbnailUrl.hostname.endsWith('googleusercontent.com')"));
+  assert.ok(worker.includes("thumbnailUrl.hostname.endsWith('.googleusercontent.com')"));
   assert.ok(worker.includes("type.startsWith('image/')"));
+  assert.ok(worker.includes('const fallbackPoster=()=>'));
+  assert.ok(worker.includes('MAP132 DIGITALS</text>'));
   assert.ok(home.includes("poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/'"));
 });
 
