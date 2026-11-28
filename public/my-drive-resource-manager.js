@@ -5,7 +5,7 @@
   if (!panel || panel.dataset.initialized) return;
   panel.dataset.initialized = 'true';
 
-  const state = { authenticated: false, connected: false, busy: false, refreshing: false, assets: [], cursor: null, pickerPromise: null, refreshPromise: null };
+  const state = { authenticated: false, connected: false, demo: false, busy: false, refreshing: false, assets: [], cursor: null, activeCategory: null, categoryCursors: {}, pickerPromise: null, refreshPromise: null };
   const status = $('myDriveStatus');
   const loginForm = $('myDriveLoginForm');
   const loginPassword = $('myDriveAdminPassword');
@@ -15,6 +15,8 @@
   const gate = $('myDriveGate');
   const content = $('myDriveContent');
   const items = $('myDriveItems');
+  const categoryList = $('myDriveCategories');
+  const categories = ['Sound Effects','Wedding','Birthday','Trailer BGMs','Plugins','Fonts','Images','Videos','Other'];
 
   function showMessage(text, error) {
     status.textContent = text || '';
@@ -51,12 +53,12 @@
       const button = $(id);
       if (!button) return;
       const requiresConnection = id === 'myDrivePicker';
-      button.disabled = value || (requiresConnection && !state.connected);
+      button.disabled = value || (requiresConnection && (!state.connected || state.demo)) || (id === 'myDriveConnect' && state.demo);
     });
     const zip = $('myDriveLocalZip');
-    if (zip) zip.disabled = value || !state.connected;
+    if (zip) zip.disabled = value || !state.connected || state.demo;
     const zipButton = $('myDriveChooseZip');
-    if (zipButton) zipButton.disabled = value || !state.connected;
+    if (zipButton) zipButton.disabled = value || !state.connected || state.demo;
   }
 
   function make(tag, className, text) {
@@ -65,6 +67,125 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
+
+  const pageHeader = make('div', 'mydrive-category-page-head');
+  const pageBack = make('button', 'mydrive-page-back', '← Back to My Drive');
+  pageBack.type = 'button';
+  const pageTitle = make('h2', '', 'Resource Library');
+  const pageDescription = make('p', '', 'Browse this category without leaving its own page.');
+  const pageHeading = make('div', 'mydrive-page-heading');
+  pageHeading.append(pageTitle, pageDescription);
+  pageHeader.append(pageBack, pageHeading);
+  pageHeader.hidden = true;
+  const fontToolbar = make('div', 'mydrive-font-toolbar');
+  const fontSearch = make('input', 'mydrive-font-search');
+  fontSearch.type = 'search';
+  fontSearch.placeholder = 'Search fonts by file name…';
+  fontSearch.setAttribute('aria-label', 'Search fonts');
+  const fontFormat = make('div', 'mydrive-font-formats');
+  const fontSample = make('input', 'mydrive-font-sample-input');
+  fontSample.type = 'text';
+  fontSample.value = 'MAP132 DIGITALS · The Final Chapter · తెలుగు';
+  fontSample.setAttribute('aria-label', 'Font preview sample text');
+  fontToolbar.append(fontSearch, fontFormat, fontSample);
+  fontToolbar.hidden = true;
+  content.insertBefore(pageHeader, content.firstChild);
+  content.insertBefore(fontToolbar, items);
+  const style = document.createElement('style');
+  style.textContent = `
+    #myDriveContent.mydrive-category-page .mydrive-category-page-head{display:flex;align-items:flex-start;gap:22px;padding:8px 0 22px;border-bottom:1px solid rgba(232,199,122,.18);margin-bottom:22px}
+    #myDriveContent .mydrive-page-back{flex:0 0 auto;border:1px solid #9a7b48;background:#d7b47712;color:#e8c77a;border-radius:999px;padding:10px 15px;font-size:11px;font-weight:700}
+    #myDriveContent .mydrive-page-heading h2{margin:0;color:#f4f0e8;font-size:clamp(25px,4vw,38px);letter-spacing:-.04em}
+    #myDriveContent .mydrive-page-heading p{margin:7px 0 0;color:#a8a9ad;font-size:12px;line-height:1.6}
+    #myDriveContent.mydrive-category-page .mydrive-actions{display:flex;justify-content:flex-end}
+    #myDriveContent.mydrive-category-page #myDriveConnect,#myDriveContent.mydrive-category-page #myDrivePicker,#myDriveContent.mydrive-category-page #myDriveChooseZip,#myDriveContent.mydrive-category-page #myDriveRefresh{display:none}
+    #myDriveContent.mydrive-category-page .mydrive-browse-list,#myDriveContent.mydrive-category-page>p,#myDriveContent.mydrive-category-page>h3,#myDriveContent.mydrive-category-page #myDriveCategories{display:none!important}
+    #myDriveContent.mydrive-category-page #myDriveItems{margin-top:8px}
+    #myDriveContent:not(.mydrive-category-page) .mydrive-category-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    #myDriveContent:not(.mydrive-category-page) .mydrive-category-button{min-height:94px;text-align:left;padding:18px;border:1px solid rgba(232,199,122,.2);border-radius:14px;background:linear-gradient(145deg,#171a21,#101217);color:#f4f0e8;font-weight:700;position:relative}
+    #myDriveContent:not(.mydrive-category-page) .mydrive-category-button:after{content:'↗';position:absolute;right:16px;top:14px;color:#e8c77a}
+    #myDriveContent:not(.mydrive-category-page) .mydrive-category-button:before{content:'RESOURCE CATEGORY';display:block;color:#a8a9ad;font-size:9px;letter-spacing:.14em;margin-bottom:12px;font-weight:500}
+    #myDriveContent .mydrive-category-description{display:block;color:#a8a9ad;font-size:10px;line-height:1.45;font-weight:400;margin-top:7px;max-width:90%}
+    #myDriveContent:not(.mydrive-category-page) .mydrive-category-button.active{border-color:#e8c77a;background:#242018}
+    #myDriveContent .mydrive-font-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) auto minmax(220px,1fr);gap:10px;margin:0 0 18px}
+    #myDriveContent .mydrive-font-toolbar input{min-width:0;padding:11px 13px;border:1px solid rgba(232,199,122,.2);background:#0b0d11;color:#f4f0e8;border-radius:8px}
+    #myDriveContent .mydrive-font-formats{display:flex;gap:6px;flex-wrap:wrap}
+    #myDriveContent .mydrive-font-formats button{border:1px solid rgba(232,199,122,.2);background:#171a21;color:#c9c3b8;border-radius:999px;padding:8px 12px;font-size:10px}
+    #myDriveContent .mydrive-font-formats button.active{background:#e8c77a;color:#111;border-color:#e8c77a}
+    #myDriveContent .mydrive-font-detail{border-color:#b99a60;box-shadow:0 12px 36px #0005}
+    #myDriveContent .mydrive-font-detail .mydrive-font-sample{font-size:clamp(30px,6vw,58px);padding:28px 12px;text-align:center;overflow-wrap:anywhere}
+    #myDriveContent .mydrive-font-sample-input{grid-column:1/-1}
+    @media(max-width:700px){#myDriveContent:not(.mydrive-category-page) .mydrive-category-list{grid-template-columns:repeat(2,minmax(0,1fr))}#myDriveContent .mydrive-category-page-head{display:block}#myDriveContent .mydrive-page-back{margin-bottom:18px}#myDriveContent .mydrive-font-toolbar{grid-template-columns:1fr}#myDriveContent .mydrive-font-sample-input{grid-column:auto}}
+    @media(max-width:390px){#myDriveContent:not(.mydrive-category-page) .mydrive-category-list{grid-template-columns:1fr}}
+  `;
+  document.head.appendChild(style);
+
+  const categoryLabels = { 'Sound Effects':'SFX', 'Trailer BGMs':'Trailer BGMs' };
+  const categoryDescriptions = {
+    'Sound Effects':'Cinematic impacts, whooshes, risers and atmosphere effects.',
+    Wedding:'Wedding albums, footage and creative resources.',
+    Birthday:'Birthday visuals, footage and celebration assets.',
+    'Trailer BGMs':'Background scores and cinematic music.',
+    Plugins:'Editing plugins, presets and project resources.',
+    Fonts:'Cinematic typography for titles, trailers and wedding films.',
+    Images:'Textures, overlays, backgrounds and still images.',
+    Videos:'Footage, motion assets and video resources.',
+    Other:'Other supported creative resources.'
+  };
+  let activeFontFormat = 'All';
+  function currentFontAssetId() {
+    return new URLSearchParams(window.location.search).get('fontAsset') || '';
+  }
+  function setDriveRoute(category, fontAssetId) {
+    const url = new URL(window.location.href);
+    if (category) url.searchParams.set('driveCategory', category);
+    else url.searchParams.delete('driveCategory');
+    if (fontAssetId) url.searchParams.set('fontAsset', fontAssetId);
+    else url.searchParams.delete('fontAsset');
+    window.history.pushState({ driveCategory: category || '', fontAsset: fontAssetId || '' }, '', url.pathname + url.search + url.hash);
+  }
+  function showCategoryList() {
+    setDriveRoute('', '');
+    state.activeCategory = null;
+    state.assets = [];
+    state.cursor = null;
+    renderAssets();
+    showMessage('Choose a category to load only the resources you need.');
+  }
+  function applyFontFilters() {
+    const cards = [...items.querySelectorAll('.mydrive-item')];
+    const query = fontSearch.value.trim().toLowerCase();
+    cards.forEach(card => {
+      const name = (card.dataset.assetName || '').toLowerCase();
+      const ext = (card.dataset.assetExtension || '').toLowerCase();
+      card.hidden = Boolean((query && !name.includes(query)) || (activeFontFormat !== 'All' && ext !== activeFontFormat.toLowerCase()));
+    });
+  }
+  function openFontDetails(asset) {
+    setDriveRoute('Fonts', asset.id);
+    renderAssets();
+  }
+  pageBack.addEventListener('click', () => {
+    if (currentFontAssetId()) {
+      setDriveRoute('Fonts', '');
+      renderAssets();
+      return;
+    }
+    showCategoryList();
+  });
+  fontSearch.addEventListener('input', applyFontFilters);
+  fontSample.addEventListener('input', () => {
+    items.querySelectorAll('.mydrive-font-sample').forEach(node => { node.textContent = fontSample.value || 'Aa Bb Cc · MAP132'; });
+  });
+  window.addEventListener('popstate', () => {
+    const params = new URLSearchParams(window.location.search);
+    const category = categories.includes(params.get('driveCategory')) ? params.get('driveCategory') : null;
+    state.activeCategory = category;
+    state.assets = [];
+    state.cursor = null;
+    renderAssets();
+    if (category && state.authenticated && state.connected) void loadCategory(category, false).catch(error => showMessage(error.message, true));
+  });
 
   function sizeText(value) {
     const bytes = Number(value) || 0;
@@ -76,41 +197,89 @@
   }
 
   function renderAssets() {
+    const isCategoryPage = Boolean(state.activeCategory);
+    const fontDetailId = currentFontAssetId();
+    content.classList.toggle('mydrive-category-page', isCategoryPage);
+    pageHeader.hidden = !isCategoryPage;
+    fontToolbar.hidden = state.activeCategory !== 'Fonts' || Boolean(fontDetailId);
+    categoryList.hidden = isCategoryPage;
+    categoryList.replaceChildren();
+    categories.forEach(category => {
+      const button = make('button', 'mydrive-category-button' + (state.activeCategory === category ? ' active' : ''), categoryLabels[category] || category);
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Open ' + (categoryLabels[category] || category) + ' category');
+      button.appendChild(make('small', 'mydrive-category-description', categoryDescriptions[category] || 'Browse saved resources'));
+      button.addEventListener('click', () => selectCategory(category));
+      categoryList.appendChild(button);
+    });
+    pageTitle.textContent = fontDetailId ? 'Font Details' : (state.activeCategory ? (categoryLabels[state.activeCategory] || state.activeCategory) + (state.activeCategory === 'Fonts' ? ' Library' : ' Resources') : 'My Drive');
+    pageDescription.textContent = fontDetailId ? 'Inspect the selected font, preview its typography and download the original file.' : (categoryDescriptions[state.activeCategory] || 'Browse this category in its own page.');
+    fontFormat.replaceChildren();
+    ['All','OTF','TTF','WOFF','WOFF2'].forEach(format => {
+      const button = make('button', activeFontFormat === format ? 'active' : '', format);
+      button.type = 'button';
+      button.addEventListener('click', () => { activeFontFormat = format; renderAssets(); });
+      fontFormat.appendChild(button);
+    });
     items.replaceChildren();
-    if (!state.assets.length) {
-      items.appendChild(make('p', 'mydrive-empty', 'Import a ZIP or choose a Drive folder. Your Fonts and Sound Effects libraries will appear here.'));
+    if (!state.activeCategory) {
+      items.appendChild(make('p', 'mydrive-empty', 'Choose a category to open its own page.'));
       return;
     }
-    const categories = ['Sound Effects','Wedding','Birthday','Trailer BGMs','Plugins','Fonts','Images','Videos','Other'];
-    categories.forEach(category => {
-      const grouped = state.assets.filter(asset => (asset.category || 'Other') === category);
-      if (!grouped.length) return;
-      const section = make('section', 'mydrive-category');
-      section.id = 'myDriveCategory' + category.replace(/[^a-z0-9]/gi, '');
-      section.appendChild(make('h3', '', (category === 'Fonts' ? 'Fonts Library' : category === 'Sound Effects' ? 'Sound Effects Library' : category) + ' · ' + grouped.length));
-      if (category === 'Sound Effects') {
-        const subcategories = ['Whoosh','Riser','Impact','Boom','Transition','Cinematic Hit','Logo Reveal','Swipe','Punch','Heartbeat','Suspense','Ambient','Action','Horror','Foley','Footsteps','Gunshots','Nature','Crowd','Vehicle','UI','Animal','Water','Fire','Other Effects'];
-        subcategories.forEach(subcategory => {
-          const subset = grouped.filter(asset => (asset.subcategory || soundEffectSubcategory((asset.sourcePath || '') + ' ' + asset.name)) === subcategory);
-          if (!subset.length) return;
-          const subgroup = make('div', 'mydrive-sfx-group');
-          subgroup.appendChild(make('h4', '', subcategory + ' · ' + subset.length));
-          const grid = make('div', 'mydrive-items-grid');
-          subset.forEach(asset => grid.appendChild(renderAssetCard(asset)));
-          subgroup.appendChild(grid); section.appendChild(subgroup);
-        });
-      } else {
+    if (!state.assets.length) {
+      items.appendChild(make('p', 'mydrive-empty', 'No saved resources in ' + state.activeCategory + ' yet.'));
+      if (state.cursor) { const more = make('button', '', 'Load more'); more.type = 'button'; more.addEventListener('click', loadMore); items.appendChild(more); }
+      return;
+    }
+    let assets = state.assets;
+    if (fontDetailId && state.activeCategory === 'Fonts') assets = assets.filter(asset => String(asset.id) === fontDetailId);
+    if (state.activeCategory === 'Sound Effects') {
+      const subcategories = ['Whoosh','Riser','Impact','Boom','Transition','Cinematic Hit','Logo Reveal','Swipe','Punch','Heartbeat','Suspense','Ambient','Action','Horror','Foley','Footsteps','Gunshots','Nature','Crowd','Vehicle','UI','Animal','Water','Fire','Other Effects'];
+      subcategories.forEach(subcategory => {
+        const subset = assets.filter(asset => (asset.subcategory || soundEffectSubcategory((asset.sourcePath || '') + ' ' + asset.name)) === subcategory);
+        if (!subset.length) return;
+        const subgroup = make('div', 'mydrive-sfx-group');
+        subgroup.appendChild(make('h4', '', subcategory + ' · ' + subset.length));
         const grid = make('div', 'mydrive-items-grid');
-        grouped.forEach(asset => grid.appendChild(renderAssetCard(asset)));
-        section.appendChild(grid);
-      }
-      items.appendChild(section);
-    });
-    if (state.cursor) { const more = make('button', '', 'Load more saved resources'); more.type = 'button'; more.addEventListener('click', loadMore); items.appendChild(more); }
+        subset.forEach(asset => grid.appendChild(renderAssetCard(asset)));
+        subgroup.appendChild(grid); items.appendChild(subgroup);
+      });
+    } else {
+      const grid = make('div', 'mydrive-items-grid');
+      assets.forEach(asset => grid.appendChild(renderAssetCard(asset)));
+      items.appendChild(grid);
+    }
+    if (fontDetailId && state.activeCategory === 'Fonts' && !assets.length) {
+      items.appendChild(make('p', 'mydrive-empty', 'This font is not in the loaded category page. Go back to Fonts and choose another file.'));
+    }
+    if (state.activeCategory === 'Fonts') applyFontFilters();
+    if (state.cursor && !fontDetailId) { const more = make('button', '', 'Load more saved resources'); more.type = 'button'; more.addEventListener('click', loadMore); items.appendChild(more); }
+  }
+
+  async function selectCategory(category) {
+    state.activeCategory = category;
+    state.assets = [];
+    state.cursor = null;
+    setDriveRoute(category, '');
+    renderAssets();
+    if (state.connected && state.authenticated) {
+      try { await loadCategory(category, false); }
+      catch (error) { showMessage(error.message || 'Could not load this resource category.', true); }
+    } else {
+      showMessage('Connect Google Drive to load ' + category + ' resources.');
+    }
+  }
+
+  async function reloadOpenCategory() {
+    if (state.activeCategory && state.connected && state.authenticated) await loadCategory(state.activeCategory, false);
+    else { state.assets = []; state.cursor = null; renderAssets(); }
   }
 
   function renderAssetCard(asset) {
     const card = make('article', 'mydrive-item');
+    card.dataset.assetName = asset.name || '';
+    card.dataset.assetExtension = (String(asset.name || '').split('.').pop() || '').toLowerCase();
+    if (currentFontAssetId() && String(asset.id) === currentFontAssetId()) card.classList.add('mydrive-font-detail');
     card.appendChild(make('strong', '', asset.name || 'Untitled resource'));
     card.appendChild(make('small', '', String(asset.kind || 'file').toUpperCase() + ' · ' + sizeText(asset.size) + ' · Licence ' + (asset.licenseStatus || 'unverified')));
     if (asset.kind === 'audio') {
@@ -120,19 +289,25 @@
     } else if (asset.kind === 'video') { const video = make('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.src = assetUrl(asset); video.style.width = '100%'; card.appendChild(video); }
     else if (asset.kind === 'image') { const img = make('img'); img.src = assetUrl(asset); img.alt = asset.name || 'Saved image'; img.loading = 'lazy'; img.style.cssText = 'max-width:100%;max-height:220px;object-fit:contain'; card.appendChild(img); }
     else if (asset.kind === 'font') {
-      const sample = make('div', 'mydrive-font-sample', 'Aa Bb Cc · MAP132 DIGITALS · The Final Chapter · తెలుగు'); sample.dataset.fontAsset = asset.id; card.appendChild(sample);
+      const sample = make('div', 'mydrive-font-sample', fontSample.value || 'Aa Bb Cc · MAP132 DIGITALS · The Final Chapter · తెలుగు'); sample.dataset.fontAsset = asset.id; card.appendChild(sample);
       void previewFont(asset, sample);
     } else if (asset.kind === 'template' || asset.kind === 'archive' || asset.kind === 'other') {
       const preview = make('div', 'mydrive-generic-preview'); preview.appendChild(make('strong', '', 'Creative resource preview')); preview.appendChild(make('span', '', (asset.name.split('.').pop() || 'FILE').toUpperCase() + ' · ' + (asset.contentType || 'application file'))); preview.appendChild(make('p', '', 'This editing-project format cannot be rendered directly in the browser. Download it to open in its compatible editing app.')); card.appendChild(preview);
     }
     const actions = make('div', 'mydrive-actions');
+    if (asset.kind === 'font') {
+      const details = make('button', '', 'Font details');
+      details.type = 'button';
+      details.addEventListener('click', () => openFontDetails(asset));
+      actions.appendChild(details);
+    }
     const download = make('a', 'mydrive-upload', 'Download'); download.href = assetUrl(asset, 'download'); download.setAttribute('download', asset.name || 'resource');
     const remove = make('button', '', 'Remove'); remove.type = 'button'; remove.addEventListener('click', () => removeAsset(asset));
     actions.append(download, remove); card.appendChild(actions);
     return card;
   }
   async function previewFont(asset, sample, button) {
-    button.disabled = true;
+    if (button) button.disabled = true;
     try {
       const response = await fetch(assetUrl(asset), { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) throw new Error('Could not retrieve this font from Google Drive.');
@@ -145,13 +320,15 @@
       showMessage('Font preview loaded: ' + asset.name);
     } catch (error) {
       showMessage(error.message || 'Font preview failed.', true);
-    } finally { button.disabled = false; }
+    } finally { if (button) button.disabled = false; }
   }
 
-  async function loadAssets(append) {
-    if (!state.connected || !state.authenticated) return;
-    const query = '/api/my-drive/assets?limit=50' + (append && state.cursor ? '&cursor=' + encodeURIComponent(state.cursor) : '');
+  async function loadCategory(category, append) {
+    if (!state.connected || !state.authenticated || !category) return;
+    const cursor = append ? state.cursor : null;
+    const query = '/api/my-drive/assets?limit=50&category=' + encodeURIComponent(category) + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
     const data = await request(query);
+    if (state.activeCategory !== category) return;
     const incoming = Array.isArray(data.assets) ? data.assets : [];
     if (append) {
       const ids = new Set(state.assets.map(asset => asset.id));
@@ -160,7 +337,9 @@
       state.assets = incoming;
     }
     state.cursor = typeof data.cursor === 'string' && data.cursor ? data.cursor : null;
+    state.categoryCursors[category] = state.cursor;
     renderAssets();
+    showMessage(category + ' loaded · ' + state.assets.length + ' resource(s).');
   }
 
   async function refreshState(force) {
@@ -177,40 +356,44 @@
     try {
       const session = await request('/api/admin/session');
       state.authenticated = Boolean(session.authenticated);
+      state.demo = Boolean(session.demo);
       gate.hidden = state.authenticated;
       content.hidden = !state.authenticated;
       logoutButton.hidden = !state.authenticated;
       if (!state.authenticated) {
-        state.connected = false; state.assets = []; state.cursor = null; renderAssets();
+        state.connected = false; state.assets = []; state.cursor = null; state.activeCategory = null; renderAssets();
         showMessage('Enter your MAP132 Admin password to open My Drive.');
         return;
       }
       try {
         const drive = await request('/api/my-drive/session');
         state.connected = Boolean(drive.connected);
+        state.demo = state.demo || Boolean(drive.demo);
       } catch (driveError) {
         // Google Drive may be disconnected/expired while the MAP132 Admin
         // session is still valid. Do not turn a Drive-session 401 into Admin logout.
         state.connected = false;
       }
-      $('myDriveConnect').textContent = state.connected ? 'Reconnect Google Drive' : 'Connect Google Drive';
-      if (state.connected) {
-        try {
-          await loadAssets(false);
-          showMessage('Google Drive connected. Your saved resources are ready.');
-        } catch (assetError) {
-          state.assets = []; state.cursor = null; renderAssets();
-          showMessage(assetError.message || 'Google Drive resources could not be loaded. Reconnect Google Drive.', true);
-        }
-      } else {
-        state.assets = []; state.cursor = null; renderAssets();
-        showMessage('You are logged in. Connect Google Drive to import and retrieve resources.');
+      $('myDriveConnect').textContent = state.demo ? 'Google Drive disabled in preview' : (state.connected ? 'Reconnect Google Drive' : 'Connect Google Drive');
+      setBusy(false);
+      state.assets = []; state.cursor = null; state.activeCategory = null; state.categoryCursors = {};
+      const routeParams = new URLSearchParams(window.location.search);
+      const routeCategory = categories.includes(routeParams.get('driveCategory')) ? routeParams.get('driveCategory') : null;
+      state.activeCategory = routeCategory;
+      renderAssets();
+      if (state.demo) showMessage('Demo preview unlocked. Choose a category to load sample resources; Google Drive and imports are disabled.');
+      else if (state.connected) showMessage('Google Drive connected. Choose a category to load its resources.');
+      else showMessage('You are logged in. Connect Google Drive to import and retrieve resources.');
+      if (routeCategory && state.connected) {
+        try { await loadCategory(routeCategory, false); }
+        catch (error) { showMessage(error.message || 'Could not load this resource category.', true); }
       }
     } catch (error) {
       state.authenticated = false;
+      state.demo = false;
       gate.hidden = false; content.hidden = true;
       logoutButton.hidden = true;
-      state.connected = false; state.assets = []; state.cursor = null; renderAssets();
+      state.connected = false; state.assets = []; state.cursor = null; state.activeCategory = null; renderAssets();
       showMessage(error.status === 401 ? 'Enter your MAP132 Admin password to open My Drive.' : (error.message || 'Admin login required. Please try again.'), true);
     } finally {
       state.refreshing = false;
@@ -241,7 +424,7 @@
     setBusy(true);
     try {
       await post('/api/admin/logout');
-      state.authenticated = false; state.connected = false; state.assets = []; state.cursor = null;
+      state.authenticated = false; state.connected = false; state.demo = false; state.assets = []; state.cursor = null; state.activeCategory = null; state.categoryCursors = {};
       gate.hidden = false; content.hidden = true; logoutButton.hidden = true;
       renderAssets();
       showMessage('Logged out. My Drive is now locked.');
@@ -393,7 +576,7 @@
         }
       } catch (error) { failed++; }
     }
-    await loadAssets(false);
+    await reloadOpenCategory();
     showMessage('Folder sync complete: ' + saved + ' saved, ' + skipped + ' skipped/duplicate, ' + failed + ' failed. Only the selected folder was scanned.');
   }
 
@@ -562,9 +745,9 @@
   }
 
   async function loadMore() {
-    if (!state.cursor || state.busy) return;
+    if (!state.cursor || state.busy || !state.activeCategory) return;
     setBusy(true);
-    try { await loadAssets(true); }
+    try { await loadCategory(state.activeCategory, true); }
     catch (error) { showMessage(error.message || 'Could not load more saved resources.', true); }
     finally { setBusy(false); }
   }

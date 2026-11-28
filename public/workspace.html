@@ -274,14 +274,37 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ai-section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}.ai-section-title h3,.ai-command-lower h3{margin:0 0 4px;font-size:17px}.ai-section-title>span{color:var(--gold);font-size:9px;letter-spacing:.1em}.ai-agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ai-agent-card{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px 10px;align-items:start}.ai-agent-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid var(--line);border-radius:7px;color:var(--gold);font-size:15px}.ai-agent-card strong{font-size:12px}.ai-agent-card p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}.ai-agent-card>small{grid-column:2;color:var(--gold);font-size:8px;font-weight:800;letter-spacing:.09em}
 .ai-command-lower{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}.ai-command-lower article{padding:16px}.ai-command-lower ul{margin:10px 0 0;padding-left:17px;color:var(--muted);font-size:10px;line-height:1.8}.ai-empty{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.6}.ai-command-foot{margin:15px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 @media(max-width:650px){.ai-command-stats{grid-template-columns:1fr}.ai-agent-grid,.ai-command-lower{grid-template-columns:1fr}.ai-agent-card{padding:12px}}
-</style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
-<section class="welcome"><div class="kicker">Private creator area · Workspace</div><h1>Your creative control room.</h1><p>Organise your brand resources, editing references, reusable assets and project links in one place.</p></section>
-<nav class="resource-switcher" aria-label="Choose resource library">
- <button type="button" class="resource-pill active" data-resource-view="my-drive" aria-pressed="true"><span class="resource-pill-icon">☁</span><strong>My Drive</strong></button>
- <button type="button" class="resource-pill ai-command-tab" id="aiCommandCenterTab" data-resource-view="ai-command-center" aria-pressed="false"><span class="resource-pill-icon">✦</span><strong>Agent Health</strong></button>
-</nav>
 
-<section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" hidden>
+.mydrive-category-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 22px}
+.mydrive-category-button{min-width:0;min-height:48px;padding:11px 13px;border:1px solid var(--map132-border);border-radius:12px;background:linear-gradient(145deg,#171a21,#101217);color:var(--map132-text);font:600 12px var(--map132-font-body);text-align:left}
+.mydrive-category-button:after{content:'＋';float:right;color:var(--gold)}
+.mydrive-category-button.active{border-color:var(--gold);background:#d7b47718;color:var(--gold)}
+.mydrive-category-button.active:after{content:'−'}
+@media(max-width:650px){.mydrive-category-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mydrive-category-button{font-size:11px;padding:10px}}
+
+/* MAP132 private workspace: website-style internal page navigation */
+.workspace-page-nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 16px;margin:0 -1px 24px;background:rgba(9,11,16,.94);backdrop-filter:blur(18px);border:1px solid rgba(232,199,122,.24);border-radius:18px;box-shadow:0 12px 32px #0005}
+.workspace-page-brand{font-size:16px;font-weight:900;letter-spacing:.12em;white-space:nowrap}.workspace-page-brand span{color:var(--gold)}.workspace-page-brand small{font-size:9px;color:var(--muted);font-weight:500;letter-spacing:.08em}
+.workspace-page-links{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}.workspace-page-link{min-height:38px;padding:9px 16px;border:1px solid transparent;border-radius:999px;background:transparent;color:#c8c5bd;font-size:11px;font-weight:700;letter-spacing:.04em}.workspace-page-link:hover{border-color:var(--line);color:var(--ink);background:#ffffff08}.workspace-page-link.active{background:var(--gold);border-color:var(--gold);color:#17130f;box-shadow:0 4px 16px #d7b4772b}
+.workspace-private-mark{font-size:9px;letter-spacing:.13em;color:var(--gold);white-space:nowrap}.workspace-home-page{min-height:55vh}.workspace-home-page .welcome{padding:clamp(48px,8vw,100px) 0 36px}.workspace-home-page .welcome h1{max-width:850px}
+.workspace-home-page[hidden],.resource-panel[hidden]{display:none!important}
+@media(max-width:760px){.workspace-page-nav{position:relative;flex-wrap:wrap;padding:12px}.workspace-page-brand{flex:1}.workspace-private-mark{order:2;width:100%;padding:2px 4px}.workspace-page-links{order:3;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.workspace-page-link{padding:9px 5px;font-size:10px}}
+</style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
+<nav class="workspace-page-nav" aria-label="Workspace pages">
+ <a class="workspace-page-brand" href="?workspacePage=home" data-workspace-link="home">MAP<span>132</span> <small>DIGITALS</small></a>
+ <div class="workspace-page-links">
+  <button type="button" class="workspace-page-link active" data-workspace-page="home" aria-current="page">Home</button>
+  <button type="button" class="workspace-page-link" data-workspace-page="my-drive" data-resource-view="my-drive">My Drive</button>
+  <button type="button" class="workspace-page-link ai-command-tab" id="aiCommandCenterTab" data-workspace-page="agent-health" data-resource-view="ai-command-center">Agent Health</button>
+ </div>
+ <span class="workspace-private-mark">PRIVATE WORKSPACE</span>
+</nav>
+<section class="workspace-home-page" id="workspaceHomePage" data-workspace-page-panel="home">
+ <section class="welcome"><div class="kicker">MAP132 · PRIVATE CREATOR AREA</div><h1>Your creative control room.</h1><p>One private space for your creative resources and workspace health. Choose a page to continue your work.</p></section>
+
+</section>
+
+<section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" data-workspace-page-panel="agent-health" hidden>
  <div class="ai-command-head"><div><div class="kicker">MAP132 · PRIVATE WORKSPACE</div><h2>AI Command Center</h2><p>Tell MAP132 what you want done. The coordinator will organise the work and show you a simple result.</p></div><span class="ai-private-pill">PRIVATE</span></div>
  <div class="ai-command-notice" role="status"><strong id="aiCommandCenterAccess">Checking private access…</strong><span id="aiCommandCenterRuntime">Your work stays inside the private Editor Workspace.</span></div>
  <div class="ai-command-stats" aria-label="Agent health status"><article><small>AI EXECUTION</small><strong id="agentHealthExecution">Checking…</strong><span id="agentHealthExecutionDetail">Checking runtime</span></article><article><small>QUEUE</small><strong id="agentHealthQueue">Checking…</strong><span id="agentHealthQueueDetail">Checking backend</span></article><article><small>LAST TASK</small><strong id="agentHealthLastTask">No tasks yet</strong><span id="agentHealthLastTaskDetail">Task history is loading</span></article><article><small>INTERNAL RESERVE ESTIMATE</small><strong id="agentHealthBudget">Checking…</strong><span id="agentHealthBudgetDetail">Daily reserve cap</span></article></div>
@@ -300,13 +323,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 
-<section class="mydrive-panel resource-panel" id="myDrivePanel" data-resource-panel="my-drive" hidden>
+<section class="mydrive-panel resource-panel" id="myDrivePanel" data-resource-panel="my-drive" data-workspace-page-panel="my-drive" hidden>
  <div class="mydrive-head"><h2>☁ My Drive Resource Library</h2><span class="kicker">PRIVATE · READ ONLY · IMPORT</span></div>
  <p class="mydrive-sub">Choose one folder from your Google Drive. MAP132 scans only that folder and its nested folders, sorts supported files into categories, and saves copies in your private “MAP132 Workspace” folder. Original Drive files are never changed.</p>
  <div class="mydrive-gate" id="myDriveGate">
   <p>Login to MAP132 My Drive</p>
+  <p class="mydrive-sub">Isolated preview demo only · Password: <strong>preview</strong> · Google Drive and real files are not connected.</p>
   <form class="mydrive-form" id="myDriveLoginForm">
-   <div class="mydrive-password-field"><input type="password" id="myDriveAdminPassword" name="password" placeholder="Admin password" autocomplete="current-password" required aria-label="MAP132 Admin password"><button class="mydrive-password-toggle" id="myDrivePasswordToggle" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+   <div class="mydrive-password-field"><input type="password" id="myDriveAdminPassword" name="password" placeholder="Enter demo password: preview" autocomplete="off" required aria-label="Preview demo password"><button class="mydrive-password-toggle" id="myDrivePasswordToggle" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
    <button class="primary" id="myDriveLoginSubmit" type="submit">Login</button>
   </form>
  </div>
@@ -315,14 +339,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <div class="mydrive-actions"><button type="button" id="myDriveRefresh">Refresh resources</button><button type="button" id="myDriveConnect">Connect Google Drive</button><button type="button" id="myDrivePicker" disabled>Choose a Drive folder</button><button type="button" class="mydrive-upload" id="myDriveChooseZip" disabled>Import ZIP from device</button><input type="file" id="myDriveLocalZip" accept=".zip,application/zip,application/x-zip-compressed" hidden><button type="button" id="myDriveLogout" hidden>Logout</button></div>
   <div class="mydrive-browse-list" id="myDriveBrowseList"></div>
   <p class="mydrive-sub">Select one folder only. Nested folders are scanned automatically; supported resources are sorted into Sound Effects, Wedding, Birthday, Trailer BGMs, Plugins, Fonts, Images and Videos. Device ZIP import safely extracts supported files from nested archives and saves them into the matching categories.</p>
-  <div class="mydrive-library-nav" aria-label="Resource library sections"><a href="#myDriveCategoryFonts">Fonts Library</a><a href="#myDriveCategorySoundEffects">Sound Effects Library</a></div><h3>Saved resources</h3><div class="mydrive-items" id="myDriveItems"><p class="mydrive-empty">No assets imported yet.</p></div>
+  <h3>Choose a resource category</h3><div class="mydrive-category-list" id="myDriveCategories" aria-label="Saved resource categories"></div><h3>Category resources</h3><div class="mydrive-items" id="myDriveItems"><p class="mydrive-empty">Choose a category to load only the resources you need.</p></div>
  </div>
 </section>
 
 
 </main><script>
-// Switch the two resource libraries in-place without scrolling the workspace.
-(()=>{const buttons=[...document.querySelectorAll('[data-resource-view]')],panels=[...document.querySelectorAll('[data-resource-panel]')];if(!buttons.length||!panels.length)return;function show(view){buttons.forEach(b=>{const active=b.dataset.resourceView===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});panels.forEach(p=>{p.hidden=p.dataset.resourcePanel!==view})}document.querySelector('.resource-switcher').addEventListener('click',e=>{const b=e.target.closest('[data-resource-view]');if(b)show(b.dataset.resourceView)});show('my-drive')})();
+// Website-style page navigation contained entirely inside the private workspace.
+(()=>{const links=[...document.querySelectorAll('[data-workspace-page]')],panels=[...document.querySelectorAll('[data-workspace-page-panel]')];if(!links.length||!panels.length)return;const allowed=new Set(['home','my-drive','agent-health']);function render(page){if(!allowed.has(page))page='home';links.forEach(b=>{const active=b.dataset.workspacePage===page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});panels.forEach(p=>{p.hidden=p.dataset.workspacePagePanel!==page});document.title=(page==='home'?'Home':page==='my-drive'?'My Drive':'Agent Health')+' · MAP132 DIGITALS Workspace';window.scrollTo(0,0);}function navigate(page,push=true){if(!allowed.has(page))page='home';if(push){const url=new URL(location.href);url.searchParams.set('workspacePage',page);history.pushState({workspacePage:page},'',url)}render(page)}document.addEventListener('click',event=>{const link=event.target.closest('[data-workspace-page]');if(link){event.preventDefault();navigate(link.dataset.workspacePage,true)}});window.addEventListener('popstate',()=>render(new URLSearchParams(location.search).get('workspacePage')||'home'));const initial=new URLSearchParams(location.search).get('workspacePage')||'home';render(initial);})();
 </script><script>
 // Show the AI Command Center tab only for a valid MAP132 admin session.
 // The isolated preview has a preview-only, read-only marker endpoint; production does not.

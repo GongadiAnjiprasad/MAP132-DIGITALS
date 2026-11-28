@@ -4,6 +4,23 @@ interface Env {
   ASSETS: Fetcher;
 }
 
+const previewAssets = [
+  { id: "demo-font-1", name: "Demo-Cinematic-Font.ttf", kind: "other", category: "Fonts", size: 184320, contentType: "font/ttf", licenseStatus: "demo-only" },
+  { id: "demo-font-2", name: "Demo-Telugu-Font.otf", kind: "other", category: "Fonts", size: 204800, contentType: "font/otf", licenseStatus: "demo-only" },
+  { id: "demo-sfx-1", name: "Demo-Cinematic-Whoosh.wav", kind: "other", category: "Sound Effects", size: 512000, contentType: "audio/wav", licenseStatus: "demo-only" },
+  { id: "demo-sfx-2", name: "Demo-Impact-Hit.wav", kind: "other", category: "Sound Effects", size: 384000, contentType: "audio/wav", licenseStatus: "demo-only" },
+  { id: "demo-wedding-1", name: "Demo-Wedding-Project.zip", kind: "other", category: "Wedding", size: 1048576, contentType: "application/zip", licenseStatus: "demo-only" },
+  { id: "demo-birthday-1", name: "Demo-Birthday-Frame.zip", kind: "other", category: "Birthday", size: 768000, contentType: "application/zip", licenseStatus: "demo-only" },
+  { id: "demo-bgm-1", name: "Demo-Trailer-BGM.wav", kind: "other", category: "Trailer BGMs", size: 2097152, contentType: "audio/wav", licenseStatus: "demo-only" },
+  { id: "demo-plugin-1", name: "Demo-Editing-Plugin.zip", kind: "other", category: "Plugins", size: 1572864, contentType: "application/zip", licenseStatus: "demo-only" },
+  { id: "demo-image-1", name: "Demo-Poster-Image.png", kind: "other", category: "Images", size: 256000, contentType: "image/png", licenseStatus: "demo-only" },
+  { id: "demo-video-1", name: "Demo-Trailer-Clip.mp4", kind: "other", category: "Videos", size: 3145728, contentType: "video/mp4", licenseStatus: "demo-only" },
+];
+
+function hasPreviewSession(request: Request): boolean {
+  return request.headers.get("Cookie")?.split(";").some(part => part.trim() === "map132_preview_session=demo") ?? false;
+}
+
 const demoContent = {
   profile: {
     name: "MAP132 DIGITALS",
@@ -321,6 +338,44 @@ export default {
           { headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "public-reviews-unavailable" } },
         );
       }
+    }
+    // Demo-only workspace authentication and sample assets. This never reads
+    // production sessions, Google Drive, KV, or private portfolio data.
+    if (url.pathname === "/api/admin/session" && request.method === "GET") {
+      return Response.json({ authenticated: hasPreviewSession(request), preview: true, demo: true }, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (url.pathname === "/api/admin/login" && request.method === "POST") {
+      const body = await request.json().catch(() => ({})) as { password?: string };
+      if (body.password !== "preview") return Response.json({ error: "Demo preview password is incorrect. Use the demo password shown above." }, { status: 401 });
+      return Response.json({ authenticated: true, preview: true, demo: true }, {
+        headers: { "Set-Cookie": "map132_preview_session=demo; Path=/; HttpOnly; Secure; SameSite=Lax", "Cache-Control": "no-store" },
+      });
+    }
+    if (url.pathname === "/api/admin/logout" && request.method === "POST") {
+      return Response.json({ ok: true, preview: true }, {
+        headers: { "Set-Cookie": "map132_preview_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0", "Cache-Control": "no-store" },
+      });
+    }
+    if (url.pathname === "/api/my-drive/session" && request.method === "GET") {
+      if (!hasPreviewSession(request)) return Response.json({ error: "Demo login required." }, { status: 401 });
+      return Response.json({ connected: true, demo: true, readOnly: true }, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (url.pathname === "/api/my-drive/assets" && request.method === "GET") {
+      if (!hasPreviewSession(request)) return Response.json({ error: "Demo login required." }, { status: 401 });
+      const category = url.searchParams.get("category");
+      const allowed = ["Sound Effects", "Wedding", "Birthday", "Trailer BGMs", "Plugins", "Fonts", "Images", "Videos", "Other"];
+      if (!category || !allowed.includes(category)) return Response.json({ error: "Choose a valid demo category." }, { status: 400 });
+      const assets = previewAssets.filter(asset => asset.category === category);
+      return Response.json({ assets, cursor: null, preview: true, demo: true }, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (url.pathname.startsWith("/api/my-drive/assets/") && request.method === "GET") {
+      if (!hasPreviewSession(request)) return Response.json({ error: "Demo login required." }, { status: 401 });
+      const match = url.pathname.match(/^\/api\/my-drive\/assets\/([^/]+)\/(preview|download)$/);
+      const asset = match ? previewAssets.find(item => item.id === decodeURIComponent(match[1])) : null;
+      if (!asset) return Response.json({ error: "Demo resource not found." }, { status: 404 });
+      return new Response("MAP132 DIGITALS demo resource. This is sample content only.", {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": 'attachment; filename="' + asset.name + '"', "Cache-Control": "no-store" },
+      });
     }
     if (url.pathname === "/api/_workspace-preview" && request.method === "GET") {
       // UI-only access marker for the isolated preview. No production session or data is exposed.

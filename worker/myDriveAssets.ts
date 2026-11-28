@@ -36,10 +36,22 @@ export async function handleMyDriveAssets(req:Request,env:AssetEnv):Promise<Resp
  if(!accessToken)return json({error:'Google Drive session expired. Reconnect Google Drive and try again.'},401);
  if(path==='/api/my-drive/assets'&&req.method==='GET'){
   const page=Math.max(1,Math.min(100,Number(url.searchParams.get('limit')||50)));
-  const cursor=url.searchParams.get('cursor')||undefined;
-  const listed=await env.MAP132_KV.list({prefix:'my-drive/assets/',limit:page,...(cursor?{cursor}:{})});
-  const records=await Promise.all(listed.keys.map(async key=>{const value=await env.MAP132_KV!.get(key.name);if(!value)return null;try{return JSON.parse(value);}catch{return null;}}));
-  return json({assets:records.filter(Boolean),cursor:listed.cursor||null});
+  const category=url.searchParams.get('category')||'';
+  if(category&&!allowedCategories.has(category))return json({error:'Unknown resource category.'},400);
+  let nextCursor=url.searchParams.get('cursor')||undefined;
+  const assets:any[]=[];
+  let scannedPages=0;
+  do{
+   const listed=await env.MAP132_KV.list({prefix:'my-drive/assets/',limit:page,...(nextCursor?{cursor:nextCursor}:{})});
+   const records=await Promise.all(listed.keys.map(async key=>{const value=await env.MAP132_KV!.get(key.name);if(!value)return null;try{return JSON.parse(value);}catch{return null;}}));
+   for(const record of records){
+    if(record&&(!category||(record.category||'Other')===category))assets.push(record);
+    if(assets.length>=page)break;
+   }
+   nextCursor=listed.cursor||undefined;
+   scannedPages++;
+  }while(category&&assets.length<page&&nextCursor&&scannedPages<100);
+  return json({assets,cursor:nextCursor||null});
  }
  if(path==='/api/my-drive/assets'&&req.method==='POST'){
   const contentType=(req.headers.get('Content-Type')||'').split(';')[0].toLowerCase();

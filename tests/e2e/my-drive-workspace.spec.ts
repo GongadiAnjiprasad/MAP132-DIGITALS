@@ -1,17 +1,45 @@
 import { test, expect } from '@playwright/test';
 
-test('Workspace exposes only My Drive and Agent Health resource views', async ({ page }) => {
+test('Workspace opens as a private multi-page mini-site with Home, My Drive and Agent Health', async ({ page }) => {
+  await page.route('**/api/admin/session', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
+  }));
+  await page.route('**/api/my-drive/session', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ connected: false, expiresAt: null })
+  }));
+  await page.route('**/api/agent-queue/status', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, dailyAgentNeuronCap: 0, reservedNeuronsToday: 0, counts: {} })
+  }));
+  await page.route('**/api/agent-queue/tasks?**', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] })
+  }));
   await page.goto('/workspace.html');
+  await expect(page.locator('[data-workspace-page="home"]')).toBeVisible();
+  await expect(page.locator('#workspaceHomePage')).toBeVisible();
+  await expect(page.locator('#workspaceHomePage .workspace-home-card')).toHaveCount(0);
+  await expect(page.locator('#workspaceHomePage')).not.toContainText('My Drive');
+  await expect(page.locator('#workspaceHomePage')).not.toContainText('Agent Health');
   await expect(page.locator('[data-resource-view="my-drive"]')).toBeVisible();
   await expect(page.locator('[data-resource-view="ai-command-center"]')).toBeVisible();
   await expect(page.locator('[data-resource-view="sounds"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-view="fonts"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-view="audio-stems"]')).toHaveCount(0);
-  await expect(page.locator('[data-resource-panel="my-drive"]')).toBeVisible();
+  await expect(page.locator('[data-resource-panel="my-drive"]')).toBeHidden();
   await expect(page.locator('[data-resource-panel="ai-command-center"]')).toBeAttached();
   await expect(page.locator('[data-resource-panel="sounds"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-panel="fonts"]')).toHaveCount(0);
   await expect(page.locator('[data-resource-panel="audio-stems"]')).toHaveCount(0);
+
+  await page.locator('.workspace-page-nav [data-workspace-page="my-drive"]').click();
+  await expect(page.locator('#myDrivePanel')).toBeVisible();
+  await expect(page).toHaveURL(/workspacePage=my-drive/);
+  await page.locator('.workspace-page-nav [data-workspace-page="agent-health"]').click();
+  await expect(page.locator('#aiCommandCenterPanel')).toBeVisible();
+  await expect(page).toHaveURL(/workspacePage=agent-health/);
+  await page.goBack();
+  await expect(page.locator('#myDrivePanel')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#workspaceHomePage')).toBeVisible();
 });
 
 test('Signed-out users see inline Admin login and cannot access My Drive content', async ({ page }) => {
@@ -112,28 +140,54 @@ test('A disconnected Google Drive session does not log out MAP132 Admin', async 
   await expect(page.locator('#myDriveStatus')).toContainText('You are logged in');
 });
 
-test('Connected My Drive displays saved persistent assets', async ({ page }) => {
+test('My Drive opens each category as a separate page and font details as a nested page', async ({ page }) => {
+  const requests = [];
   await page.route('**/api/admin/session', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
   }));
   await page.route('**/api/my-drive/session', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ connected: true, expiresAt: Date.now() + 60000 })
+    status: 200, contentType: 'application/json', body: JSON.stringify({ connected: true, expiresAt: Date.now() + 60000 })
   }));
-  await page.route('**/api/my-drive/assets?limit=50', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ assets: [{
-      id: 'font-123', name: 'sample-font.ttf', kind: 'font', size: 1024,
-      contentType: 'font/ttf', storedAt: '2026-11-12T10:00:00.000Z', licenseStatus: 'unverified'
-    }], cursor: null })
+  await page.route('**/api/my-drive/assets?**', async route => {
+    requests.push(new URL(route.request().url()).searchParams.get('category'));
+    const category = new URL(route.request().url()).searchParams.get('category');
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ assets: category === 'Fonts' ? [{
+        id: 'font-123', name: 'sample-font.ttf', kind: 'font', category: 'Fonts', size: 1024,
+        contentType: 'font/ttf', storedAt: '2026-11-12T10:00:00.000Z', licenseStatus: 'unverified'
+      }] : [], cursor: null })
+    });
+  });
+  await page.route('**/api/my-drive/assets/font-123/preview', route => route.fulfill({
+    status: 200, contentType: 'font/ttf', body: ''
   }));
   await page.goto('/workspace.html');
   await page.locator('[data-resource-view="my-drive"]').click();
   await expect(page.locator('#myDriveContent')).toBeVisible();
+  await expect(page.locator('#myDriveCategories')).toContainText('Fonts');
+  await expect(page.locator('#myDriveItems')).toContainText('Choose a category');
+  expect(requests).toEqual([]);
+  await page.locator('.mydrive-category-button[aria-label="Open Fonts category"]').click();
+  await expect(page).toHaveURL(/driveCategory=Fonts/);
+  await expect(page.locator('#myDriveContent')).toHaveClass(/mydrive-category-page/);
+  await expect(page.locator('#myDriveCategories')).toBeHidden();
   await expect(page.locator('#myDriveItems')).toContainText('sample-font.ttf');
   await expect(page.locator('#myDriveItems a[download]')).toHaveAttribute('href', '/api/my-drive/assets/font-123/download');
+  expect(requests).toEqual(['Fonts']);
+  await page.locator('#myDriveItems button', { hasText: 'Font details' }).click();
+  await expect(page).toHaveURL(/fontAsset=font-123/);
+  await expect(page.locator('.mydrive-page-heading h2')).toHaveText('Font Details');
+  await expect(page.locator('#myDriveItems .mydrive-font-detail')).toBeVisible();
+  await page.locator('.mydrive-page-back').click();
+  await expect(page).toHaveURL(/driveCategory=Fonts/);
+  await expect(page.locator('.mydrive-page-heading h2')).toHaveText('Fonts Library');
+  await page.locator('.mydrive-page-back').click();
+  await expect(page).not.toHaveURL(/driveCategory=/);
+  await expect(page.locator('#myDriveCategories')).toBeVisible();
   await expect(page.locator('#myDriveConnect')).toHaveText('Reconnect Google Drive');
 });
+
 
 test('My Drive tab and inline login controls fit a narrow mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
