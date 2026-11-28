@@ -42,8 +42,9 @@ test('Changing category resets pagination and All Projects remains an explicit c
 });
 
 test('Empty categories are clearly labelled without inventing sample client projects', () => {
-  assert.ok(home.includes('No published projects in this category yet'));
-  assert.ok(home.includes('Add matching projects through the workspace'));
+  assert.ok(home.includes("'COMING SOON'"));
+  assert.ok(home.includes('Selected work is being prepared'));
+  assert.ok(home.includes('New projects will appear here when published.'));
   assert.ok(!home.includes('Reference moodboard only'));
 });
 
