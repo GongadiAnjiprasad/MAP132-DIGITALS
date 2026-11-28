@@ -84,7 +84,7 @@ async function syncDrivePortfolioScheduled(env:Env){
       for(const file of page.files||[]){
         if(!file?.id||file.trashed)continue;
         if(file.mimeType==='application/vnd.google-apps.folder')queue.push({id:file.id,name:file.name||'Folder',path:current.path+'/'+(file.name||'Folder')});
-        else if(String(file.mimeType||'').startsWith('video/'))files.push({...file,relativePath:current.path+'/'+(file.name||'Video')});
+        else if(String(file.mimeType||'').startsWith('video/')||/\.(mp4|webm|mov|m4v)$/i.test(String(file.name||'')))files.push({...file,relativePath:current.path+'/'+(file.name||'Video')});
         if(files.length>=maxFiles)throw new Error('Automatic Drive sync exceeded the 5,000-video safety limit; existing portfolio items were kept.');
       }
       pageToken=page.nextPageToken||'';
@@ -95,28 +95,75 @@ async function syncDrivePortfolioScheduled(env:Env){
   const oldByFile=new Map(oldFolderItems.map((item:any)=>[item.driveFileId,item]));
   const seen=new Set<string>();
   const synced=files.filter(file=>!seen.has(file.id)&&seen.add(file.id)).map(file=>{
-    const name=String(file.name||'Video'),text=(file.relativePath+' '+name).toLowerCase().replace(/[_-]+/g,' ');
+    const name=String(file.name||'Video'),fileText=name.toLowerCase().replace(/[_-]+/g,' ').replace(/\.[^.]+$/,' ').trim();
+    const folderText=String(file.relativePath||'').replace(/\/[^/]*$/,'').toLowerCase().replace(/[_-]+/g,' ');
+    const text=(folderText+' '+fileText).trim();
     let category='Other Projects';
-    const fileText=name.toLowerCase().replace(/[_-]+/g,' ');
-    const folderText=String(file.relativePath||'').toLowerCase().replace(/[_-]+/g,' ');
-    if(/birthday|bday|birth day/.test(fileText))category='Birthday Films';
-    else if(/wedding|marriage|pelli/.test(fileText))category='Wedding & Events';
-    else if(/birthday|bday|birth day/.test(folderText)&&!/wedding|marriage|pelli/.test(folderText))category='Birthday Films';
-    else if(/wedding|marriage|pelli/.test(folderText))category='Wedding & Events';
+    if(/wedding|marriage|pelli/.test(text))category='Wedding & Events';
+    else if(/birthday|bday|birth day/.test(text))category='Birthday Films';
     else if(/advert|\bads?\b|promotion|promo|brand/.test(text))category='Brand Promotions';
     else if(/\bai\b|artificial intelligence|generative/.test(text))category='AI Video Creation';
     else if(/reel|instagram|\binsta\b|shorts?/.test(text))category='Reels & Shorts';
     else if(/youtube|podcast|interview/.test(text))category='YouTube Videos';
     else if(/cinematic|trailer|teaser/.test(text))category='Cinematic Films';
+    const clean=name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim();
+    const generic=/^(?:add|video|clip|export|final|untitled|insta(?:gram)?\s*reel\s*\d*|reel\s*\d*)$/i.test(clean);
+    const reelNumber=clean.match(/(?:insta(?:gram)?\s*)?reel\s*(\d+)/i)?.[1];
+    const title=generic
+      ? category==='Reels & Shorts' ? 'Instagram Reel'+(reelNumber?' '+reelNumber.padStart(2,'0'):'')
+        : category==='Brand Promotions' ? 'Brand Promotion'
+        : category==='Wedding & Events' ? 'Wedding Film'
+        : category==='Birthday Films' ? 'Birthday Film'
+        : category==='Cinematic Films' ? 'Cinematic Film'
+        : category==='YouTube Videos' ? 'YouTube Video'
+        : category==='AI Video Creation' ? 'AI Video Project' : 'Selected Video Project'
+      : clean||'Selected Video Project';
+    const descriptions:Record<string,string>={
+      'Wedding & Events':'Wedding and event film · MAP132 DIGITALS selected work',
+      'Birthday Films':'Birthday celebration film · MAP132 DIGITALS selected work',
+      'Brand Promotions':'Brand promotion film · MAP132 DIGITALS selected work',
+      'AI Video Creation':'AI-assisted visual project · MAP132 DIGITALS selected work',
+      'Reels & Shorts':'Vertical short-form edit · MAP132 DIGITALS selected work',
+      'YouTube Videos':'YouTube and creator video · MAP132 DIGITALS selected work',
+      'Cinematic Films':'Cinematic trailer and teaser · MAP132 DIGITALS selected work',
+      'Other Projects':'Selected video project · MAP132 DIGITALS'
+    };
     const previous=oldByFile.get(file.id) as any;
-    return {id:previous?.id||'drive-'+file.id,title:name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim()||'Untitled video',category,description:file.relativePath,kind:'video',url:'https://drive.google.com/file/d/'+encodeURIComponent(file.id)+'/view',source:'drive',driveFileId:file.id,driveFolderId:folder.id};
+    return {id:previous?.id||'drive-'+file.id,title,category,description:descriptions[category]||descriptions['Other Projects'],kind:'video',url:'https://drive.google.com/file/d/'+encodeURIComponent(file.id)+'/view',source:'drive',driveFileId:file.id,driveFolderId:folder.id};
   });
   const unrelated=(existing.items||[]).filter((item:any)=>item?.driveFolderId!==folder.id);
   await env.MAP132_KV.put('portfolio/content',JSON.stringify({...existing,items:[...synced,...unrelated]}));
   await env.MAP132_KV.put('my-drive/portfolio-last-auto-sync',JSON.stringify({at:new Date().toISOString(),folderId:folder.id,folderName:folder.name,count:synced.length}));
   return {status:'success',count:synced.length};
 }
-async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;if(path.startsWith('/api/agent-queue/')){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.AGENT_QUEUE)return json({error:'Private agent queue is not configured.'},503);const id=env.AGENT_QUEUE.idFromName('map132-private-agent-queue');const stub=env.AGENT_QUEUE.get(id);const queuePath=path.slice('/api/agent-queue'.length)||'/';return stub.fetch(new Request('https://agent-queue'+queuePath+url.search,req));}if(path.startsWith('/api/portfolio/video/')&&method==='GET'){
+async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;if(path.startsWith('/api/portfolio/poster/')&&method==='GET'){
+ const fileId=path.slice('/api/portfolio/poster/'.length);
+ if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
+ const content=await read(env);
+ const item=(content.items||[]).find((entry:any)=>entry&&entry.kind==='video'&&entry.source==='drive'&&entry.driveFileId===fileId&&typeof entry.driveFolderId==='string');
+ if(!item)return json({error:'This video is not published in the MAP132 portfolio.'},404);
+ const fallbackPoster=()=>{
+  const escapeXml=(value:string)=>String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]||char));
+  const title=escapeXml(String(item.title||'Selected MAP132 Project').slice(0,72));
+  const category=escapeXml(String(item.category||'MAP132 DIGITALS').slice(0,48));
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#11100e"/><stop offset=".55" stop-color="#292116"/><stop offset="1" stop-color="#080808"/></linearGradient><radialGradient id="glow"><stop stop-color="#b88a45" stop-opacity=".35"/><stop offset="1" stop-color="#b88a45" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#bg)"/><circle cx="1040" cy="90" r="520" fill="url(#glow)"/><path d="M72 92H1208M72 628H1208" stroke="#c7a46b" stroke-opacity=".35"/><text x="96" y="158" fill="#d9b778" font-family="Arial,sans-serif" font-size="25" letter-spacing="7">MAP132 DIGITALS</text><text x="96" y="360" fill="#f6eddd" font-family="Arial,sans-serif" font-size="58" font-weight="700">'+title+'</text><text x="98" y="420" fill="#d9b778" font-family="Arial,sans-serif" font-size="25" letter-spacing="3">'+category.toUpperCase()+'</text><circle cx="1120" cy="360" r="58" fill="#d9b778" fill-opacity=".12" stroke="#d9b778" stroke-opacity=".8"/><path d="M1107 329L1155 360L1107 391Z" fill="#f6eddd"/></svg>';
+  return new Response(svg,{headers:{'Content-Type':'image/svg+xml; charset=utf-8','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
+ };
+ const accessToken=await getPublishedDriveAccessToken(env);
+ if(!accessToken)return fallbackPoster();
+ const metadataUrl=new URL('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId));
+ metadataUrl.searchParams.set('fields','id,thumbnailLink,mimeType,trashed');
+ const metadataResponse=await fetch(metadataUrl,{headers:{Authorization:'Bearer '+accessToken,Accept:'application/json'}});
+ if(!metadataResponse.ok)return fallbackPoster();
+ const metadata=await metadataResponse.json() as {thumbnailLink?:string;mimeType?:string;trashed?:boolean};
+ if(metadata.trashed||!metadata.thumbnailLink)return fallbackPoster();
+ let thumbnailUrl:URL;try{thumbnailUrl=new URL(metadata.thumbnailLink);}catch{return json({error:'Invalid Google Drive thumbnail URL.'},502);}
+ if(thumbnailUrl.protocol!=='https:'||!thumbnailUrl.hostname.endsWith('.googleusercontent.com'))return fallbackPoster();
+ const thumbnail=await fetch(thumbnailUrl.toString(),{headers:{Authorization:'Bearer '+accessToken,Accept:'image/*'}});
+ const type=thumbnail.headers.get('Content-Type')||'';
+ if(!thumbnail.ok||!thumbnail.body||!type.startsWith('image/'))return fallbackPoster();
+ return new Response(thumbnail.body,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
+}if(path.startsWith('/api/agent-queue/')){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.AGENT_QUEUE)return json({error:'Private agent queue is not configured.'},503);const id=env.AGENT_QUEUE.idFromName('map132-private-agent-queue');const stub=env.AGENT_QUEUE.get(id);const queuePath=path.slice('/api/agent-queue'.length)||'/';return stub.fetch(new Request('https://agent-queue'+queuePath+url.search,req));}if(path.startsWith('/api/portfolio/video/')&&method==='GET'){
  const fileId=path.slice('/api/portfolio/video/'.length);
  if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
  const content=await read(env);

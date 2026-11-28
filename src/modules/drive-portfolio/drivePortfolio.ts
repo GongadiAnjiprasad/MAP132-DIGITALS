@@ -35,12 +35,16 @@ export function drivePortfolioCategory(relativePath: string, fileName: string): 
 
 function titleFromFileName(name: string, category: string): string {
   const clean = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const generic = clean.match(/^(?:insta(?:gram)?\s*)?reel\s*(\d+)$|^(?:video|clip|export|final)\s*(\d+)$/i);
+  const generic = clean.match(/^(?:insta(?:gram)?\s*)?reel\s*(\d+)$|^(?:video|clip|export|final|add|untitled)\s*(\d*)$/i);
   if (generic) {
     const number = generic[1] || generic[2];
     const label = category === 'Reels & Shorts' ? 'Instagram Reel' :
       category === 'YouTube Videos' ? 'YouTube Video' :
-      category === 'Cinematic Films' ? 'Cinematic Film' : 'Selected Project';
+      category === 'Cinematic Films' ? 'Cinematic Film' :
+      category === 'Brand Promotions' ? 'Brand Promotion' :
+      category === 'Wedding & Events' ? 'Wedding Film' :
+      category === 'Birthday Films' ? 'Birthday Film' :
+      category === 'AI Video Creation' ? 'AI Video Project' : 'Selected Project';
     return label + (number ? ' ' + number.padStart(2, '0') : '');
   }
   return clean || 'Untitled video';

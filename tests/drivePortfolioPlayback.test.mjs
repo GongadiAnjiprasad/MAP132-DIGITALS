@@ -15,6 +15,27 @@ test('Drive video playback is restricted to items published in portfolio content
   assert.ok(worker.includes("startsWith('video/')"));
 });
 
+test('Drive poster endpoint proxies only published Google Drive thumbnails', () => {
+  assert.ok(worker.includes("path.startsWith('/api/portfolio/poster/')"));
+  assert.ok(worker.includes("fields','id,thumbnailLink,mimeType,trashed"));
+  assert.ok(worker.includes("thumbnailUrl.hostname.endsWith('.googleusercontent.com')"));
+  assert.ok(worker.includes("type.startsWith('image/')"));
+  assert.ok(worker.includes('const fallbackPoster=()=>'));
+  assert.ok(worker.includes('MAP132 DIGITALS</text>'));
+  assert.ok(home.includes("poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/'"));
+  assert.ok(home.includes("id: 'Brand Promotions'"));
+  assert.ok(home.includes("id: 'Reels & Shorts'"));
+  assert.ok(!home.includes("id: 'Advertisements'"));
+  assert.ok(!home.includes("id: 'Insta Reels'"));
+});
+
+test('scheduled Drive sync normalizes file names, hides raw paths and accepts known video extensions', () => {
+  assert.ok(worker.includes("description:descriptions[category]||descriptions['Other Projects']"));
+  assert.ok(worker.includes("category==='Brand Promotions' ? 'Brand Promotion'"));
+  assert.ok(worker.includes("/\\.(mp4|webm|mov|m4v)$/i.test(String(file.name||''))"));
+  assert.ok(!worker.includes("description:file.relativePath"));
+});
+
 test('published Drive playback forwards byte-range requests for browser seeking', () => {
   assert.ok(worker.includes("const range=req.headers.get('Range')"));
   assert.ok(worker.includes('upstreamHeaders.Range=range'));

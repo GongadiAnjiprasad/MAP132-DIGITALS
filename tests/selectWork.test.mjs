@@ -6,7 +6,7 @@ const home = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'ut
 const homeCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');
 
 test('Selected Work keeps all six category tabs available on the same page', () => {
-  for (const label of ['Cinematic Trailers','Wedding / B’Day','Advertisements','AI Services','Insta Reels','YouTube Related']) {
+  for (const label of ['Cinematic Films','Wedding & Events','Brand Promotions','AI Video Creation','Reels & Shorts','YouTube Videos']) {
     assert.ok(home.includes("id: '" + label + "'"), label + ' category should be present');
   }
   assert.ok(home.includes('work-category-tabs'));
