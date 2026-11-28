@@ -140,21 +140,28 @@ async function api(req:Request,env:Env){const url=new URL(req.url),path=url.path
  const fileId=path.slice('/api/portfolio/poster/'.length);
  if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
  const content=await read(env);
- const published=(content.items||[]).some((item:any)=>item&&item.kind==='video'&&item.source==='drive'&&item.driveFileId===fileId&&typeof item.driveFolderId==='string');
- if(!published)return json({error:'This video is not published in the MAP132 portfolio.'},404);
+ const item=(content.items||[]).find((entry:any)=>entry&&entry.kind==='video'&&entry.source==='drive'&&entry.driveFileId===fileId&&typeof entry.driveFolderId==='string');
+ if(!item)return json({error:'This video is not published in the MAP132 portfolio.'},404);
+ const fallbackPoster=()=>{
+  const escapeXml=(value:string)=>String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]||char));
+  const title=escapeXml(String(item.title||'Selected MAP132 Project').slice(0,72));
+  const category=escapeXml(String(item.category||'MAP132 DIGITALS').slice(0,48));
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#11100e"/><stop offset=".55" stop-color="#292116"/><stop offset="1" stop-color="#080808"/></linearGradient><radialGradient id="glow"><stop stop-color="#b88a45" stop-opacity=".35"/><stop offset="1" stop-color="#b88a45" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#bg)"/><circle cx="1040" cy="90" r="520" fill="url(#glow)"/><path d="M72 92H1208M72 628H1208" stroke="#c7a46b" stroke-opacity=".35"/><text x="96" y="158" fill="#d9b778" font-family="Arial,sans-serif" font-size="25" letter-spacing="7">MAP132 DIGITALS</text><text x="96" y="360" fill="#f6eddd" font-family="Arial,sans-serif" font-size="58" font-weight="700">'+title+'</text><text x="98" y="420" fill="#d9b778" font-family="Arial,sans-serif" font-size="25" letter-spacing="3">'+category.toUpperCase()+'</text><circle cx="1120" cy="360" r="58" fill="#d9b778" fill-opacity=".12" stroke="#d9b778" stroke-opacity=".8"/><path d="M1107 329L1155 360L1107 391Z" fill="#f6eddd"/></svg>';
+  return new Response(svg,{headers:{'Content-Type':'image/svg+xml; charset=utf-8','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
+ };
  const accessToken=await getPublishedDriveAccessToken(env);
- if(!accessToken)return json({error:'Google Drive poster is unavailable.'},503);
+ if(!accessToken)return fallbackPoster();
  const metadataUrl=new URL('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId));
  metadataUrl.searchParams.set('fields','id,thumbnailLink,mimeType,trashed');
  const metadataResponse=await fetch(metadataUrl,{headers:{Authorization:'Bearer '+accessToken,Accept:'application/json'}});
- if(!metadataResponse.ok)return json({error:'Google Drive thumbnail is unavailable.'},metadataResponse.status===404?404:502);
+ if(!metadataResponse.ok)return fallbackPoster();
  const metadata=await metadataResponse.json() as {thumbnailLink?:string;mimeType?:string;trashed?:boolean};
- if(metadata.trashed||!metadata.thumbnailLink)return json({error:'No Google Drive thumbnail is available for this video.'},404);
+ if(metadata.trashed||!metadata.thumbnailLink)return fallbackPoster();
  let thumbnailUrl:URL;try{thumbnailUrl=new URL(metadata.thumbnailLink);}catch{return json({error:'Invalid Google Drive thumbnail URL.'},502);}
- if(thumbnailUrl.protocol!=='https:'||!thumbnailUrl.hostname.endsWith('googleusercontent.com'))return json({error:'Unsupported Google Drive thumbnail host.'},502);
+ if(thumbnailUrl.protocol!=='https:'||!thumbnailUrl.hostname.endsWith('.googleusercontent.com'))return json({error:'Unsupported Google Drive thumbnail host.'},502);
  const thumbnail=await fetch(thumbnailUrl.toString(),{headers:{Authorization:'Bearer '+accessToken,Accept:'image/*'}});
  const type=thumbnail.headers.get('Content-Type')||'';
- if(!thumbnail.ok||!thumbnail.body||!type.startsWith('image/'))return json({error:'Google Drive thumbnail could not be loaded.'},502);
+ if(!thumbnail.ok||!thumbnail.body||!type.startsWith('image/'))return fallbackPoster();
  return new Response(thumbnail.body,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
 }if(path.startsWith('/api/agent-queue/')){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.AGENT_QUEUE)return json({error:'Private agent queue is not configured.'},503);const id=env.AGENT_QUEUE.idFromName('map132-private-agent-queue');const stub=env.AGENT_QUEUE.get(id);const queuePath=path.slice('/api/agent-queue'.length)||'/';return stub.fetch(new Request('https://agent-queue'+queuePath+url.search,req));}if(path.startsWith('/api/portfolio/video/')&&method==='GET'){
  const fileId=path.slice('/api/portfolio/video/'.length);
