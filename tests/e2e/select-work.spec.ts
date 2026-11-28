@@ -33,7 +33,7 @@ test('Selecting a category updates the same page and keeps all category tabs ava
   await expect(page.locator('.ms-work-prompt')).toHaveCount(0);
   await expect(page.locator('.ms-sample-banner')).toContainText('No published projects in this category yet');
   await tabs.getByRole('button', { name: /AI Video Creation/ }).click();
-  await expect(tabs.getByRole('button', { name: /AI Services/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(tabs.getByRole('button', { name: /AI Video Creation/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.ms-work-results-heading h3')).toHaveText('AI Video Creation');
   await expect(tabs).toBeVisible();
 });
