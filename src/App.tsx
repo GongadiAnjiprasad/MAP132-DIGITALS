@@ -13,6 +13,8 @@ import {
   Trash2, Upload, Video, X, Youtube, Camera, WandSparkles, ExternalLink, Eye, EyeOff
 } from 'lucide-react';
 import { MonitorPlay } from 'lucide-react';
+import { landscapeDemoVideo, portraitDemoVideo } from './videoFitDemoAssets';
+
 
 type Enquiry = { id:string; name:string; email:string; phone:string; service:string; details:string; createdAt:string; status:string; };
 type FeedbackEntry = { id:string; kind:string; service?:string; countryCode?:string; rating:number; message:string; email:string; createdAt:string; status:string; publicConsent?:boolean; consentSource?:'client'|'admin-confirmed'; published?:boolean; publishedAt?:string; response?:string; responseType?:string; responseLanguage?:string; };
@@ -740,6 +742,12 @@ async function removeItem(item:Item){if(!confirm('Delete this portfolio item?'))
       <p className="admin-footnote"><ShieldCheck size={15}/> Admin changes are saved to the website content store.</p>
     </main></div>;
 }
+const videoFitDemoEnabled = new URLSearchParams(window.location.search).get('video-fit-demo') === '1';
+const videoFitDemoItems: Item[] = [
+  { id: 'video-fit-landscape-demo', title: 'Temporary landscape player test', category: 'Cinematic Films', description: 'Local 16:9 sample video for checking complete-frame playback.', kind: 'video', mediaUrl: landscapeDemoVideo },
+  { id: 'video-fit-portrait-demo', title: 'Temporary portrait player test', category: 'Reels & Shorts', description: 'Local 9:16 sample video for checking responsive player width.', kind: 'video', mediaUrl: portraitDemoVideo }
+];
+
 export default function App() {
   const [isAdmin,setIsAdmin] = useState(window.location.hash === '#admin');
   const [isWorkspace,setIsWorkspace] = useState(window.location.hash === '#workspace');
@@ -751,7 +759,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', syncRoute);
   },[]);
   useEffect(()=>{if(isWorkspace)window.location.replace('/workspace.html');},[isWorkspace]);
-  useEffect(()=>{if(!isAdmin&&!isWorkspace)api.get('/api/portfolio').then(r=>setContent({...defaults,...(r.data.content||{}),logoUrl:r.data.content?.logoUrl===LEGACY_BRAND_LOGO?DEFAULT_BRAND_LOGO:r.data.content?.logoUrl||DEFAULT_BRAND_LOGO})).catch(()=>{}).finally(()=>setLoading(false));},[isAdmin,isWorkspace]);
+  useEffect(()=>{if(!isAdmin&&!isWorkspace)api.get('/api/portfolio').then(r=>setContent({...defaults,...(r.data.content||{}),items:videoFitDemoEnabled?videoFitDemoItems:(Array.isArray(r.data.content?.items)?r.data.content.items:[]),logoUrl:r.data.content?.logoUrl===LEGACY_BRAND_LOGO?DEFAULT_BRAND_LOGO:r.data.content?.logoUrl||DEFAULT_BRAND_LOGO})).catch(()=>{if(videoFitDemoEnabled)setContent({...defaults,items:videoFitDemoItems});}).finally(()=>setLoading(false));},[isAdmin,isWorkspace]);
   useEffect(()=>{if(isAdmin||isWorkspace)return;const absoluteLogo=new URL(content.logoUrl||DEFAULT_BRAND_LOGO,window.location.origin).href;let icon=document.querySelector<HTMLLinkElement>('link[rel="icon"]');if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.appendChild(icon);}icon.href=content.logoUrl||DEFAULT_BRAND_LOGO;icon.type=/\.jpe?g(?:[?#]|$)/i.test(icon.href)?'image/jpeg':/\.webp(?:[?#]|$)/i.test(icon.href)?'image/webp':'image/png';let apple=document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');if(!apple){apple=document.createElement('link');apple.rel='apple-touch-icon';document.head.appendChild(apple);}apple.href=absoluteLogo;const setMeta=(selector:string,attribute:'property'|'name',key:string,value:string)=>{let element=document.querySelector<HTMLMetaElement>(selector);if(!element){element=document.createElement('meta');element.setAttribute(attribute,key);document.head.appendChild(element);}element.content=value;};setMeta('meta[property="og:image"]','property','og:image',absoluteLogo);setMeta('meta[name="twitter:image"]','name','twitter:image',absoluteLogo);setMeta('meta[name="twitter:card"]','name','twitter:card','summary_large_image');const structured=document.querySelector<HTMLScriptElement>('script[type="application/ld+json"]');if(structured){try{const data=JSON.parse(structured.textContent||'{}');for(const item of data['@graph']||[]){if(item['@type']==='Organization')item.logo={'@type':'ImageObject',url:absoluteLogo};}structured.textContent=JSON.stringify(data);}catch{}}},[isAdmin,isWorkspace,content.logoUrl]);
   if(isWorkspace)return <div className="site-loading">Opening Editor Workspace…</div>;
   if(isAdmin)return <AdminApp/>;
