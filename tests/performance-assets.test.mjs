@@ -35,6 +35,8 @@ test('brand logo uses generated transparent WebP while retaining PNG fallback', 
   assert.ok(slider.includes('/resources/Logo.webp'));
   assert.ok(workflow.includes('sharp-cli@6.1.0'));
   assert.ok(workflow.includes('test -s public/resources/Logo.webp'));
+  assert.ok(workflow.includes('resize 276'));
+  assert.ok(workflow.includes('-q 85 --alphaQuality 90'));
 });
 
 test('feedback launcher reveal avoids animated layout and paint-heavy properties', () => {
