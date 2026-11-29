@@ -22,7 +22,10 @@ test('Drive poster endpoint proxies only published Google Drive thumbnails', () 
   assert.ok(worker.includes("type.startsWith('image/')"));
   assert.ok(worker.includes('const fallbackPoster=()=>'));
   assert.ok(worker.includes('MAP132 DIGITALS</text>'));
-  assert.ok(home.includes("poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/'"));
+  assert.ok(home.includes("const poster = item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/'"));
+  assert.ok(home.includes('className="ms-project-poster"'));
+  assert.ok(home.includes('className="ms-project-poster-fallback"'));
+  assert.ok(home.includes('onError={() => setPosterFailed(true)}'));
   assert.ok(home.includes("id: 'Brand Promotions'"));
   assert.ok(home.includes("id: 'Reels & Shorts'"));
   assert.ok(!home.includes("id: 'Advertisements'"));
@@ -53,7 +56,9 @@ test('public playback uses the encrypted OAuth refresh token and caches short-li
 
 test('Selected Work uses the same-origin stream instead of exposing private Drive preview links', () => {
   assert.ok(home.includes("'/api/portfolio/video/' + encodeURIComponent(item.driveFileId)"));
-  assert.ok(home.includes("if (item.kind === 'video' && src) return <video"));
+  assert.ok(home.includes("if (item.kind === 'video' && src) return <div className=\"ms-project-video-wrap\""));
+  assert.ok(home.includes('className="ms-project-poster"'));
+  assert.ok(home.includes('onError={() => setPosterFailed(true)}'));
   assert.ok(admin.includes("'/api/portfolio/video/' + encodeURIComponent(item.driveFileId)"));
 });
 

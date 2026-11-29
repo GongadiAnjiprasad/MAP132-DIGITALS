@@ -1973,3 +1973,35 @@
     will-change: transform;
   }
 }
+
+
+/* 2026-11-28 defect fixes: reserve content space, guarantee a branded video poster,
+   clarify required fields, and improve narrow form/footer contrast. */
+@media (max-width: 1200px) {
+  .map132-slider-site .ms-controls .ms-arrow { display: none !important; }
+}
+.ms-project-video-wrap { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden; background: #11151c; }
+.ms-project-video-wrap > video { position: absolute; inset: 0; display: block; }
+.ms-project-poster { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; pointer-events: none; background: linear-gradient(135deg,#10141b,#211b12 62%,#090b10); }
+.ms-project-poster > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ms-project-poster-fallback { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: flex-start; justify-content: center; gap: 9px; padding: clamp(16px,3vw,28px); color: #f5e7c9; background: radial-gradient(ellipse at 82% 20%,rgba(190,145,76,.26),transparent 48%),linear-gradient(135deg,#11151c,#211b12 62%,#090b10); }
+.ms-project-poster-fallback > span,.ms-project-poster-fallback > small { color: #d9b778; font-size: 9px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; }
+.ms-project-poster-fallback > b { max-width: 100%; font-size: clamp(15px,2vw,25px); line-height: 1.25; overflow-wrap: anywhere; }
+.ms-required-mark { color: #d8a85b; font-style: normal; font-weight: 800; }
+.ms-contact-panel label > span { display: block; }
+.ms-contact-panel input,.ms-contact-panel select,.ms-contact-panel textarea { box-sizing: border-box; }
+.ms-form-row { grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr); gap: 8px; }
+.ms-form-row input[type="email"] { font-size: 12px; letter-spacing: -.15px; padding-inline: 8px; }
+.map132-slider-site[data-theme="light"] .ms-footer .ms-studio-link { color: #624216; border-color: rgba(117,78,29,.48); opacity: 1; font-weight: 800; }
+.map132-slider-site[data-theme="light"] .ms-footer .ms-studio-link:hover,
+.map132-slider-site[data-theme="light"] .ms-footer .ms-studio-link:focus-visible { color: #432b0e; border-color: rgba(117,78,29,.8); }
+@media (max-width: 1100px) {
+  .ms-form-row { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Keep the stage as the single clipping viewport. Do not apply paint containment
+   to the stage or page sections: the Portfolio category bar uses position:sticky. */
+.map132-slider-site > .ms-stage { isolation: isolate; }
+.map132-slider-site .ms-track { position: relative; isolation: isolate; }
+.map132-slider-site .ms-page { position: relative; z-index: 0; }
+.map132-slider-site .ms-work-page { z-index: 1; background: linear-gradient(130deg,#10151d,#0b0e13 70%); }

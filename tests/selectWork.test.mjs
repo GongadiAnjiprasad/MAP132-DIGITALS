@@ -71,3 +71,27 @@ test('Selected Work scroll layout keeps tabs, results, project media and paginat
   assert.ok(home.includes('<div className="ms-project-grid">'));
   assert.ok(home.includes('<ProjectPreview item={item}/>'));
 });
+
+
+test('responsive page arrows stay out of content on narrow desktop and tablet widths', () => {
+  assert.match(homeCss, /@media\s*\(max-width:\s*1200px\)[\s\S]*?\.ms-controls \.ms-arrow\s*\{[^}]*display:\s*none\s*!important/s);
+});
+
+test('Contact form marks every required field and gives email more input room', () => {
+  for (const label of ['Your name','Email','Phone','Service needed','Project details']) {
+    assert.ok(home.includes('<span>' + label + ' <b className="ms-required-mark"'), label + ' required marker');
+  }
+  assert.match(homeCss, /\.ms-form-row\s*\{[^}]*minmax\(0,1\.2fr\)[^}]*minmax\(0,\.8fr\)/s);
+  assert.ok(homeCss.includes('box-sizing: border-box'));
+});
+
+test('Portfolio cards and hero preview never expose legacy raw Drive paths', () => {
+  assert.ok(home.includes('function projectDescription(item: PortfolioItem)'));
+  assert.ok(home.includes('MAP132\\s+Portfolio'));
+  assert.ok(home.includes('<p>{projectDescription(item)}</p>'));
+  assert.ok(home.includes('projectDescription(heroDrivePreview)'));
+});
+
+test('Editor Workspace footer link has readable light-theme contrast', () => {
+  assert.match(homeCss, /data-theme="light"\] \.ms-footer \.ms-studio-link\s*\{[^}]*color:\s*#624216[^}]*opacity:\s*1/s);
+});

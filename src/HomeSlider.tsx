@@ -91,11 +91,24 @@ function mediaEmbed(item: PortfolioItem) {
   }
   return '';
 }
+function projectDescription(item: PortfolioItem) {
+  const description = String(item.description || '').trim();
+  if (description && !/(?:MAP132\s+Portfolio|\.mp4\b|\.webm\b|\.mov\b|\.m4v\b|(?:^|\s)[^\s]+\/[^\s]+)/i.test(description)) return description;
+  return workCategoryCards.find(category => category.pattern.test(item.category))?.description || 'Selected video project by MAP132 DIGITALS.';
+}
 function ProjectPreview({ item }: { item: PortfolioItem }) {
   const src = item.driveFileId ? '/api/portfolio/video/' + encodeURIComponent(item.driveFileId) : item.mediaUrl || safeLink(item.url || '');
   const embed = mediaEmbed(item);
+  const [playing, setPlaying] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
+  const poster = item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : '';
   if (embed) return <iframe className="ms-project-media" src={embed} title={item.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
-  if (item.kind === 'video' && src) return <video className="ms-project-media" src={src} poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined} controls playsInline preload="none" />;
+  if (item.kind === 'video' && src) return <div className="ms-project-video-wrap">
+    <video className="ms-project-media" src={src} poster={poster || undefined} controls playsInline preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+    {!playing && <div className="ms-project-poster" aria-hidden="true">
+      {poster && !posterFailed ? <img src={poster} alt="" loading="lazy" onError={() => setPosterFailed(true)} /> : <div className="ms-project-poster-fallback"><span>MAP132 DIGITALS</span><b>{item.title}</b><small>{item.category}</small><Play size={24}/></div>}
+    </div>}
+  </div>;
   if (item.kind === 'image' && src) return <img className="ms-project-media" src={src} alt={item.title} loading="lazy" />;
   return <div className="ms-project-empty"><Play size={24}/><span>PROJECT PREVIEW</span></div>;
 }
@@ -249,6 +262,11 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const whatsapp = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
   const whatsappUrl = whatsapp ? 'https://wa.me/' + whatsapp : '';
   const goTo = (index: number) => { window.dispatchEvent(new Event('map132-page-change')); setActive(Math.max(0, Math.min(pages.length - 1, index))); };
+  // Re-entering Portfolio must always start at its heading, not retain a scrolled
+  // position where the sticky category bar can sit above the page title.
+  useEffect(() => {
+    if (active === 1 && workPageRef.current) workPageRef.current.scrollTop = 0;
+  }, [active]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (activePreview !== null) {
@@ -516,7 +534,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             <div><p className="ms-category-showcase-kicker">{activeProjectCategory === 'All Projects' ? 'COMPLETE PORTFOLIO' : 'CATEGORY GALLERY'}</p><h3>{activeProjectCategory}</h3></div>
             <span>{selectedWorkItems.length} {selectedWorkItems.length === 1 ? 'PROJECT' : 'PROJECTS'}</span>
           </div>}
-          {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{item.title}</h3><p>{item.description}</p></article>)}</div>}
+          {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{item.title}</h3><p>{projectDescription(item)}</p></article>)}</div>}
           {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory === 'All Projects' ? 'Selected work is being prepared' : activeProjectCategory + ' · Coming soon'}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Our published projects will appear here as soon as they are ready.' : 'No published projects in this category yet. ' + (workCategoryCards.find(category => category.id === activeProjectCategory)?.description || 'New work is being prepared for this category.') + ' New projects will appear here when published.'}</span></p></div>}
           {activeProjectCategory !== null && orderedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
             <button type="button" onClick={() => setActiveProjectPage(page => Math.max(1, page - 1))} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
@@ -563,10 +581,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             <div className="ms-film-enquiry-heading"><span>PROJECT ENQUIRY / FRAME 01</span><Film size={19}/></div>
             {enquirySubmitted ? <div className="ms-enquiry-success" role="status"><div className="ms-enquiry-success-icon"><Check size={27}/></div><h3>Enquiry received.</h3><p>Your project brief has been saved to the MAP132 DIGITALS enquiry inbox. We’ll review the details and follow up using the contact information you provided.</p><button type="button" className="ms-primary" onClick={() => {setEnquirySubmitted(false);setEnquiryError('');}}>Send another enquiry <ArrowRight size={16}/></button></div> :
             <form onSubmit={async event => {event.preventDefault();setEnquiryBusy(true);setEnquiryError('');const form=event.currentTarget;const data=new FormData(form);try{await api.post('/api/enquiries',{name:data.get('name'),email:data.get('email'),phone:data.get('phone'),service:data.get('service'),details:data.get('details')});setEnquirySubmitted(true);form.reset();}catch(error){setEnquiryError(error instanceof Error?error.message:'Could not submit enquiry. Please try again.');}finally{setEnquiryBusy(false);}}}>
-              <label>Your name<input name="name" required maxLength={120} placeholder="Your name"/></label>
-              <div className="ms-form-row"><label>Email<input name="email" type="email" required maxLength={254} placeholder="you@example.com"/></label><label>Phone<input name="phone" required maxLength={40} placeholder="+91…"/></label></div>
-              <label>Service needed<select name="service" required defaultValue=""><option value="" disabled>Choose a service</option>{serviceCards.map(card=><option key={card.title}>{card.title}</option>)}<option>Motion titles / Logo reveal</option><option>Other project</option></select></label>
-              <label>Project details<textarea name="details" rows={3} required maxLength={4000} placeholder="Tell us about the video, style and deadline…"/></label>
+              <label><span>Your name <b className="ms-required-mark" aria-hidden="true">*</b></span><input name="name" required maxLength={120} placeholder="Your name"/></label>
+              <div className="ms-form-row"><label><span>Email <b className="ms-required-mark" aria-hidden="true">*</b></span><input name="email" type="email" required maxLength={254} placeholder="you@example.com"/></label><label><span>Phone <b className="ms-required-mark" aria-hidden="true">*</b></span><input name="phone" required maxLength={40} placeholder="+91…"/></label></div>
+              <label><span>Service needed <b className="ms-required-mark" aria-hidden="true">*</b></span><select name="service" required defaultValue=""><option value="" disabled>Choose a service</option>{serviceCards.map(card=><option key={card.title}>{card.title}</option>)}<option>Motion titles / Logo reveal</option><option>Other project</option></select></label>
+              <label><span>Project details <b className="ms-required-mark" aria-hidden="true">*</b></span><textarea name="details" rows={3} required maxLength={4000} placeholder="Tell us about the video, style and deadline…"/></label>
               {enquiryError&&<p className="ms-enquiry-error" role="alert">{enquiryError}</p>}
               <button className="ms-primary ms-enquiry-submit" type="submit" disabled={enquiryBusy}>{enquiryBusy?'Submitting…':'Submit Enquiry'} <Send size={16}/></button>
             </form>}
@@ -585,7 +603,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <span className="ms-preview-swipe-hint ms-preview-swipe-right" aria-hidden="true"><ArrowRight size={25}/></span>
         </div>
         <div className="ms-preview-count">{String(heroDrivePreviewItems.length ? activePreviewVideoIndex + 1 : 1).padStart(2, '0')} / {String(heroDrivePreviewItems.length || 1).padStart(2, '0')}</div>
-        <p className="ms-preview-disclaimer">{heroDrivePreview ? [heroDrivePreview.title, heroDrivePreview.category, heroDrivePreview.description].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
+        <p className="ms-preview-disclaimer">{heroDrivePreview ? [heroDrivePreview.title, heroDrivePreview.category, projectDescription(heroDrivePreview)].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
       </div>
     </div>}
     <div className="ms-controls">

@@ -118,7 +118,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 @media(max-width:700px){.head{padding:12px 14px}.brand img{width:38px;height:38px}.brand b{font-size:11px}.brand small{font-size:9px}.status{font-size:9px;padding:7px 9px}main{padding:18px 12px}.intro{display:block}.controls{margin-top:14px}.frame-wrap{height:calc(100vh - 255px);min-height:460px;padding:7px;border-radius:12px}.foot{display:block}.foot span{display:block;margin-top:4px}}
 
 /* Preview annotation workspace */
-.annotation-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;margin:0 0 14px;padding:13px;border:1px solid #ffffff24;border-radius:12px;background:#101827}
+.annotation-tools{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;margin:0 0 14px;padding:15px;border:1px solid #ffcb7880;border-radius:12px;background:#101827f5;box-shadow:0 8px 28px #0009;backdrop-filter:blur(14px)}
 .annotation-tools h2{margin:0 0 5px;font-size:13px;color:#ffcb78}.annotation-tools p{margin:0;color:#aab6c8;font-size:11px;line-height:1.5}
 .annotation-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .annotation-actions button,.annotation-tools select,.annotation-tools input{border:1px solid #ffffff2a;background:#0b101b;color:#edf2fa;padding:9px 11px;border-radius:8px;font-size:11px;min-height:36px}
@@ -129,6 +129,10 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 .annotation-item span{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.annotation-item button{border:0;background:transparent;color:#ffcb78;padding:2px 4px;cursor:pointer}
 .annotation-status{grid-column:1/-1;color:#ffcb78;font-size:10px;min-height:13px}
 @media(max-width:700px){.annotation-tools{grid-template-columns:1fr;padding:11px}.annotation-actions{gap:6px}.annotation-actions button,.annotation-tools select,.annotation-tools input{font-size:10px;padding:8px}.annotation-list{gap:5px}}
+#map132-preview-bug-launcher{position:fixed;right:20px;bottom:20px;z-index:2147483647!important;display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:8px;padding:12px 16px;border:2px solid #ffcb78;border-radius:999px;background:#111827;color:#ffcb78;box-shadow:0 8px 30px #000d,0 0 0 4px #ffcb7833;font:900 13px/1.2 Arial,sans-serif;cursor:pointer}
+#map132-preview-bug-launcher:before{content:'🐞';font-size:15px}
+#map132-preview-bug-launcher:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:600px){#map132-preview-bug-launcher{right:14px;bottom:16px;padding:11px 14px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -146,11 +150,11 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
   </section>
 
   <section class="annotation-tools" aria-label="Preview bug annotation tools">
-    <div><h2>BUG MARKING · REVIEW MODE</h2><p>Choose a marker shape, enter a note, then tap the exact element inside the preview. Markers stay visible while you review.</p></div>
+    <div><h2>🛠 MARK A BUG · CLICK THE PREVIEW</h2><p>1. Choose Circle / Arrow / Highlight / Number. 2. Enter a short note. 3. Press <b>＋ START MARKING</b>, then click the problem inside the website below. 4. Press <b>CREATE BUG REPORT</b> to prepare your report.</p></div>
     <div class="annotation-actions">
       <select id="annotation-shape" aria-label="Marker shape"><option value="pin">Number marker</option><option value="circle">Circle</option><option value="arrow">Arrow</option><option value="highlight">Highlight area</option></select>
       <input id="annotation-note" class="annotation-note" maxlength="240" placeholder="What is wrong here?" aria-label="Bug comment">
-      <button type="button" id="annotation-start" class="primary" aria-pressed="false">＋ Mark area</button>
+      <button type="button" id="annotation-start" class="primary" aria-pressed="false">＋ START MARKING</button>
       <button type="button" id="annotation-clear">Clear all</button>
       <button type="button" id="annotation-report" class="primary">Create bug report ↗</button>
     </div>
@@ -160,6 +164,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
   <section class="frame-wrap" aria-label="Website preview"><iframe class="frame" id="site-preview" title="MAP132 DIGITALS website preview" src="/__map132_site_preview__/" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>
   <div class="foot"><span><strong>DEMO ONLY:</strong> sample projects and placeholder visuals are used. Your actual Drive files and private portfolio data are not loaded.</span><span>Changes here do not publish to the live website.</span></div>
 </main>
+<button type="button" id="map132-preview-bug-launcher" aria-label="Mark a bug in this preview">Mark a bug</button>
 <script>
 const frame=document.getElementById('site-preview');
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{
@@ -172,6 +177,7 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
   const note=document.getElementById('annotation-note'),list=document.getElementById('annotation-list');
   const status=document.getElementById('annotation-status'),clear=document.getElementById('annotation-clear');
   const report=document.getElementById('annotation-report');
+  const launcher=document.getElementById('map132-preview-bug-launcher');
   const storageKey='map132-preview-annotations-v1:'+location.pathname;
   let annotations=[];let active=false;let frameDoc=null;
   try{annotations=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(annotations))annotations=[];}catch{annotations=[];}
@@ -235,6 +241,10 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
     try{
       frameDoc=frame.contentDocument;
       if(!frameDoc||!frameDoc.body)throw new Error('Preview document not ready');
+      frameDoc.addEventListener('map132-preview-start-marking',()=>{
+        active=true;start.setAttribute('aria-pressed','true');start.textContent='Tap an element…';
+        frameDoc.body.style.cursor='crosshair';say('Bug marking is ON. Tap the exact problem area in the website.');
+      });
       frameDoc.addEventListener('click',event=>{
         if(!active)return;
         const target=event.target instanceof frameDoc.defaultView.Element?event.target:null;
@@ -256,6 +266,7 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
     }catch{say('Preview is still loading. Wait for the website to appear, then try again.');}
   };
   frame.addEventListener('load',connectFrame);
+  launcher.addEventListener('click',()=>{start.click();document.querySelector('.annotation-tools').scrollIntoView({behavior:'smooth',block:'center'});});
   start.addEventListener('click',()=>{
     if(!frameDoc){connectFrame();if(!frameDoc)return;}
     active=!active;start.setAttribute('aria-pressed',String(active));
@@ -412,6 +423,11 @@ export default {
       rewriter.on("head", {
         element(element) {
           element.append(`<style>
+            /* Preview-only bug marker launcher: keep it visible beside the site's floating F control. */
+            #map132-preview-bug-launcher{position:fixed!important;right:20px!important;bottom:20px!important;z-index:2147483647!important;display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;gap:8px!important;padding:12px 16px!important;border:2px solid #ffcb78!important;border-radius:999px!important;background:#111827!important;color:#ffcb78!important;box-shadow:0 8px 30px #000d,0 0 0 4px #ffcb7833!important;font:900 13px/1.2 Arial,sans-serif!important;letter-spacing:.02em!important;cursor:pointer!important}
+            #map132-preview-bug-launcher:before{content:"🐞";font-size:15px}
+            #map132-preview-bug-launcher:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
+            @media(max-width:600px){#map132-preview-bug-launcher{right:14px!important;bottom:16px!important;padding:11px 14px!important;font-size:12px!important}}
             /* Preview-only normal document flow: avoid layers covering text while scrolling. */
             html { scroll-behavior: auto !important; scroll-padding-top: 12px !important; }
             html, body { overflow-x: hidden !important; overflow-y: auto !important; height: auto !important; }
@@ -425,6 +441,19 @@ export default {
             .site main > section:target { animation: none !important; transform: none !important; }
             [id], section { scroll-margin-top: 12px !important; }
           </style>`, { html: true });
+        },
+      });
+      rewriter.on("body", {
+        element(element) {
+          element.append(`<button id="map132-preview-bug-launcher" type="button" aria-label="Mark a bug in this preview">Mark a bug</button>
+            <script>
+              (function(){
+                var button=document.getElementById('map132-preview-bug-launcher');
+                if(button)button.addEventListener('click',function(){
+                  document.dispatchEvent(new CustomEvent('map132-preview-start-marking'));
+                });
+              })();
+            </script>`, { html: true });
         },
       });
     } else {
