@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b10">
+<title>MAP132 Canva-style Drag & Drop Studio Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&family=Noto+Serif+Telugu:wght@500;600;700;800&family=Oswald:wght@500;600;700&family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#121720;--panel2:#191f2a;--line:#ffffff18;--gold:#e8c77a;--ink:#f5f1e9;--muted:#9da8b7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px "DM Sans",sans-serif}button,input,select{font:inherit}button{cursor:pointer}
+.top{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);background:#0c1017;position:sticky;top:0;z-index:20}.brand{font-weight:900;letter-spacing:.12em}.brand b{color:var(--gold)}.top small{color:var(--muted)}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr) 270px;min-height:calc(100vh - 58px)}
+.left,.right{background:#10151d;padding:16px;min-width:0}.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
+h2{font:700 14px Manrope;margin:0 0 12px}.muted{color:var(--muted);font-size:11px;line-height:1.55}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.cat,.tool,.ghost{border:1px solid var(--line);background:#171e29;color:#e9e6df;border-radius:9px;padding:8px 10px;font-size:10px}.cat.active,.tool.active{border-color:var(--gold);background:#e8c77a19;color:#f2d99e}
+.templates{display:grid;grid-template-columns:1fr 1fr;gap:8px}.template{border:1px solid var(--line);background:#0b1018;border-radius:10px;padding:6px;text-align:left;color:var(--ink);min-width:0}.template.active{border-color:var(--gold);box-shadow:0 0 0 1px #e8c77a55}.template .thumb{aspect-ratio:16/10;border-radius:6px;overflow:hidden;position:relative;background-size:cover;background-position:center;border:1px solid #ffffff26;isolation:isolate}.thumb-layer{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:pre-line;line-height:1.02;text-shadow:0 2px 5px #0009;pointer-events:none}.thumb-layer.photo{background-size:cover;background-position:center}.thumb-layer.text{font-weight:900;padding:2px}.thumb-layer.shape{display:block}.thumb-copy{position:absolute;left:8px;bottom:8px;max-width:78%;font:800 12px "Noto Sans Telugu",sans-serif;color:#fff4d8;text-shadow:0 2px 8px #000;line-height:1.05}.thumb-stamp{position:absolute;right:6px;top:6px;font:700 7px Manrope;color:#f3dca5;letter-spacing:.08em;font-style:normal;border:1px solid #f3dca588;padding:3px}.template strong{display:block;font-size:10px;margin:7px 2px 2px}.template small{font-size:9px;color:var(--muted)}
+.workspace{min-width:0;padding:14px 18px 26px;display:flex;flex-direction:column;gap:12px}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.tools{display:flex;gap:6px;flex-wrap:wrap}.tool{padding:8px 11px}.tool.primary{background:linear-gradient(135deg,#f0d99e,#d6ad60);color:#17130a;border-color:#e8c77a;font-weight:800}
+.stage{flex:1;min-height:520px;display:grid;place-items:center;padding:22px;border:1px solid var(--line);border-radius:14px;background:radial-gradient(ellipse,#293344,#0c1119 72%);overflow:hidden}
+.artboard{width:min(100%,920px);aspect-ratio:16/9;position:relative;overflow:hidden;container-type:inline-size;box-shadow:0 24px 70px #000b;border-radius:3px;background:#20212a;touch-action:none;user-select:none}
+.artboard.poster{width:min(100%,580px);aspect-ratio:4/5}.artboard.square{width:min(100%,720px);aspect-ratio:1}.artboard.story{width:min(100%,460px);aspect-ratio:9/16}
+.artboard:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff1c}
+.layer{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-wrap;overflow:hidden;cursor:move;touch-action:none;user-select:none;transform-origin:center;line-height:1.08}
+.layer.selected{outline:1.5px solid #63b7ff;outline-offset:2px;z-index:15!important}.layer.selected:before{content:"";position:absolute;inset:-1px;border:1px dashed #fff9;pointer-events:none}
+.layer .resize{position:absolute;width:13px;height:13px;right:-1px;bottom:-1px;background:#63b7ff;border:2px solid #fff;border-radius:3px;cursor:nwse-resize;z-index:5}
+.layer.photo{background-size:cover;background-position:center;border:5px solid #f1dba7;box-shadow:0 15px 35px #0008}.layer.photo:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0004,transparent 35%);pointer-events:none}
+.layer.photo span{font-size:clamp(8px,1.2vw,14px);letter-spacing:.12em;color:#fff;text-shadow:0 2px 8px #000;z-index:1}
+.layer.text{padding:5px;text-shadow:0 3px 14px #0008;font-weight:800}
+.drop-hint{position:absolute;right:12px;bottom:10px;padding:6px 9px;border-radius:6px;background:#090b10a8;color:#fff9;font-size:9px;pointer-events:none}
+.props{display:grid;gap:11px}.field{display:grid;gap:5px}.field label{font-size:9px;letter-spacing:.1em;color:#b8c1ce;font-weight:700}.field input,.field select{width:100%;min-width:0;background:#090e15;border:1px solid #ffffff24;border-radius:8px;color:var(--ink);padding:9px;font-size:11px}.field input[type=color]{height:37px;padding:3px}.field input[type=range]{padding:0;accent-color:var(--gold)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.divider{height:1px;background:var(--line);margin:14px 0}.layer-list{display:grid;gap:5px}.layer-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#0b1018;font-size:10px;cursor:pointer}.layer-item.active{border-color:var(--gold);color:#f2d99e}.layer-item button{background:none;border:0;color:#aab4c2}
+.status{min-height:16px;color:var(--gold);font-size:10px}.mobile-props{display:none}
+@media(max-width:1050px){.app{grid-template-columns:220px minmax(0,1fr)}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.right .props{grid-template-columns:repeat(4,minmax(0,1fr))}.right .layer-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.top{height:52px;padding:0 12px}.top small{display:none}.app{display:flex;flex-direction:column}.left{border-right:0;border-bottom:1px solid var(--line);padding:12px}.left h2{margin-bottom:6px}.cats{flex-wrap:nowrap;overflow:auto;padding-bottom:3px}.cat{white-space:nowrap}.templates{display:flex;overflow:auto}.template{flex:0 0 132px}.template .thumb{aspect-ratio:16/10}.workspace{padding:10px;gap:9px;order:2}.toolbar{align-items:flex-start}.tools{gap:5px}.tool{font-size:9px;padding:8px}.stage{min-height:300px;padding:8px}.right{order:3;padding:12px}.right .props{grid-template-columns:repeat(2,minmax(0,1fr))}.right .layer-list{grid-template-columns:repeat(2,minmax(0,1fr))}.artboard{width:100%}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">MAP<b>132</b> <span style="font-size:10px;color:#aab4c2">DIGITALS · STUDIO PREVIEW</span></div><small>Private local editing · sample templates</small><a href="premium-template-preview.html" style="color:#e8c77a;font-size:11px">PREMIUM TEMPLATE LIBRARY</a></header>
+<main class="app">
+<aside class="left">
+<h2>Templates</h2><p class="muted">Choose a finished layout, then click any item on the canvas to edit it.</p>
+<nav class="cats" id="cats"></nav><div class="templates" id="templates"></div>
+<div class="divider"></div><h2>Add to design</h2>
+<div class="tools"><button class="tool" id="addText">＋ Add text</button><button class="tool" id="addPhoto">＋ Add photo</button><input id="file" type="file" accept="image/*" hidden></div>
+<p class="muted">Tip: Drag a photo from your device onto the design to replace or add it.</p>
+</aside>
+<section class="workspace">
+<div class="toolbar"><div><strong id="designTitle">Telugu Mass Elevation</strong><div class="muted" id="designFormat">YouTube thumbnail · 16:9</div></div><div class="tools">
+<button class="tool" id="undo">↶ Undo</button><button class="tool" id="redo">↷ Redo</button><button class="tool" id="delete">Delete</button><button class="tool" id="duplicate">Duplicate</button><button class="tool" id="export" style="background:#e8c77a;color:#17130a;font-weight:800">Download PNG</button>
+</div></div>
+<div class="stage"><div class="artboard" id="artboard"><div class="drop-hint">Drop photos here · select text to edit</div></div></div>
+<div class="status" id="status" role="status">Preview mode · edits stay in this browser.</div>
+</section>
+<aside class="right">
+<h2>Element settings</h2><p class="muted" id="selectedName">Select an item on the canvas to edit it.</p>
+<div class="props">
+<div class="field"><label>TEXT</label><input id="textValue" placeholder="Selected text" disabled></div>
+<div class="field"><label>FONT</label><select id="font" disabled><option value="Noto Sans Telugu">Telugu Sans</option><option value="Noto Serif Telugu">Telugu Serif</option><option value="Manrope">Modern</option><option value="Oswald">Bold</option><option value="Cinzel">Luxury</option></select></div>
+<div class="field"><label>TEXT COLOUR</label><input type="color" id="color" value="#fff4d8" disabled></div>
+<div class="field"><label>FONT SIZE</label><input type="range" id="size" min="12" max="120" value="54" disabled></div>
+<div class="field"><label>WIDTH</label><input type="range" id="width" min="8" max="100" value="40" disabled></div>
+<div class="field"><label>ROTATION</label><input type="range" id="rotation" min="-30" max="30" value="0" disabled></div>
+<div class="field"><label>FORMAT</label><select id="format"><option value="thumbnail">YouTube 16:9</option><option value="poster">Poster 4:5</option><option value="square">Square 1:1</option><option value="story">Story 9:16</option></select></div>
+<div class="field"><label>BACKGROUND</label><input type="color" id="background" value="#1c1119"></div>
+</div>
+<div class="divider"></div><h2>Layers</h2><div class="layer-list" id="layers"></div>
+<p class="muted" style="margin-top:12px">Select · drag · resize from the blue corner handle. Use settings to change Telugu/English text, font, size, colour and rotation.</p>
+</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const photo={
+mass:"https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1400&q=85",
+review:"https://images.unsplash.com/photo-1489599849927-2ee91c7c7a3a?auto=format&fit=crop&w=1400&q=85",
+love:"https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1400&q=85",
+birthday:"https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1400&q=85",
+wedding:"https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1400&q=85",
+album:"https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=1400&q=85",
+ad:"https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1400&q=85"
+};
+const defs=[
+{id:"mass",cat:"Telugu Thumbnails",name:"Mass Elevation",format:"thumbnail",bg:"#210807",accent:"#ffd15b",photo:photo.mass,headline:"ఇదే అసలైన\\nమాస్!",sub:"తెలుగు సినిమా · EXCLUSIVE",font:"Noto Sans Telugu",color:"#fff4d8",style:"mass"},
+{id:"review",cat:"Telugu Thumbnails",name:"Movie Review",format:"thumbnail",bg:"#071629",accent:"#f5c84c",photo:photo.review,headline:"సినిమా ఎలా\\nఉంది?",sub:"ఫుల్ రివ్యూ · HIT OR FLOP?",font:"Noto Sans Telugu",color:"#ffffff",style:"review"},
+{id:"love",cat:"Telugu Thumbnails",name:"Love & Melody",format:"thumbnail",bg:"#35172f",accent:"#ffd5e5",photo:photo.love,headline:"నీతోనే నా\\nలోకం",sub:"ఒక అందమైన ప్రేమకథ",font:"Noto Serif Telugu",color:"#fff0f5",style:"love"},
+{id:"cinema",cat:"YouTube",name:"Cinematic Gold Thumbnail",format:"thumbnail",bg:"#080d17",accent:"#e8c77a",photo:"https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1400&q=85",headline:"THE FINAL REVEAL",sub:"OFFICIAL TRAILER · 4K",font:"Oswald",color:"#ffffff",style:"cinema"},
+{id:"birthday",cat:"Birthday",name:"Birthday Editorial",format:"poster",bg:"#51243c",accent:"#f5c7d7",photo:photo.birthday,headline:"THE DAY\\nIS YOURS",sub:"CELEBRATE THE PERSON YOU ARE",font:"Cinzel",color:"#fff3e9",style:"birthday"},
+{id:"wedding",cat:"Wedding & Albums",name:"The Wedding Story",format:"thumbnail",bg:"#30251c",accent:"#e9d3a0",photo:photo.wedding,headline:"FOREVER\\nTOGETHER",sub:"THE BEGINNING OF ALWAYS",font:"Cinzel",color:"#fff0d1",style:"wedding"},
+{id:"album",cat:"Wedding & Albums",name:"Luxury Album Spread",format:"square",bg:"#201a17",accent:"#e7d5b4",photo:photo.album,headline:"A DAY TO REMEMBER",sub:"WEDDING COLLECTION · 2026",font:"Cinzel",color:"#f4e6c9",style:"album"},
+{id:"ad",cat:"Advertisements",name:"ప్రీమియం బ్రాండ్ క్యాంపెయిన్",format:"thumbnail",bg:"#102a2c",accent:"#b7e4cf",photo:photo.ad,headline:"మీ బ్రాండ్\\nమీ గుర్తింపు",sub:"నాణ్యత · నమ్మకం · విలువ",font:"Manrope",color:"#f5fff4",style:"ad"},
+{id:"travel",cat:"YouTube Vlogs",name:"ట్రావెల్ వ్లాగ్",format:"thumbnail",bg:"#08223c",accent:"#ffe16a",photo:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=85",headline:"ఈ ప్రయాణం\\nమర్చిపోలేను!",sub:"మనాలి ట్రిప్ · DAY 01",font:"Noto Sans Telugu",color:"#fff7dc",style:"vlogTravel"},
+{id:"food",cat:"YouTube Vlogs",name:"ఫుడ్ ఎక్స్‌ప్లోర్",format:"thumbnail",bg:"#3b120b",accent:"#ffcf55",photo:"https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=1400&q=85",headline:"ఇంత రుచిగా\\nఉంటుందా?!",sub:"హైదరాబాద్ ఫుడ్ టూర్",font:"Noto Sans Telugu",color:"#fff5df",style:"vlogFood"},
+{id:"daily",cat:"YouTube Vlogs",name:"డైలీ లైఫ్ వ్లాగ్",format:"thumbnail",bg:"#28152c",accent:"#ffc6dd",photo:"https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1400&q=85",headline:"నా ఒక రోజు\\nమీతో పాటు!",sub:"DAILY LIFE · VLOG",font:"Noto Sans Telugu",color:"#fff2f7",style:"vlogDaily"},
+{id:"family",cat:"YouTube Vlogs",name:"ఫ్యామిలీ హోమ్ టూర్",format:"thumbnail",bg:"#282015",accent:"#f4d28b",photo:"https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85",headline:"మా కొత్త\\nఇల్లు చూడండి!",sub:"ఫ్యామిలీ హోమ్ టూర్",font:"Noto Sans Telugu",color:"#fff4df",style:"vlogFamily"},
+{id:"shopping",cat:"YouTube Vlogs",name:"షాపింగ్ హాల్",format:"thumbnail",bg:"#321344",accent:"#ffdc67",photo:"https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=1400&q=85",headline:"ఇన్ని వస్తువులా?!",sub:"ఫుల్ షాపింగ్ హాల్",font:"Noto Sans Telugu",color:"#fff6df",style:"vlogShopping"},
+{id:"bike",cat:"YouTube Vlogs",name:"బైక్ రైడ్",format:"thumbnail",bg:"#101d2d",accent:"#ffcf5c",photo:"https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1400&q=85",headline:"లాంగ్ రైడ్\\nస్టార్ట్!",sub:"ROAD TRIP · TELUGU VLOG",font:"Noto Sans Telugu",color:"#fff4d9",style:"vlogBike"},
+{id:"tech",cat:"YouTube Vlogs",name:"టెక్ అన్‌బాక్సింగ్",format:"thumbnail",bg:"#0b1d2c",accent:"#59e1ef",photo:"https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1400&q=85",headline:"ఇది నిజంగా\\nసూపరా?!",sub:"NEW GADGET REVIEW",font:"Noto Sans Telugu",color:"#f1ffff",style:"vlogTech"},
+{id:"gaming",cat:"YouTube Vlogs",name:"గేమింగ్ ఛాలెంజ్",format:"thumbnail",bg:"#170d2c",accent:"#d18cff",photo:"https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1400&q=85",headline:"ఈ ఛాలెంజ్\\nగెలవగలనా?!",sub:"ULTIMATE GAMING CHALLENGE",font:"Noto Sans Telugu",color:"#fff",style:"vlogGaming"},
+{id:"cineteaser",cat:"Cinematic Trailers",name:"మాస్ టీజర్ పోస్టర్",format:"poster",bg:"#180b0a",accent:"#e8b95b",photo:photo.mass,headline:"వేట\\nమొదలైంది",sub:"త్వరలో మీ ముందుకు · OFFICIAL TEASER",font:"Noto Serif Telugu",color:"#fff0d2",style:"cinema"},
+{id:"cinelove",cat:"Cinematic Trailers",name:"లవ్ స్టోరీ పోస్టర్",format:"poster",bg:"#301326",accent:"#f3b6d0",photo:photo.love,headline:"మనసు\\nచెప్పిన కథ",sub:"A BEAUTIFUL LOVE STORY",font:"Noto Serif Telugu",color:"#fff0f5",style:"love"},
+{id:"cinereview",cat:"Cinematic Trailers",name:"సినిమా రివ్యూ",format:"thumbnail",bg:"#071629",accent:"#f5c84c",photo:photo.review,headline:"హిట్ ఆ?\\nఫ్లాప్ ఆ?",sub:"పూర్తి తెలుగు రివ్యూ",font:"Noto Sans Telugu",color:"#fff",style:"review"},
+{id:"birthdayGold",cat:"Birthday",name:"గోల్డ్ లగ్జరీ బర్త్‌డే",format:"poster",bg:"#21180e",accent:"#e9c879",photo:photo.birthday,headline:"ఈ రోజు\\nనీదే!",sub:"జన్మదిన శుభాకాంక్షలు",font:"Noto Serif Telugu",color:"#fff1ce",style:"birthday"},
+{id:"birthdayPop",cat:"Birthday",name:"కలర్‌ఫుల్ సెలబ్రేషన్",format:"poster",bg:"#51243c",accent:"#ffb9d2",photo:photo.birthday,headline:"హ్యాపీ\\nబర్త్‌డే!",sub:"నీ నవ్వు ఎప్పుడూ ఇలాగే ఉండాలి",font:"Noto Sans Telugu",color:"#fff4f8",style:"birthday"},
+{id:"weddingInvite",cat:"Wedding & Albums",name:"వెడ్డింగ్ ఇన్విటేషన్",format:"poster",bg:"#24180f",accent:"#e7ca8e",photo:photo.wedding,headline:"శుభ వివాహం",sub:"మీ రాక మా ఆనందం",font:"Noto Serif Telugu",color:"#fff1d3",style:"wedding"},
+{id:"couple",cat:"Wedding & Albums",name:"కపుల్ ఫోటో స్టోరీ",format:"square",bg:"#2d1d1b",accent:"#edc8a6",photo:photo.album,headline:"మన కథ\\nమన ప్రయాణం",sub:"FOREVER · TOGETHER",font:"Noto Serif Telugu",color:"#fff1e6",style:"album"},
+{id:"albumClassic",cat:"Wedding & Albums",name:"క్లాసిక్ ఆల్బమ్ స్ప్రెడ్",format:"square",bg:"#201a17",accent:"#e7d5b4",photo:photo.album,headline:"జ్ఞాపకాల\\nపుటలు",sub:"WEDDING ALBUM COLLECTION",font:"Noto Serif Telugu",color:"#f4e6c9",style:"album"},
+{id:"product",cat:"Advertisements",name:"ప్రొడక్ట్ అడ్వర్టైజ్‌మెంట్",format:"thumbnail",bg:"#102a2c",accent:"#b7e4cf",photo:photo.ad,headline:"కొత్తదనం\\nమీ కోసమే",sub:"PREMIUM PRODUCT CAMPAIGN",font:"Noto Sans Telugu",color:"#f5fff4",style:"ad"},
+{id:"fashion",cat:"Advertisements",name:"ఫ్యాషన్ బ్రాండ్ ప్రమో",format:"poster",bg:"#251a20",accent:"#f1c5a5",photo:"https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1400&q=85",headline:"మీ స్టైల్\\nమీ స్టేట్‌మెంట్",sub:"NEW COLLECTION · NOW LIVE",font:"Noto Serif Telugu",color:"#fff4ed",style:"ad"},
+{id:"offer",cat:"Advertisements",name:"ఫెస్టివ్ ఆఫర్ పోస్టర్",format:"poster",bg:"#3b170d",accent:"#ffd36c",photo:"https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=1400&q=85",headline:"ప్రత్యేక\\nఆఫర్!",sub:"ఈరోజే మీ ఆర్డర్ చేయండి",font:"Noto Sans Telugu",color:"#fff4d9",style:"ad"},
+{id:"aiPromo",cat:"AI Services",name:"AI క్రియేటివ్ క్యాంపెయిన్",format:"thumbnail",bg:"#091a32",accent:"#4ce8ed",photo:"https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1400&q=85",headline:"AI తో\\nకొత్త సృష్టి",sub:"NEXT-GEN CREATIVE SERVICES",font:"Noto Sans Telugu",color:"#efffff",style:"ad"},
+{id:"aiFuture",cat:"AI Services",name:"ఫ్యూచరిస్టిక్ AI పోస్టర్",format:"poster",bg:"#100d2d",accent:"#b99aff",photo:"https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=1400&q=85",headline:"భవిష్యత్తు\\nఇప్పుడే!",sub:"POWERED BY AI CREATIVITY",font:"Noto Serif Telugu",color:"#f6efff",style:"ad"},
+{id:"reelCover",cat:"Instagram Reels",name:"రీల్ కవర్ – ట్రావెల్",format:"story",bg:"#0b2439",accent:"#f8d36b",photo:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=85",headline:"ప్రయాణమే\\nప్రపంచం",sub:"TRAVEL DIARIES",font:"Noto Sans Telugu",color:"#fff5dc",style:"birthday"},
+{id:"reelLifestyle",cat:"Instagram Reels",name:"రీల్ కవర్ – లైఫ్‌స్టైల్",format:"story",bg:"#32172b",accent:"#f5bfd7",photo:photo.love,headline:"నా చిన్న\\nప్రపంచం",sub:"LIFESTYLE · MOMENTS",font:"Noto Serif Telugu",color:"#fff1f6",style:"birthday"}
+];
+let current=defs[0],nodes=[],selected=null,drag=null,history=[],future=[],counter=0;
+const categoryNames=["All","YouTube Vlogs","Cinematic Trailers","Birthday","Wedding & Albums","Advertisements","AI Services","Instagram Reels"];
+function elNode(type,opts){return {id:"n"+(++counter),type,...opts}}
+function templateNodes(d){
+ const a=[];
+ const shape=(name,x,y,w,h,background,radius="0px",border="")=>a.push(elNode("shape",{name,x,y,w,h,background,radius,border}));
+ const txt=(name,text,x,y,w,h,size,font,color,extra={})=>a.push(elNode("text",{name,text,x,y,w,h,size,font,color,align:"left",rotation:0,weight:800,...extra}));
+ if(["vlogTravel","vlogFood","vlogDaily","vlogFamily","vlogShopping","vlogBike","vlogTech","vlogGaming"].includes(d.style)){
+  shape("Full bleed vlog photograph",0,0,1,1,"#10131a");
+  a.push(elNode("photo",{name:"Vlog hero photograph",x:0,y:0,w:1,h:1,src:d.photo,rotation:0}));
+  if(d.style==="vlogTravel"){
+   shape("Travel shadow panel",0,.03,.47,.94,"linear-gradient(90deg,#07111eeF,#07111e00)");
+   shape("Travel location tag",.06,.13,.34,.075,"#f4cb51");
+   txt("Location label","✦ TRAVEL DIARIES",.08,.145,.30,.04,12,"Manrope","#18202a");
+   txt("Travel headline",d.headline,.06,.39,.53,.30,48,d.font,d.color,{weight:900});
+   txt("Travel episode",d.sub,.07,.78,.46,.08,13,"Manrope",d.accent);
+  }else if(d.style==="vlogFood"){
+   shape("Food title panel",0,.64,1,.36,"linear-gradient(0deg,#170806f5,#17080600)");
+   shape("Food alert strip",.05,.70,.27,.055,"#e64a28");
+   txt("Food series","FOOD HUNT · TELUGU",.07,.71,.23,.035,10,"Manrope","#fff");
+   txt("Food headline",d.headline,.05,.78,.72,.16,42,d.font,"#fff5dc",{weight:900});
+   txt("Food location",d.sub,.70,.90,.26,.055,10,"Manrope",d.accent,{align:"right"});
+  }else if(d.style==="vlogDaily"){
+   shape("Daily vlog frame",.04,.06,.92,.88,"transparent","2px","2px solid #fff4");
+   shape("Daily title card",.05,.66,.56,.25,"linear-gradient(110deg,#1a0d20ee,#1a0d2000)");
+   txt("Daily vlog kicker","LIFESTYLE  /  VLOG",.08,.69,.45,.05,10,"Manrope",d.accent);
+   txt("Daily headline",d.headline,.07,.76,.55,.13,35,d.font,d.color);
+   shape("Daily episode badge",.78,.10,.15,.10,d.accent,"50%");
+   txt("Episode number","EP 01",.79,.13,.13,.04,10,"Manrope","#23121b",{align:"center"});
+  }else if(d.style==="vlogFamily"){
+   shape("Family left panel",0,0,.52,1,"linear-gradient(90deg,#17120df5,#17120d00)");
+   txt("Family brand","FAMILY DIARIES",.07,.15,.40,.06,12,"Manrope",d.accent);
+   shape("Family rule",.07,.24,.19,.009,d.accent);
+   txt("Family headline",d.headline,.07,.39,.48,.27,43,d.font,d.color);
+   txt("Family subtitle",d.sub,.07,.76,.42,.09,12,"Manrope",d.accent);
+  }else if(d.style==="vlogShopping"){
+   shape("Shopping gradient",.42,0,.58,1,"linear-gradient(90deg,#2b103b00,#2b103bee)");
+   shape("Shopping sticker",.61,.12,.31,.09,"#ffdf5c");
+   txt("Shopping sticker text","SHOPPING HAUL",.63,.14,.27,.04,12,"Manrope","#29152f",{align:"center"});
+   txt("Shopping headline",d.headline,.52,.39,.43,.30,42,d.font,"#fff",{weight:900});
+   txt("Shopping sub",d.sub,.54,.78,.40,.08,13,"Manrope","#ffd9ff");
+  }else if(d.style==="vlogBike"){
+   shape("Ride cinematic overlay",0,0,1,1,"linear-gradient(110deg,#06101deF 0%,#06101d55 65%,#06101d00)");
+   shape("Ride speed stripe",.05,.20,.30,.012,d.accent);
+   txt("Ride headline",d.headline,.06,.36,.57,.27,48,d.font,d.color);
+   txt("Ride route label",d.sub,.07,.72,.49,.09,12,"Manrope",d.accent);
+   shape("Ride episode tag",.77,.10,.16,.07,"#06101ddd","3px","1px solid "+d.accent);
+   txt("Ride tag","RIDE 01",.78,.115,.14,.04,10,"Manrope",d.accent,{align:"center"});
+  }else if(d.style==="vlogTech"){
+   shape("Tech cyan panel",.58,0,.42,1,"linear-gradient(90deg,#06182700,#061827f5)");
+   shape("Tech frame",.04,.07,.92,.86,"transparent","0","1px solid #5ce7f055");
+   txt("Tech label","UNBOXING  /  REVIEW",.63,.20,.32,.06,10,"Manrope",d.accent);
+   txt("Tech headline",d.headline,.61,.37,.34,.27,37,d.font,d.color);
+   txt("Tech sub",d.sub,.63,.76,.31,.09,11,"Manrope",d.accent);
+  }else{
+   shape("Gaming purple overlay",0,0,1,1,"linear-gradient(0deg,#120a28eF,#120a2822 65%,#120a28aa)");
+   shape("Gaming neon frame",.04,.06,.92,.88,"transparent","2px","2px solid "+d.accent);
+   txt("Gaming label","ULTIMATE CHALLENGE",.12,.19,.76,.06,13,"Manrope",d.accent,{align:"center"});
+   txt("Gaming headline",d.headline,.10,.39,.80,.25,47,d.font,"#fff",{align:"center",weight:900});
+   txt("Gaming sub",d.sub,.12,.77,.76,.06,11,"Manrope",d.accent,{align:"center"});
+  }
+ }else if(["mass","review","cinema","love"].includes(d.style)){
+  shape("Cinematic colour field",0,0,1,1,d.bg);
+  shape("Dark editorial panel",0,0,.58,1,"linear-gradient(100deg,#050609 0%,#10131b 78%,#10131b00 100%)");
+  a.push(elNode("photo",{name:"Hero movie still",x:.605,y:.075,w:.34,h:.79,src:d.photo,rotation:0}));
+  shape("Gold photo frame",.59,.055,.37,.83,"transparent","2px","2px solid "+d.accent);
+  shape("Gold divider",.565,.08,.006,.84,d.accent);
+  shape("Footer bar",0,.91,1,.09,"#080a0fee");
+  txt("Brand lockup","MAP132  /  DIGITALS",.06,.07,.43,.065,16,"Manrope",d.accent);
+  shape("Kicker rule",.06,.205,.16,.009,d.accent);
+  txt("Genre label",d.style==="mass"?"POWER  •  ACTION  •  ELEVATION":"TELUGU CINEMA  /  REVIEW",.06,.235,.47,.06,11,"Manrope","#e9d39c");
+  txt("Main Telugu headline",d.headline.replace(/\\n/g,"\n"),.055,.34,.49,.34,d.style==="mass"?58:50,d.font,d.color,{weight:900});
+  txt("Subtitle",d.sub,.06,.76,.47,.09,14,"Manrope",d.accent);
+  txt("Footer edition","EXCLUSIVE  /  2026",.06,.925,.30,.04,9,"Manrope","#d6d0c3");
+  shape("Accent seal",.52,.12,.045,.045,d.accent,"50%");
+ }else if(d.style==="birthday"){
+  shape("Birthday gradient",0,0,1,1,"radial-gradient(circle at 76% 30%,#f4bdd488,transparent 43%),linear-gradient(145deg,#301629,#8c4667)");
+  a.push(elNode("photo",{name:"Birthday hero portrait",x:.37,y:.12,w:.57,h:.66,src:d.photo,rotation:2}));
+  shape("Portrait mat",.35,.10,.61,.70,"transparent","3px","7px solid #f6dce5");
+  shape("Vertical ribbon",.08,.13,.012,.72,d.accent);
+  txt("Brand lockup","MAP132  ·  CELEBRATIONS",.11,.07,.62,.055,12,"Manrope","#fff0f5");
+  txt("Birthday headline",d.headline.replace(/\\n/g,"\n"),.07,.61,.63,.20,42,"Cinzel","#fff8f2");
+  txt("Subtitle",d.sub,.08,.84,.82,.07,10,"Manrope","#ffe4ed");
+  shape("Round seal",.78,.79,.12,.12,"#f6dce5","50%");
+  txt("Seal lettering","HAPPY\nDAY",.79,.81,.10,.08,11,"Cinzel","#6d2c4c",{align:"center"});
+ }else if(d.style==="wedding"||d.style==="album"){
+  shape("Warm textured field",0,0,1,1,"linear-gradient(135deg,#17130f,#4a3929)");
+  a.push(elNode("photo",{name:"Main wedding photograph",x:.07,y:.12,w:.54,h:.76,src:d.photo,rotation:-1}));
+  a.push(elNode("photo",{name:"Second album photograph",x:.66,y:.20,w:.27,h:.34,src:d.photo,rotation:2}));
+  shape("Main image gold mat",.045,.095,.59,.81,"transparent","1px","2px solid "+d.accent);
+  shape("Fine gold rule",.68,.62,.22,.004,d.accent);
+  txt("Collection label","THE WEDDING EDIT",.67,.10,.27,.06,10,"Manrope",d.accent);
+  txt("Wedding headline",d.headline.replace(/\\n/g,"\n"),.67,.68,.29,.15,24,"Cinzel","#fff0d1");
+  txt("Subtitle",d.sub,.67,.85,.28,.07,8,"Manrope","#e8d8bf");
+  txt("Brand signature","MAP132",.07,.91,.25,.04,12,"Cinzel",d.accent);
+ }else{
+  shape("Campaign colour field",0,0,1,1,"linear-gradient(125deg,#071c20,#1c5651)");
+  a.push(elNode("photo",{name:"Product campaign photograph",x:.48,y:.10,w:.46,h:.78,src:d.photo,rotation:0}));
+  shape("Product frame",.46,.08,.50,.82,"transparent","2px","1px solid "+d.accent);
+  shape("Top label rule",.07,.22,.22,.008,d.accent);
+  txt("Brand lockup","MAP132  /  STUDIO",.07,.08,.36,.06,13,"Manrope",d.accent);
+  txt("Campaign headline",d.headline.replace(/\\n/g,"\n"),.07,.32,.42,.27,42,d.font,d.color);
+  txt("Subtitle",d.sub,.07,.68,.36,.13,12,"Manrope",d.accent);
+  txt("Footer","DESIGNED TO BE REMEMBERED",.07,.91,.55,.04,9,"Manrope","#d8eee7");
+ }
+ return a;
+}
+function snapshot(){history.push(JSON.stringify({nodes,selected,background:$("background").value,current:current.id}));if(history.length>35)history.shift();future=[]}
+function loadTemplate(d){current=d;nodes=templateNodes(d);$("background").value=d.bg;$("format").value=d.format;$("designTitle").textContent=d.name;$("designFormat").textContent=({thumbnail:"YouTube thumbnail · 16:9",poster:"Poster · 4:5",square:"Square · 1:1",story:"Story · 9:16"})[d.format];$("artboard").style.background=d.bg;selected=null;render();drawLayers();syncProps();snapshot()}
+function render(){
+ const board=$("artboard");board.className="artboard "+$("format").value;board.style.background=$("background").value;board.querySelectorAll(".layer").forEach(n=>n.remove());
+ nodes.forEach((n,i)=>{const d=document.createElement("div");d.className="layer "+n.type+(selected===n.id?" selected":"");d.dataset.id=n.id;d.style.left=(n.x*100)+"%";d.style.top=(n.y*100)+"%";d.style.width=(n.w*100)+"%";d.style.height=(n.h*100)+"%";d.style.transform="rotate("+(n.rotation||0)+"deg)";d.style.zIndex=i+1;
+ if(n.type==="photo"){d.style.backgroundImage="url('"+n.src+"')";d.innerHTML="<span>"+(n.name||"PHOTO")+"</span>";}
+ else if(n.type==="shape"){d.style.background=n.background;d.style.borderRadius=n.radius||"0";if(n.border)d.style.border=n.border;d.style.pointerEvents="auto";}
+ else{d.textContent=n.text;d.style.fontFamily="'"+n.font+"',sans-serif";d.style.fontSize="clamp(12px,"+(n.size/900*100)+"cqw,"+n.size+"px)";d.style.color=n.color;d.style.fontWeight=n.weight||800;d.style.textAlign=n.align||"left";d.style.justifyContent=n.align==="center"?"center":"flex-start";d.style.alignItems="center";}
+ if(selected===n.id){const h=document.createElement("i");h.className="resize";d.appendChild(h)}
+ d.addEventListener("pointerdown",startDrag);d.addEventListener("click",e=>{e.stopPropagation();selected=n.id;render();drawLayers();syncProps()});board.appendChild(d);
+ });
+}
+function drawLayers(){const root=$("layers");root.innerHTML="";[...nodes].reverse().forEach(n=>{const b=document.createElement("div");b.className="layer-item"+(selected===n.id?" active":"");const label=document.createElement("span");label.textContent=n.name||n.type;b.append(label);const x=document.createElement("button");x.textContent="◉";x.title="Select layer";x.onclick=()=>{selected=n.id;render();drawLayers();syncProps()};b.append(x);b.onclick=()=>{selected=n.id;render();drawLayers();syncProps()};root.append(b)})}
+function syncProps(){const n=nodes.find(x=>x.id===selected),isText=n?.type==="text";$("selectedName").textContent=n? n.name+" · "+n.type:"Select an item on the canvas to edit it.";["textValue","font","color","size","width","rotation"].forEach(id=>$(id).disabled=!n||(id!=="width"&&id!=="rotation"&&!isText));if(n){$("textValue").value=n.text||"";$("font").value=n.font||"Manrope";$("color").value=n.color||"#ffffff";$("size").value=n.size||54;$("width").value=Math.round(n.w*100);$("rotation").value=n.rotation||0}}
+function startDrag(e){e.stopPropagation();const id=e.currentTarget.dataset.id;selected=id;const n=nodes.find(x=>x.id===id),resize=e.target.classList.contains("resize");drag={id,resize,x:e.clientX,y:e.clientY,ox:n.x,oy:n.y,ow:n.w,oh:n.h};try{e.currentTarget.setPointerCapture(e.pointerId)}catch{};document.querySelectorAll(".layer").forEach(x=>x.classList.toggle("selected",x.dataset.id===id));drawLayers();syncProps()}
+$("artboard").addEventListener("pointermove",e=>{if(!drag)return;const n=nodes.find(x=>x.id===drag.id),r=$("artboard").getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width,dy=(e.clientY-drag.y)/r.height;if(drag.resize){n.w=Math.max(.08,Math.min(1-drag.ox,drag.ow+dx));n.h=Math.max(.05,Math.min(1-drag.oy,drag.oh+dy))}else{n.x=Math.max(0,Math.min(1-n.w,drag.ox+dx));n.y=Math.max(0,Math.min(1-n.h,drag.oy+dy))}const node=document.querySelector('.layer[data-id="'+drag.id+'"]');if(node){node.style.left=(n.x*100)+"%";node.style.top=(n.y*100)+"%";node.style.width=(n.w*100)+"%";node.style.height=(n.h*100)+"%"}});
+$("artboard").addEventListener("pointerup",()=>{if(drag){drag=null;render();drawLayers();syncProps();snapshot()}});
+$("artboard").addEventListener("pointercancel",()=>drag=null);
+$("artboard").addEventListener("click",e=>{if(e.target===$("artboard")){selected=null;render();drawLayers();syncProps()}});
+function updateSelected(fn){const n=nodes.find(x=>x.id===selected);if(!n)return;fn(n);render();drawLayers();snapshot()}
+$("textValue").addEventListener("input",e=>{const n=nodes.find(x=>x.id===selected);if(n?.type==="text"){n.text=e.target.value;render()}});
+$("textValue").addEventListener("change",()=>snapshot());
+$("font").onchange=e=>updateSelected(n=>n.font=e.target.value);
+$("color").oninput=e=>{const n=nodes.find(x=>x.id===selected);if(n){n.color=e.target.value;render()}};
+$("color").onchange=()=>snapshot();
+$("size").oninput=e=>{const n=nodes.find(x=>x.id===selected);if(n){n.size=+e.target.value;render()}};
+$("size").onchange=()=>snapshot();
+$("width").oninput=e=>{const n=nodes.find(x=>x.id===selected);if(n){n.w=+e.target.value/100;render()}};
+$("width").onchange=()=>snapshot();
+$("rotation").oninput=e=>{const n=nodes.find(x=>x.id===selected);if(n){n.rotation=+e.target.value;render()}};
+$("rotation").onchange=()=>snapshot();
+$("background").oninput=e=>{render()};
+$("background").onchange=()=>snapshot();
+$("format").onchange=e=>{render();$("designFormat").textContent=e.target.selectedOptions[0].text;snapshot()};
+$("addText").onclick=()=>{snapshot();const n=elNode("text",{name:"New text",text:"మీ టెక్స్ట్ ఇక్కడ",x:.2,y:.42,w:.6,h:.18,size:42,font:"Noto Sans Telugu",color:"#ffffff",rotation:0,weight:800});nodes.push(n);selected=n.id;render();drawLayers();syncProps()};
+$("addPhoto").onclick=()=>$("file").click();
+$("file").onchange=e=>{if(e.target.files[0])addLocalPhoto(e.target.files[0]);e.target.value=""};
+function addLocalPhoto(file){if(!file.type.startsWith("image/"))return;const url=URL.createObjectURL(file);snapshot();const existing=nodes.find(n=>n.id===selected&&n.type==="photo");if(existing){existing.src=url;existing.name=file.name||"Replaced photo";}else{const n=elNode("photo",{name:file.name||"Uploaded photo",src:url,x:.25,y:.2,w:.5,h:.58,rotation:0});nodes.push(n);selected=n.id;}render();drawLayers();syncProps();$("status").textContent=existing?"Selected photo replaced locally.":"Photo added locally. Drag and resize it on the canvas."}
+$("artboard").addEventListener("dragover",e=>{e.preventDefault();$("artboard").style.outline="2px dashed #63b7ff"});
+$("artboard").addEventListener("dragleave",()=>$("artboard").style.outline="");
+$("artboard").addEventListener("drop",e=>{e.preventDefault();$("artboard").style.outline="";const f=e.dataTransfer.files?.[0];if(f)addLocalPhoto(f)});
+$("delete").onclick=()=>{if(!selected)return;snapshot();nodes=nodes.filter(n=>n.id!==selected);selected=null;render();drawLayers();syncProps()};
+$("duplicate").onclick=()=>{const n=nodes.find(x=>x.id===selected);if(!n)return;snapshot();const copy={...n,id:"n"+(++counter),name:(n.name||n.type)+" copy",x:Math.min(.8,n.x+.035),y:Math.min(.8,n.y+.035)};nodes.push(copy);selected=copy.id;render();drawLayers();syncProps()};
+$("undo").onclick=()=>{if(history.length<2)return;const now=history.pop();future.push(now);const s=JSON.parse(history[history.length-1]);nodes=s.nodes;selected=s.selected;$("background").value=s.background;$("format").value=defs.find(d=>d.id===s.current)?.format||"thumbnail";render();drawLayers();syncProps()};
+$("redo").onclick=()=>{if(!future.length)return;const s=JSON.parse(future.pop());history.push(JSON.stringify(s));nodes=s.nodes;selected=s.selected;$("background").value=s.background;render();drawLayers();syncProps()};
+$("export").onclick=async()=>{await document.fonts.ready;const board=$("artboard"),rect=board.getBoundingClientRect(),scale=1600/rect.width,c=document.createElement("canvas");c.width=1600;c.height=Math.round(rect.height*scale);const ctx=c.getContext("2d");ctx.fillStyle=$("background").value;ctx.fillRect(0,0,c.width,c.height);for(const n of nodes){const x=n.x*c.width,y=n.y*c.height,w=n.w*c.width,h=n.h*c.height;ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate((n.rotation||0)*Math.PI/180);if(n.type==="photo"){try{const im=new Image();im.crossOrigin="anonymous";im.src=n.src;await im.decode();ctx.drawImage(im,-w/2,-h/2,w,h)}catch{ctx.fillStyle="#555";ctx.fillRect(-w/2,-h/2,w,h)}}else{ctx.fillStyle=n.color;ctx.font=(n.weight||800)+" "+(n.size*scale/1.8)+"px '"+n.font+"'";ctx.textAlign="left";ctx.textBaseline="middle";const lines=n.text.split("\n");lines.forEach((line,i)=>ctx.fillText(line,-w/2,(-((lines.length-1)*n.size*scale/2.2))+i*n.size*scale/1.1,w))}ctx.restore()}const a=document.createElement("a");a.download="MAP132-Studio-Design.png";a.href=c.toDataURL("image/png");a.click();$("status").textContent="PNG export prepared. Check Telugu font rendering in the exported file."};
+function drawTemplates(cat="All"){
+ const root=$("templates");root.innerHTML="";
+ const aliases={"YouTube Vlogs":["YouTube Vlogs","YouTube","Telugu Thumbnails"],"Cinematic Trailers":["Cinematic Trailers"],"Birthday":["Birthday"],"Wedding & Albums":["Wedding & Albums"],"Advertisements":["Advertisements"],"AI Services":["AI Services"],"Instagram Reels":["Instagram Reels"]};
+ const visible=defs.filter(d=>cat==="All"||(aliases[cat]||[cat]).includes(d.cat));
+ visible.forEach(d=>{
+  const b=document.createElement("button");b.className="template"+(d.id===current.id?" active":"");
+  const t=document.createElement("div");t.className="thumb";t.style.background=d.bg;
+  templateNodes(d).forEach((n,i)=>{
+   const el=document.createElement("div");el.className="thumb-layer "+n.type;
+   el.style.left=(n.x*100)+"%";el.style.top=(n.y*100)+"%";el.style.width=(n.w*100)+"%";el.style.height=(n.h*100)+"%";el.style.zIndex=i+1;
+   if(n.type==="photo"){el.style.backgroundImage="url('"+n.src+"')";el.style.transform="rotate("+(n.rotation||0)+"deg)";}
+   else if(n.type==="shape"){el.style.background=n.background;el.style.borderRadius=n.radius||"0";if(n.border)el.style.border=n.border;}
+   else{el.textContent=n.text;el.style.color=n.color;el.style.fontFamily="'"+n.font+"',sans-serif";el.style.fontSize="clamp(4px,"+(n.size/900*100)+"cqw,11px)";el.style.fontWeight=n.weight||800;el.style.textAlign=n.align||"left";}
+   t.append(el);
+  });
+  const stamp=document.createElement("i");stamp.className="thumb-stamp";stamp.textContent="MAP132";t.append(stamp);
+  const title=document.createElement("strong");title.textContent=d.name;
+  const sub=document.createElement("small");sub.textContent=d.cat;
+  b.append(t,title,sub);b.onclick=()=>{loadTemplate(d);drawTemplates(cat)};root.append(b);
+ });
+ if(!visible.length){const note=document.createElement("p");note.className="muted";note.textContent="ఈ category templates త్వరలో add అవుతాయి.";root.append(note)}
+}
+function drawCats(){const root=$("cats");root.innerHTML="";categoryNames.forEach(c=>{const b=document.createElement("button");b.className="cat"+(c==="All"?" active":"");b.textContent=c;b.onclick=()=>{root.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));drawTemplates(c)};root.append(b)})}
+drawCats();drawTemplates();loadTemplate(defs[0]);
+</script>
+</body></html>
