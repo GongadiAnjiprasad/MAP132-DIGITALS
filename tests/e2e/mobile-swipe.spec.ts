@@ -511,5 +511,5 @@ test('page track follows the finger before release, then settles on the next pag
   await session.detach();
   await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
   const settleDuration = await page.locator('.ms-track').evaluate(element => getComputedStyle(element).transitionDuration);
-  expect(settleDuration).toBe('0.28s');
+  expect(settleDuration).toBe('0.42s');
 });
