@@ -8,7 +8,7 @@ test('public site uses no graphic logo; branding is plain text only',()=>{
  assert.doesNotMatch(app,/<BrandLogo/);
  assert.doesNotMatch(app,/feedback-studio-wordmark/);
  assert.doesNotMatch(app,/<span className="feedback-seal-wax"><b>/);
- assert.match(slider,/<span><b>MAP132<\\/b><small>DIGITALS<\\/small><\\/span>/);
+ assert.ok(slider.includes('<span><b>MAP132</b><small>DIGITALS</small></span>'));
  assert.doesNotMatch(html,/rel="icon"/);
 });
 test('logo assets are not assigned as favicon or social preview images',()=>{
