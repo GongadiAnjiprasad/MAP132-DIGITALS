@@ -64,11 +64,12 @@ test('font CSS is non-blocking and LCP stylesheet is preloaded without stock ima
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 test('SVG and HTML favicon references use the optimized logo, not the 3.5 MB PNG', () => {
-  const favicon = read('../public/favicon.svg');
+  const favicon = read('../public/resources/map132-favicon.svg');
   const html = read('../index.html');
-  assert.ok(favicon.includes('/resources/Logo.webp'));
-  assert.ok(!favicon.includes('/resources/Logo.png'));
-  assert.ok(!html.includes('rel="icon"'));
+  assert.ok(favicon.includes('DIGITALS'));
+  assert.ok(favicon.includes('fill="#D5AA66"'));
+  assert.ok(favicon.includes('prefers-color-scheme: light'));
+  assert.ok(html.includes('href="/resources/map132-favicon.svg"'));
   assert.ok(read('../src/App.tsx').includes("link[rel=\"icon\"]"));
 });
 
