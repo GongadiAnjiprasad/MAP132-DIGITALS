@@ -1972,3 +1972,57 @@
     will-change: transform;
   }
 }
+
+
+/* Mobile navigation + Services inclusion dividers: consistent, uninterrupted layout. */
+@media (max-width: 760px) {
+  .map132-slider-site .ms-track {
+    transition: transform 420ms cubic-bezier(.22,.75,.22,1);
+  }
+  .map132-slider-site .ms-contact-page {
+    touch-action: pan-y pinch-zoom;
+  }
+  .map132-slider-site .ms-service-includes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 0;
+    align-items: stretch;
+  }
+  .map132-slider-site .ms-service-includes > div {
+    min-width: 0;
+    height: 100%;
+    padding: 15px 13px;
+    border-right: 1px solid var(--ms-line);
+    border-bottom: 1px solid var(--ms-line);
+  }
+  .map132-slider-site .ms-service-includes > div:nth-child(2n) {
+    border-right: 0;
+  }
+  .map132-slider-site .ms-service-includes > div:nth-last-child(-n+2) {
+    border-bottom: 0;
+  }
+}
+@media (max-width: 380px) {
+  .map132-slider-site .ms-service-includes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .map132-slider-site .ms-service-includes > div,
+  .map132-slider-site .ms-service-includes > div:nth-child(2n) {
+    border-right: 0;
+    border-bottom: 1px solid var(--ms-line);
+  }
+  .map132-slider-site .ms-service-includes > div:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* Ensure the penultimate divider remains visible in the single-column layout. */
+@media (max-width: 380px) {
+  .map132-slider-site .ms-service-includes > div:nth-last-child(2) {
+    border-bottom: 1px solid var(--ms-line);
+  }
+  .map132-slider-site .ms-service-includes > div:last-child {
+    border-bottom: 0;
+  }
+}

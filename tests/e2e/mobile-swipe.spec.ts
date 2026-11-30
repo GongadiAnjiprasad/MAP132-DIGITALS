@@ -87,20 +87,56 @@ test('hero categories without a published Drive video use a neutral placeholder 
   expect(stockRequests).toEqual([]);
 });
 
-test('page 5 Contact can swipe right back to page 4 Studio', async ({ page }) => {
+test('Contact-to-Studio thumb swipe follows the finger and settles smoothly on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const track = page.locator('.ms-track');
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
   await expect(track).toHaveAttribute('style', /transform:\s*translateX\(-400%\)/);
-  // Allow the slider's 680ms transition to finish before calculating touch coordinates.
-  await page.waitForTimeout(750);
-  await page.locator('.ms-contact-steps').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
 
-  await dispatchTouchSwipe(page, '.ms-contact-steps', 'right');
+  await dispatchTouchSwipe(page, '.ms-contact-copy h2', 'right');
 
   await expect(track).toHaveAttribute('style', /transform:\s*translateX\(-300%\)/);
+  await expect(page.locator('.ms-nav button.active')).toHaveText('Studio');
+  await expect.poll(() => track.evaluate(element => getComputedStyle(element).transitionDuration)).toBe('0.42s');
 });
 
+test('Services inclusion cards use continuous dividers on mobile and narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.ms-nav').getByRole('button', { name: 'Services', exact: true }).click();
+  const grid = page.locator('.ms-service-includes');
+  await grid.scrollIntoViewIfNeeded();
+  const twoColumn = await grid.evaluate(element => {
+    const children = Array.from(element.children) as HTMLElement[];
+    return {
+      gap: getComputedStyle(element).gap,
+      borders: children.map(child => {
+        const style = getComputedStyle(child);
+        return { right: style.borderRightWidth, bottom: style.borderBottomWidth };
+      }),
+    };
+  });
+  expect(twoColumn.gap).toBe('0px');
+  expect(twoColumn.borders.map(border => border.right)).toEqual(['1px', '0px', '1px', '0px']);
+  expect(twoColumn.borders.map(border => border.bottom)).toEqual(['1px', '1px', '0px', '0px']);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  const oneColumn = await grid.evaluate(element => {
+    const children = Array.from(element.children) as HTMLElement[];
+    return {
+      columns: getComputedStyle(element).gridTemplateColumns,
+      borders: children.map(child => {
+        const style = getComputedStyle(child);
+        return { right: style.borderRightWidth, bottom: style.borderBottomWidth };
+      }),
+    };
+  });
+  expect(oneColumn.columns.split(' ').length).toBe(1);
+  expect(oneColumn.borders.map(border => border.right)).toEqual(['0px', '0px', '0px', '0px']);
+  expect(oneColumn.borders.map(border => border.bottom)).toEqual(['1px', '1px', '1px', '0px']);
+});
 test('vertical touch movement does not change the active page', async ({ page }) => {
   await page.goto('/');
   const track = page.locator('.ms-track');
@@ -475,5 +511,6 @@ test('page track follows the finger before release, then settles on the next pag
   await session.detach();
   await expect(page.locator('.ms-track')).toHaveAttribute('style', /translateX\(-100%\)/);
   const settleDuration = await page.locator('.ms-track').evaluate(element => getComputedStyle(element).transitionDuration);
-  expect(settleDuration).toBe('0.28s');
+  // Keep this assertion aligned with the 420ms mobile settle transition.
+  expect(settleDuration).toBe('0.42s');
 });
