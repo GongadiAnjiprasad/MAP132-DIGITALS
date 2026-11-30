@@ -2016,3 +2016,13 @@
     border-bottom: 0;
   }
 }
+
+/* Ensure the penultimate divider remains visible in the single-column layout. */
+@media (max-width: 380px) {
+  .map132-slider-site .ms-service-includes > div:nth-last-child(2) {
+    border-bottom: 1px solid var(--ms-line);
+  }
+  .map132-slider-site .ms-service-includes > div:last-child {
+    border-bottom: 0;
+  }
+}
