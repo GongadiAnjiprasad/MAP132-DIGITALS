@@ -26,17 +26,12 @@ test('font stylesheet is preloaded without a stock image request', () => {
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 
-test('brand logo uses generated transparent WebP while retaining PNG fallback', () => {
-  const app = read('../src/App.tsx');
-  const slider = read('../src/HomeSlider.tsx');
-  const workflow = read('../.github/workflows/deploy.yml');
-  assert.ok(app.includes("DEFAULT_BRAND_LOGO = '/resources/Logo.webp'"));
-  assert.ok(app.includes("LEGACY_BRAND_LOGO = '/resources/Logo.png'"));
-  assert.ok(slider.includes('/resources/Logo.webp'));
-  assert.ok(workflow.includes('sharp-cli@6.1.0'));
-  assert.ok(workflow.includes('test -s public/resources/Logo.webp'));
-  assert.ok(workflow.includes('resize 276'));
-  assert.ok(workflow.includes('-q 85 --alphaQuality 90'));
+test('website does not include a graphic logo or favicon', () => {
+  const app=read('../src/App.tsx');
+  const html=read('../index.html');
+  assert.ok(!app.includes('map132-favicon.svg'));
+  assert.ok(!html.includes('rel="icon"'));
+  assert.ok(!app.includes('<BrandLogo'));
 });
 
 test('feedback launcher reveal avoids animated layout and paint-heavy properties', () => {
@@ -63,14 +58,10 @@ test('font CSS is non-blocking and LCP stylesheet is preloaded without stock ima
   assert.ok(!html.includes('images.unsplash.com'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
-test('SVG and HTML favicon references use the optimized logo, not the 3.5 MB PNG', () => {
-  const favicon = read('../public/resources/map132-favicon.svg');
-  const html = read('../index.html');
-  assert.ok(favicon.includes('DIGITALS'));
-  assert.ok(favicon.includes('fill="#D5AA66"'));
-  assert.ok(favicon.includes('prefers-color-scheme: light'));
-  assert.ok(html.includes('href="/resources/map132-favicon.svg"'));
-  assert.ok(read('../src/App.tsx').includes("link[rel=\"icon\"]"));
+test('HTML does not link a graphic favicon', () => {
+  const html=read('../index.html');
+  assert.ok(!html.includes('map132-favicon.svg'));
+  assert.ok(!html.includes('rel="icon"'));
 });
 
 test('Drive portfolio descriptions never expose raw folder paths', () => {
