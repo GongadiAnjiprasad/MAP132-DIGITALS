@@ -428,9 +428,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
 
   return <div data-theme={theme} data-ambient-playback={ambientTheme.isPlaying ? "true" : "false"} style={ambientTheme.style} className={`map132-slider-site ${desktopArrowsVisible ? "" : "ms-nav-arrows-hidden"}`}>
     <header className="ms-header">
-      <a className="ms-brand" href="#top" onClick={e => { e.preventDefault(); goTo(0); }}>
-        {logoUrl && <img src={logoUrl} alt="MAP132 DIGITALS" onError={event => { if (logoUrl === '/resources/Logo.webp') event.currentTarget.src = '/resources/Logo.png'; }}/>}
-        <span><b>MAP132</b><small>DIGITALS · VIDEO EDITING</small></span>
+      <a className="ms-brand" href="#top" onClick={e => { e.preventDefault(); goTo(0); }} aria-label="MAP132 DIGITALS home">
+        <span><b>MAP132</b><small>DIGITALS</small></span>
       </a>
       <nav ref={navRef} className="ms-nav" aria-label="Main navigation">
         {pages.map((page, index) => <button key={page} type="button" className={active === index ? (index === 0 ? 'active ms-home-active' : 'active') : ''} aria-current={active === index ? 'page' : undefined} onClick={() => goTo(index)}>{page}</button>)}
