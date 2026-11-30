@@ -61,7 +61,7 @@ test('light theme keeps text-only MAP132 DIGITALS header branding readable', asy
       };
     });
     expect(brandStyle.nameColor).toBe('rgb(32, 36, 43)');
-    expect(brandStyle.descriptorColor).toBe('rgb(128, 85, 31)');
+    expect(brandStyle.descriptorColor).toBe('rgb(118, 80, 31)');
     expect(brandStyle.nameSize).toBeGreaterThan(brandStyle.descriptorSize);
 
     const textColours = await site.evaluate(element => {
