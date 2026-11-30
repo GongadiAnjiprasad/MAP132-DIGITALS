@@ -4,13 +4,13 @@
   <desc id="desc">Circular MAP132 DIGITALS wordmark with transparent background.</desc>
   <style>
     :root { color-scheme: light dark; }
-    .contrast-ring { stroke: #171A1F; }
+    .contrast-ring { stroke: #F4F0E8; }
     .map-text { fill: #F4F0E8; }
-    .outlined { stroke: #171A1F; }
+    .outlined { stroke: #F4F0E8; }
     @media (prefers-color-scheme: light) {
-      .contrast-ring { stroke: #F4F0E8; }
+      .contrast-ring { stroke: #171A1F; }
       .map-text { fill: #171A1F; }
-      .outlined { stroke: #F4F0E8; }
+      .outlined { stroke: #171A1F; }
     }
   </style>
   <circle class="contrast-ring" cx="128" cy="128" r="116" fill="none" stroke-width="8"/>
