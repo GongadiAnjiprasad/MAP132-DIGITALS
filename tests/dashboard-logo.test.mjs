@@ -41,11 +41,15 @@ test('public portfolio API resolves uploaded logos and preserves an explicit hid
   assert.ok(app.includes("const DEFAULT_BRAND_LOGO = '/resources/Logo.webp'"));
 });
 
-test('the public header uses the optimized WebP logo and feedback widget uses the configured brand default', () => {
+test('the public header is text-only and feedback drawer and seal no longer render image logos', () => {
   assert.ok(slider.includes("content.logoUrl === '/resources/Logo.png' ? '/resources/Logo.webp'"));
   assert.match(app, /FeedbackWidget\(\{ logoUrl = DEFAULT_BRAND_LOGO \}/);
   assert.ok(app.includes('logoUrl={publicLogoUrl}'));
   assert.ok(app.includes('configuredLogoUrl === LEGACY_BRAND_LOGO ? DEFAULT_BRAND_LOGO : configuredLogoUrl'));
+  assert.match(app, /feedback-studio-wordmark/);
+  assert.match(app, /feedback-seal-wax'><b>MAP<\/b><strong>132<\/strong><small>DIGITALS<\/small>/);
+  assert.doesNotMatch(app, /feedback-studio-brand[^\n]*<img/);
+  assert.doesNotMatch(app, /feedback-seal-wax[^\n]*<img/);
   assert.match(festival, /if \(!logoUrl\) return null/);
   assert.ok(app.includes(officialLogo));
 });
