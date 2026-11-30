@@ -51,9 +51,9 @@ test('the public header uses the optimized WebP logo and feedback widget uses th
 });
 
 test('the optimized public logo is used for browser icons and social metadata', () => {
-  assert.match(app, /const absoluteLogo=new URL\(content\.logoUrl\|\|DEFAULT_BRAND_LOGO,window\.location\.origin\)\.href/);
-  assert.match(app, /icon\.href=content\.logoUrl\|\|DEFAULT_BRAND_LOGO/);
-  assert.match(app, /apple\.href=absoluteLogo/);
+  assert.match(app, /const absoluteLogo=logoUrl\?new URL\(logoUrl,window\.location\.origin\)\.href/);
+  assert.match(app, /el\.href=logoUrl/);\n  assert.match(app, /if\(hidden\)\{el\?\.remove\(\);continue;\}/);
+  assert.match(app, /link\[rel=\"apple-touch-icon\"\]/);
   assert.match(app, /item\.logo=\{'@type':'ImageObject',url:absoluteLogo\}/);
   assert.doesNotMatch(html, /rel="icon"/);
   assert.doesNotMatch(html, /og:image/);
