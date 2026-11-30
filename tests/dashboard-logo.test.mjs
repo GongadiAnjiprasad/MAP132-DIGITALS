@@ -57,7 +57,7 @@ test('the optimized public logo is used for browser icons and social metadata', 
   assert.match(app, /if\(hidden\)\{apple\?\.remove\(\);\}/);
   assert.match(app, /link\[rel=\"apple-touch-icon\"\]/);
   assert.match(app, /item\.logo=\{'@type':'ImageObject',url:absoluteLogo\}/);
-  assert.doesNotMatch(html, /rel="icon"/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\/resources\/map132-favicon\.svg"/);
   assert.doesNotMatch(html, /og:image/);
   assert.doesNotMatch(html, /twitter:image/);
 });
