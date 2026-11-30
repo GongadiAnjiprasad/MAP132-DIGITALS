@@ -11,8 +11,8 @@ test('homepage exposes accurate, indexable MAP132 studio metadata', () => {
   assert.match(html, /<meta name="description" content="MAP132 DIGITALS/);
   assert.match(html, /<meta name="robots" content="index, follow/);
   assert.match(html, /<link rel="canonical" href="https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/" \/>/);
-  assert.match(html, /property="og:image"/);
-  assert.match(html, /name="twitter:image"/);
+  assert.doesNotMatch(html, /property="og:image"/);
+  assert.doesNotMatch(html, /name="twitter:image"/);
 });
 
 test('structured data describes the actual six video-editing services', () => {

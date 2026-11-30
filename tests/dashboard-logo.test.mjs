@@ -10,11 +10,13 @@ const festival = await readFile(new URL('../src/modules/seasonal/IndianFestivalA
 
 const officialLogo = '/resources/Logo.png';
 
-test('admin dashboard exposes a dedicated website logo manager with preview and restore', () => {
+test('admin dashboard exposes a dedicated website logo manager with preview, remove and replacement', () => {
   assert.match(app, /'logo'\|/);
   assert.match(app, /Website Logo/);
   assert.match(app, /logoPreview \|\| content\.logoUrl/);
-  assert.match(app, /Restore original logo/);
+  assert.match(app, /Remove website logo/);
+  assert.match(app, /logoHidden:true/);
+  assert.match(app, /logoHidden:false/);
 });
 
 test('logo uploads are restricted to authenticated admin sessions and supported image formats', () => {
@@ -30,10 +32,12 @@ test('logo uploads are restricted to authenticated admin sessions and supported 
   assert.match(worker, /validWebp/);
 });
 
-test('public portfolio API resolves uploaded logos and falls back to the original Logo.png worker asset while serving the optimized WebP default', () => {
-  assert.match(worker, /content\.logoUrl=content\.logoPath\?/);
+test('public portfolio API resolves uploaded logos and preserves an explicit hidden state', () => {
+  assert.match(worker, /content\.logoUrl=content\.logoHidden\?'':content\.logoPath\?/);
+  assert.match(worker, /logoHidden:stored\.logoHidden===true/);
+  assert.match(worker, /Invalid logo visibility setting/);
   assert.match(worker, /portfolio\/logos\//);
-  assert.match(worker, /resources\/Logo\.png/);
+  assert.match(worker, /resources\/Logo\.webp/);
   assert.ok(app.includes("const DEFAULT_BRAND_LOGO = '/resources/Logo.webp'"));
 });
 
@@ -42,14 +46,17 @@ test('the public header uses the optimized WebP logo and feedback widget uses th
   assert.match(app, /FeedbackWidget\(\{ logoUrl = DEFAULT_BRAND_LOGO \}/);
   assert.ok(app.includes('logoUrl={publicLogoUrl}'));
   assert.ok(app.includes('configuredLogoUrl === LEGACY_BRAND_LOGO ? DEFAULT_BRAND_LOGO : configuredLogoUrl'));
-  assert.match(festival, /src=\{logoUrl\} alt="MAP132 DIGITALS"/);
+  assert.match(festival, /if \(!logoUrl\) return null/);
   assert.ok(app.includes(officialLogo));
 });
 
 test('the optimized public logo is used for browser icons and social metadata', () => {
-  assert.match(app, /const absoluteLogo=new URL\(content\.logoUrl\|\|DEFAULT_BRAND_LOGO,window\.location\.origin\)\.href/);
-  assert.match(app, /icon\.href=content\.logoUrl\|\|DEFAULT_BRAND_LOGO/);
-  assert.match(app, /apple\.href=absoluteLogo/);
+  assert.match(app, /const absoluteLogo=logoUrl\?new URL\(logoUrl,window\.location\.origin\)\.href/);
+  assert.match(app, /el\.href=logoUrl/);
+  assert.match(app, /if\(hidden\)\{el\?\.remove\(\);continue;\}/);
+  assert.match(app, /link\[rel=\"apple-touch-icon\"\]/);
   assert.match(app, /item\.logo=\{'@type':'ImageObject',url:absoluteLogo\}/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/);
+  assert.doesNotMatch(html, /rel="icon"/);
+  assert.doesNotMatch(html, /og:image/);
+  assert.doesNotMatch(html, /twitter:image/);
 });

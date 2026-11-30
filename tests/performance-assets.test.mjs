@@ -68,7 +68,8 @@ test('SVG and HTML favicon references use the optimized logo, not the 3.5 MB PNG
   const html = read('../index.html');
   assert.ok(favicon.includes('/resources/Logo.webp'));
   assert.ok(!favicon.includes('/resources/Logo.png'));
-  assert.ok(html.includes('type="image/webp" href="/resources/Logo.webp"'));
+  assert.ok(!html.includes('rel="icon"'));
+  assert.ok(read('../src/App.tsx').includes("link[rel=\"icon\"]"));
 });
 
 test('Drive portfolio descriptions never expose raw folder paths', () => {

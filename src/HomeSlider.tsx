@@ -101,7 +101,7 @@ function ProjectPreview({ item }: { item: PortfolioItem }) {
 }
 
 export default function HomeSlider({ content, feedbackWidget }: { content: HomeContent; feedbackWidget?: ReactNode }) {
-  const logoUrl = content.logoUrl === '/resources/Logo.png' ? '/resources/Logo.webp' : content.logoUrl || '/resources/Logo.webp';
+  const logoUrl = content.logoUrl === '/resources/Logo.png' ? '/resources/Logo.webp' : content.logoUrl || '';
   const [active, setActive] = useState(() => new URLSearchParams(window.location.search).get('video-fit-demo') === '1' ? 1 : 0);
   const [activeProjectCategory, setActiveProjectCategory] = useState<string | null>('All Projects');
   const [activeProjectPage, setActiveProjectPage] = useState(1);
@@ -429,7 +429,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   return <div data-theme={theme} data-ambient-playback={ambientTheme.isPlaying ? "true" : "false"} style={ambientTheme.style} className={`map132-slider-site ${desktopArrowsVisible ? "" : "ms-nav-arrows-hidden"}`}>
     <header className="ms-header">
       <a className="ms-brand" href="#top" onClick={e => { e.preventDefault(); goTo(0); }}>
-        <img src={logoUrl} alt="MAP132 DIGITALS" onError={event => { if (logoUrl === '/resources/Logo.webp') event.currentTarget.src = '/resources/Logo.png'; }}/>
+        {logoUrl && <img src={logoUrl} alt="MAP132 DIGITALS" onError={event => { if (logoUrl === '/resources/Logo.webp') event.currentTarget.src = '/resources/Logo.png'; }}/>}
         <span><b>MAP132</b><small>DIGITALS · VIDEO EDITING</small></span>
       </a>
       <nav ref={navRef} className="ms-nav" aria-label="Main navigation">
