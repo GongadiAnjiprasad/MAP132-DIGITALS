@@ -1,3 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <image href="/resources/Logo.webp" x="0" y="0" width="512" height="512" preserveAspectRatio="xMidYMid meet"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MAP132 DIGITALS">
+  <circle cx="256" cy="256" r="242" fill="#101116"/>
+  <circle cx="256" cy="256" r="229" fill="none" stroke="#D8B979" stroke-width="12"/>
+  <text x="256" y="242" text-anchor="middle" fill="#F0D49B" font-family="Manrope, Arial, sans-serif" font-size="91" font-weight="800" letter-spacing="-4">MAP132</text>
+  <text x="256" y="318" text-anchor="middle" fill="#E4C68B" font-family="Manrope, Arial, sans-serif" font-size="43" font-weight="700" letter-spacing="5">DIGITALS</text>
 </svg>
