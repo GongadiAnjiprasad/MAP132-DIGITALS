@@ -1,62 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-
-const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-const slider = await readFile(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
-const worker = await readFile(new URL('../worker/index.ts', import.meta.url), 'utf8');
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const festival = await readFile(new URL('../src/modules/seasonal/IndianFestivalAtmosphere.tsx', import.meta.url), 'utf8');
-
-const officialLogo = '/resources/Logo.png';
-
-test('admin dashboard exposes a dedicated website logo manager with preview, remove and replacement', () => {
-  assert.match(app, /'logo'\|/);
-  assert.match(app, /Website Logo/);
-  assert.match(app, /logoPreview \|\| content\.logoUrl/);
-  assert.match(app, /Remove website logo/);
-  assert.match(app, /logoHidden:true/);
-  assert.match(app, /logoHidden:false/);
+const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
+const slider=await readFile(new URL('../src/HomeSlider.tsx',import.meta.url),'utf8');
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+test('public website has no graphic logo in header, feedback or footer',()=>{
+ assert.doesNotMatch(app,/<BrandLogo/);
+ assert.doesNotMatch(app,/feedback-studio-wordmark/);
+ assert.doesNotMatch(app,/<span className="feedback-seal-wax"><b>/);
+ assert.ok(slider.includes('<span><b>MAP132</b><small>DIGITALS</small></span>'));
+ assert.doesNotMatch(html,/rel="icon"/);
 });
-
-test('logo uploads are restricted to authenticated admin sessions and supported image formats', () => {
-  assert.match(worker, /if\(!await validSession\(req,env\)\)/);
-  assert.match(worker, /\/api\/admin\/upload-logo/);
-  assert.match(worker, /image\/png','image\/jpeg','image\/webp/);
-  assert.match(worker, /5\*1024\*1024/);
-  assert.match(worker, /portfolio\/logos\//);
-  assert.match(worker, /MAP132_KV!\.put\(key,bytes,\{metadata:\{contentType\}\}\)/);
-  assert.match(worker, /getWithMetadata\(key,\{type:'arrayBuffer'\}\)/);
-  assert.match(worker, /validPng/);
-  assert.match(worker, /validJpeg/);
-  assert.match(worker, /validWebp/);
-});
-
-test('public portfolio API resolves uploaded logos and preserves an explicit hidden state', () => {
-  assert.match(worker, /content\.logoUrl=content\.logoHidden\?'':content\.logoPath\?/);
-  assert.match(worker, /logoHidden:stored\.logoHidden===true/);
-  assert.match(worker, /Invalid logo visibility setting/);
-  assert.match(worker, /portfolio\/logos\//);
-  assert.match(worker, /resources\/Logo\.webp/);
-  assert.ok(app.includes("const DEFAULT_BRAND_LOGO = '/resources/Logo.webp'"));
-});
-
-test('the public header uses the optimized WebP logo and feedback widget uses the configured brand default', () => {
-  assert.ok(slider.includes("content.logoUrl === '/resources/Logo.png' ? '/resources/Logo.webp'"));
-  assert.match(app, /FeedbackWidget\(\{ logoUrl = DEFAULT_BRAND_LOGO \}/);
-  assert.ok(app.includes('logoUrl={publicLogoUrl}'));
-  assert.ok(app.includes('configuredLogoUrl === LEGACY_BRAND_LOGO ? DEFAULT_BRAND_LOGO : configuredLogoUrl'));
-  assert.match(festival, /if \(!logoUrl\) return null/);
-  assert.ok(app.includes(officialLogo));
-});
-
-test('the optimized public logo is used for browser icons and social metadata', () => {
-  assert.match(app, /const absoluteLogo=logoUrl\?new URL\(logoUrl,window\.location\.origin\)\.href/);
-  assert.match(app, /el\.href=logoUrl/);
-  assert.match(app, /if\(hidden\)\{el\?\.remove\(\);continue;\}/);
-  assert.match(app, /link\[rel=\"apple-touch-icon\"\]/);
-  assert.match(app, /item\.logo=\{'@type':'ImageObject',url:absoluteLogo\}/);
-  assert.doesNotMatch(html, /rel="icon"/);
-  assert.doesNotMatch(html, /og:image/);
-  assert.doesNotMatch(html, /twitter:image/);
+test('website has no logo favicon or image-based social branding',()=>{
+ assert.doesNotMatch(app,/map132-favicon\.svg/);
+ assert.doesNotMatch(app,/item\.logo=\{'@type':'ImageObject'/);
+ assert.doesNotMatch(html,/og:image|twitter:image/);
 });

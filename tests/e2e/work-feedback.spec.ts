@@ -11,7 +11,6 @@ test('work feedback form collects a service rating and seals the submitted revie
   await page.getByRole('button', { name: 'Give feedback' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: /Your voice/ })).toBeVisible();
-  await expect(dialog.getByRole('img', { name: 'MAP132 DIGITALS' })).toBeVisible();
   await dialog.getByRole('button', { name: /Video Editing Services/ }).click();
   await dialog.getByLabel('WHICH SERVICE ARE YOU REVIEWING?').selectOption('Cinematic Trailers');
   await dialog.getByRole('button', { name: '4 stars' }).click();
@@ -120,7 +119,7 @@ test('feedback drawer uses the MAP132 cinematic studio design system', async ({ 
   expect(design.headingFont.toLowerCase()).toContain('manrope');
   expect(design.inputBackground).not.toBe('rgba(0, 0, 0, 0)');
   expect(design.submitBackground).toContain('linear-gradient');
-  expect(design.logoAlt).toBe('MAP132 DIGITALS');
+  expect(design.logoAlt).toBe('');
   expect(design.accent).not.toBe('');
 });
 

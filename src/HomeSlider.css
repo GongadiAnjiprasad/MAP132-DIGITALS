@@ -2,11 +2,10 @@
 .map132-slider-site{height:100svh;min-height:620px;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 80% 25%,#252319 0%,#10131a 36%,var(--ms-bg) 75%);color:var(--ms-text);font-family:'DM Sans',sans-serif}
 .map132-slider-site *{box-sizing:border-box}
 .ms-header{height:76px;flex:0 0 76px;padding:0 clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--ms-line);background:rgba(8,10,14,.82);backdrop-filter:blur(18px);z-index:5}
-.ms-brand{display:flex;align-items:center;gap:12px;min-width:190px;color:var(--ms-text);text-decoration:none}
-.ms-brand img{width:58px;height:48px;object-fit:contain;background:transparent;mix-blend-mode:screen}
+.ms-brand{display:flex;align-items:center;gap:0;min-width:150px;color:var(--ms-text);text-decoration:none}
 .ms-brand span{display:flex;flex-direction:column;gap:3px}
-.ms-brand b{font:800 17px/1 'Manrope',sans-serif;letter-spacing:1.5px}
-.ms-brand small{font-size:8px;letter-spacing:1.6px;color:var(--ms-gold)}
+.ms-brand b{font:800 18px/1 'Manrope',sans-serif;letter-spacing:1.5px;color:var(--ms-text)}
+.ms-brand small{font-size:8px;line-height:1.1;letter-spacing:1.8px;color:var(--ms-gold)}
 .ms-nav{display:flex;align-items:center;gap:clamp(10px,2vw,27px)}
 .ms-nav button,.ms-nav a{border:0;background:none;color:#b9bac0;font-size:11px;padding:10px 0;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
 .ms-nav button.active,.ms-nav button:hover,.ms-nav a:hover{color:var(--ms-gold)}

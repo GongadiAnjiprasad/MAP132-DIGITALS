@@ -22,10 +22,6 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --legacy-peer-deps
-      - name: Generate optimized transparent brand logo
-        run: npx --yes sharp-cli@6.1.0 -i public/resources/Logo.png -o public/resources/Logo.webp -f webp -q 85 --alphaQuality 90 resize 276
-      - name: Verify optimized brand logo
-        run: test -s public/resources/Logo.webp && du -h public/resources/Logo.png public/resources/Logo.webp
       - name: Test swipe navigation
         run: set -o pipefail; npm test 2>&1 | tee test-output.log
       - name: Upload unit test output

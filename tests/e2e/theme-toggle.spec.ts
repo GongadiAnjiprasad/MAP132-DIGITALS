@@ -30,7 +30,7 @@ test('theme toggle remains available on mobile without breaking page width', asy
 });
 
 
-test('light theme keeps the homepage MAP132 logo and supporting text readable', async ({ page }) => {
+test('light theme keeps text-only MAP132 DIGITALS header branding readable', async ({ page }) => {
   for (const viewport of [
     { width: 1280, height: 900 },
     { width: 390, height: 844 },
@@ -45,16 +45,24 @@ test('light theme keeps the homepage MAP132 logo and supporting text readable', 
     }
     await expect(site).toHaveAttribute('data-theme', 'light');
 
-    const logo = site.locator('.ms-header .ms-brand img');
-    await expect(logo).toBeVisible();
-    await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-    const logoStyle = await logo.evaluate(image => {
-      const style = getComputedStyle(image);
-      return { blendMode: style.mixBlendMode, width: image.getBoundingClientRect().width, height: image.getBoundingClientRect().height };
+    const brand = site.locator('.ms-header .ms-brand');
+    await expect(brand).toBeVisible();
+    await expect(brand.locator('img')).toHaveCount(0);
+    await expect(brand.locator('b')).toHaveText('MAP132');
+    await expect(brand.locator('small')).toHaveText('DIGITALS');
+    const brandStyle = await brand.evaluate(element => {
+      const name = getComputedStyle(element.querySelector('b')!);
+      const descriptor = getComputedStyle(element.querySelector('small')!);
+      return {
+        nameColor: name.color,
+        descriptorColor: descriptor.color,
+        nameSize: Number.parseFloat(name.fontSize),
+        descriptorSize: Number.parseFloat(descriptor.fontSize),
+      };
     });
-    expect(logoStyle.blendMode).toBe('normal');
-    expect(logoStyle.width).toBeGreaterThan(0);
-    expect(logoStyle.height).toBeGreaterThan(0);
+    expect(brandStyle.nameColor).toBe('rgb(32, 36, 43)');
+    expect(brandStyle.descriptorColor).toBe('rgb(118, 80, 31)');
+    expect(brandStyle.nameSize).toBeGreaterThan(brandStyle.descriptorSize);
 
     const textColours = await site.evaluate(element => {
       const read = (selector: string) => getComputedStyle(element.querySelector(selector)!).color;
