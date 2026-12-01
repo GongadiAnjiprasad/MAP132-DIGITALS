@@ -1,0 +1,24 @@
+name: Studio isolated module checks
+
+on:
+  push:
+    branches:
+      - feature/editor-workspace-studio
+
+permissions:
+  contents: read
+
+jobs:
+  studio-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+      - name: Run unit and module regression tests
+        run: npm test
+      - name: Build static website
+        run: npm run build

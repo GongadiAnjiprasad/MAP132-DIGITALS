@@ -28,6 +28,7 @@
 | M17 | Routing / Application Bootstrap | `src/main.tsx`, `src/App.tsx`, `index.html`, hash routes `#admin` / `#workspace` | Load app; route between public site, protected admin and workspace; maintain route synchronisation |
 | M18 | QA / Build / Deployment | `tests/*`, `playwright.config.ts`, `package.json`, `.github/workflows/*`, `wrangler.toml` | Run unit/E2E tests; build; deploy Worker/assets; verify health and route behaviour; preserve release checkpoints |
 | M19 | Google Drive → Selected Work video sync | `src/modules/drive-portfolio/*`, existing My Drive OAuth/client, `worker/index.ts`, `src/HomeSlider.tsx` | Select one Drive folder; recursively sync supported videos; map categories; publish folder-owned records; sync on Admin Portfolio Manager open or on demand (no additional Cron); stream only published files with Range support |
+| M20 | Premium Design Studio (isolated workspace module) | `studio.html`, exact static mirror `public/studio.html`; launch link in `workspace.html` and `public/workspace.html`; `tests/studio-module.test.mjs` | Open independent private Studio from Editor Workspace; browse thumbnail, passport, album, political, cinematic and mosaic starting layouts; edit individual photo/text/shape layers; replace photos; bulk-fill mosaic slots with repeat distribution and shuffle; save locally; export SVG |
 
 ## 2. Current route map
 
@@ -35,6 +36,7 @@
 - `/#workspace` — React `WorkspaceStandalone` route. It uses `WorkspaceLibrary` and local browser storage for its standalone resource entries.
 - `/#admin` — existing protected `AdminApp` route. Do not bypass or weaken its Worker-backed session check.
 - `/workspace.html` — separate static Editor Workspace resource page. `workspace.html` and `public/workspace.html` are an exact mirror pair and must remain byte-identical when changed.
+- `/studio.html` — independent M20 Design Studio module launched from the Editor Workspace; `studio.html` and `public/studio.html` are exact mirrors. It has no dependency on public-site React state, Worker APIs, paid AI services or Drive credentials.
 
 Note: `PublicSite` is present in `src/App.tsx`, but the current normal route returns `HomeSlider`; do not assume `PublicSite` is the active home implementation without checking route usage.
 
