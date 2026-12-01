@@ -1,0 +1,45 @@
+name: Studio isolated preview
+
+on:
+  push:
+    branches:
+      - feature/editor-workspace-studio
+    paths:
+      - "studio.html"
+      - "public/studio.html"
+      - ".github/workflows/studio-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: studio-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    if: github.ref == 'refs/heads/feature/editor-workspace-studio'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+      - name: Prepare isolated Studio preview
+        run: |
+          mkdir -p preview
+          cp studio.html preview/index.html
+          touch preview/.nojekyll
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload preview artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: preview
+      - name: Publish isolated preview
+        id: deployment
+        uses: actions/deploy-pages@v4
