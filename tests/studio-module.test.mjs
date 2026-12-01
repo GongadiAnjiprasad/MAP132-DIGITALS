@@ -35,6 +35,10 @@ test('Mosaic supports 100 slots, bulk photo fill with repeats and smart shuffle'
 test('Studio includes curated external PSD resources with category filters and source links', () => {
   assert.match(studio, /Curated PSD collection/);
   assert.match(studio, /South Indian Half Saree Ceremony Spread/);
+  assert.match(studio, /Indian Wedding Couple Album Spread/);
+  assert.match(studio, /Indian Pre-Wedding Couple Album/);
+  assert.match(studio, /Royal Karizma Wedding Spread/);
+  assert.match(studio, /Stunning Indian Wedding Clip-Mask Layout/);
   assert.match(studio, /Birthday & Baby Album Library/);
   assert.match(studio, /Thumbnail Pack · 2 Editable PSDs/);
   assert.match(studio, /KINGMAN · Editable Cinematic Poster/);
