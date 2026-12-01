@@ -12,6 +12,12 @@ test('Studio is launched as a separate Editor Workspace module', () => {
   assert.match(workspace, /href="\/studio\.html"[^>]*data-studio-module-link/);
   assert.equal(studio, publishedStudio);
   assert.match(studio, /Design Studio/);
+  assert.match(studio, /Royal Multi-Photo Collage/);
+  assert.match(studio, /Cinematic Wide Spread/);
+  assert.match(studio, /Birthday Story Collage/);
+  assert.match(studio, /Dual Character Poster/);
+  assert.match(studio, /templatePreview\(d\)/);
+  assert.match(studio, /mini-layout/);
 });
 
 test('Studio exposes all requested design categories as editable layer-based templates', () => {
