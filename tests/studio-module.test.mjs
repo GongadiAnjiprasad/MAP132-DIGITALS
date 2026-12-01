@@ -32,6 +32,18 @@ test('Mosaic supports 100 slots, bulk photo fill with repeats and smart shuffle'
   assert.match(studio, /Main portrait overlay/);
 });
 
+test('Studio includes curated external PSD resources with category filters and source links', () => {
+  assert.match(studio, /Curated PSD collection/);
+  assert.match(studio, /South Indian Half Saree Ceremony Spread/);
+  assert.match(studio, /Birthday & Baby Album Library/);
+  assert.match(studio, /Thumbnail Pack · 2 Editable PSDs/);
+  assert.match(studio, /KINGMAN · Editable Cinematic Poster/);
+  assert.match(studio, /Professional Political Election Flyer/);
+  assert.match(studio, /renderSourceLibrary\(\)/);
+  assert.match(studio, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(studio, /We do not rehost or redistribute third-party files/);
+});
+
 test('Studio project save and vector export are local and do not call paid services', () => {
   assert.match(studio, /localStorage\.setItem\('map132-studio-project'/);
   assert.match(studio, /image\/svg\+xml/);
