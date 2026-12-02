@@ -26,7 +26,7 @@ const demoContent = {
     name: "MAP132 DIGITALS",
     headline: "Your Creativity. Our Identity.",
     intro: "Cinematic Video Editing Portfolio · Stories shaped with rhythm, colour, motion and sound.",
-    about: "A demo preview of the MAP132 DIGITALS creative portfolio. All projects shown here are sample visual placeholders, not client work.",
+    about: "A read-only preview of the original MAP132 DIGITALS public portfolio.",
     location: "India",
     seasonalEffect: "none",
     whatsapp: "",
@@ -136,7 +136,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
   <div class="notice">MAP132 DIGITALS · DEVELOPMENT PREVIEW · NOT THE LIVE WEBSITE</div>
   <div class="head">
     <div class="brand"><img src="/resources/Logo.webp" alt="MAP132 DIGITALS"><div><b>MAP132 DIGITALS</b><small>YOUR CREATIVITY. OUR IDENTITY.</small></div></div>
-    <div class="status"><i class="dot"></i> Isolated · Demo data · Read-only</div>
+    <div class="status"><i class="dot"></i> Isolated · Original public data · Read-only</div>
   </div>
 </header>
 <main>
@@ -158,7 +158,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
     <div id="annotation-status" class="annotation-status" role="status">No markers yet. Mark the exact page element that needs fixing.</div>
   </section>
   <section class="frame-wrap" aria-label="Website preview"><iframe class="frame" id="site-preview" title="MAP132 DIGITALS website preview" src="/__map132_site_preview__/" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>
-  <div class="foot"><span><strong>DEMO ONLY:</strong> sample projects and placeholder visuals are used. Your actual Drive files and private portfolio data are not loaded.</span><span>Changes here do not publish to the live website.</span></div>
+  <div class="foot"><span><strong>ORIGINAL PUBLIC DATA:</strong> published portfolio items and media are read from the live public website. Admin, private Drive management and all write actions remain disabled.</span><span>Changes here do not publish to the live website.</span></div>
 </main>
 <script>
 const frame=document.getElementById('site-preview');
@@ -312,11 +312,33 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.pathname === "/api/portfolio" && request.method === "GET") {
-      return Response.json(
-        { content: demoContent },
-        { headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "demo-data" } },
-      );
+    // Read-only proxy to the live site's public portfolio API. This exposes only
+    // content already published publicly; no admin, KV, Drive OAuth, or write routes
+    // are forwarded into the isolated preview.
+    const publicOrigin = "https://map132-digitals.anji-gongadi.workers.dev";
+    if (
+      request.method === "GET" &&
+      (url.pathname === "/api/portfolio" ||
+        url.pathname.startsWith("/api/portfolio/video/") ||
+        url.pathname.startsWith("/media/"))
+    ) {
+      try {
+        const upstreamUrl = new URL(url.pathname + url.search, publicOrigin);
+        const upstreamHeaders = new Headers({ Accept: request.headers.get("Accept") || "*/*" });
+        const range = request.headers.get("Range");
+        if (range && url.pathname.startsWith("/api/portfolio/video/")) upstreamHeaders.set("Range", range);
+        const upstream = await fetch(upstreamUrl, { method: "GET", headers: upstreamHeaders });
+        const headers = new Headers(upstream.headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("X-MAP132-Preview", "original-public-data-readonly");
+        headers.delete("Set-Cookie");
+        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
+      } catch {
+        return Response.json(
+          { error: "The live public portfolio data is temporarily unavailable.", preview: true },
+          { status: 502, headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "original-data-unavailable" } },
+        );
+      }
     }
     if (url.pathname === "/api/reviews" && request.method === "GET") {
       // Only read the production endpoint's already-public, consent-approved reviews.
