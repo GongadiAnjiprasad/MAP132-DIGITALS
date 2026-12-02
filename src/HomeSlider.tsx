@@ -175,12 +175,12 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const [activePreviewVideoIndex, setActivePreviewVideoIndex] = useState(0);
   const heroDrivePreviewItems = activePreview === null ? [] : content.items.filter(item =>
     item.kind === 'video' && item.source === 'drive' && Boolean(item.driveFileId) &&
-    servicePortfolioPatterns[activePreview].test(item.category + ' ' + item.title + ' ' + item.description)
+    servicePortfolioPatterns[activePreview].test(item.category)
   );
   const heroDrivePreview = heroDrivePreviewItems[activePreviewVideoIndex];
   const heroDriveVideos = serviceCards.map((_, index) => content.items.filter(item =>
     item.kind === 'video' && item.source === 'drive' && Boolean(item.driveFileId) &&
-    servicePortfolioPatterns[index].test(item.category + ' ' + item.title + ' ' + item.description)
+    servicePortfolioPatterns[index].test(item.category)
   ));
   const [heroTileVideoIndices, setHeroTileVideoIndices] = useState<number[]>(() => serviceCards.map(() => 0));
   const heroTileGesture = useRef<{ index: number; x: number; y: number; pointerId: number } | null>(null);
