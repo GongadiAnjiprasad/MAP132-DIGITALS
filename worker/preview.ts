@@ -158,7 +158,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 <main>
   <section class="agent-proof" aria-label="Live AI agents verification">
     <div class="agent-proof-head">
-      <div><h2>MAP132 AGENTS · LIVE RUNTIME PROOF</h2><small>Real Cloudflare Workers AI + isolated Durable Object queue · read-only status</small></div>
+      <div><h2>MAP132 AGENTS · RUNTIME STATUS</h2><small>Workers AI binding + isolated Durable Object queue · read-only · no inference triggered</small></div>
       <button type="button" id="agent-refresh">↻ Refresh status</button>
     </div>
     <div class="agent-proof-grid">
@@ -206,12 +206,12 @@ async function refreshAgentProof(){
     const data=await response.json();
     if(!response.ok||!data.enabled)throw new Error(data.reason||'Agent runtime unavailable (HTTP '+response.status+')');
     agentStatusRetryCount=0;
-    runtime.textContent='ACTIVE · CONNECTED';model.textContent=data.model||'Cloudflare Workers AI';
+    runtime.textContent='CONFIGURED · IDLE';model.textContent=data.model||'Cloudflare Workers AI';
     const counts=data.counts||{},completed=Number(counts.completed||0);
     taskCount.textContent=String(completed);taskStatus.textContent=data.lastTask?.status?.toUpperCase()||'NO TASK';
     output.textContent=data.lastTask?.output
       ? 'Verified agent response: '+data.lastTask.output
-      : data.lastTask?.error ? 'Latest task error: '+data.lastTask.error : 'Runtime is connected. Waiting for the first verified task.';
+      : data.lastTask?.error ? 'Latest task error: '+data.lastTask.error : 'Runtime configured. No live inference has been run to protect the free quota.';
     meta.textContent='Queue counts: '+Object.entries(counts).map(([key,value])=>key+' '+value).join(' · ')+' · App-side reserved estimate: '+(data.reservedNeuronsToday??0)+' / '+(data.dailyAgentNeuronCap??2000)+' Neurons. '+(data.budgetBasis||'');
     if(data.lastTask?.status==='failed')runtime.textContent='CONNECTED · TASK FAILED';
   }catch(error){
@@ -416,12 +416,12 @@ function renderAgentProof(source: string, status: Record<string, unknown>): stri
   const counts = (status.counts && typeof status.counts === "object" ? status.counts : {}) as Record<string, unknown>;
   const enabled = status.enabled === true;
   const completed = Number(counts.completed || 0);
-  const runtime = enabled ? "ACTIVE · CONNECTED" : "STATUS UNAVAILABLE";
+  const runtime = enabled ? "CONFIGURED · IDLE" : "STATUS UNAVAILABLE";
   const taskState = task?.status ? String(task.status).toUpperCase() : "NO TASK";
   const output = task?.output
     ? "Verified agent response: " + String(task.output)
     : task?.error ? "Latest task error: " + String(task.error)
-    : enabled ? "Runtime connected. Waiting for the first verified task."
+    : enabled ? "Runtime configured. No live inference has been run to protect the free quota."
     : String(status.reason || "Could not read agent runtime status.");
   const countText = Object.entries(counts).map(([key, value]) => key + " " + String(value)).join(" · ") || "No queue counts";
   const meta = enabled
