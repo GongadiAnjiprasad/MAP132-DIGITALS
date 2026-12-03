@@ -79,7 +79,10 @@ jobs:
             exit 1
           fi
           cat /tmp/map132-agent-health.json
-          AGENT_TEST_URL=http://127.0.0.1:8787 node scripts/verify-agent-runtime.mjs
+          if ! AGENT_TEST_URL=http://127.0.0.1:8787 node scripts/verify-agent-runtime.mjs; then
+            cat /tmp/map132-agent-remote.log
+            exit 1
+          fi
       - name: Install mobile browser
         run: npx playwright install chromium
       - name: Test mobile swipe interactions
