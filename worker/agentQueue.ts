@@ -270,10 +270,15 @@ export class AgentQueue extends DurableObject<any> {
       const result: any = await runModel();
       output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
       if (!output) {
-        const responseShape = result && typeof result === "object"
-          ? { keys: Object.keys(result), sample: JSON.stringify(result).slice(0, 1200) }
-          : { type: typeof result, sample: String(result).slice(0, 1200) };
-        throw new Error("Workers AI returned an empty response. Provider result: " + JSON.stringify(responseShape));
+        const choice = result?.choices?.[0];
+        const responseShape = {
+          resultKeys: result && typeof result === "object" ? Object.keys(result) : [],
+          choicesType: Array.isArray(result?.choices) ? "array" : typeof result?.choices,
+          firstChoiceKeys: choice && typeof choice === "object" ? Object.keys(choice) : [],
+          messageKeys: choice?.message && typeof choice.message === "object" ? Object.keys(choice.message) : [],
+          responseType: typeof result?.response,
+        };
+        throw new Error("Workers AI returned an empty response. Provider shape: " + JSON.stringify(responseShape));
       }
       if (isCoordinator) {
         const start = output.indexOf("{");
