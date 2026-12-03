@@ -110,7 +110,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.160.1"
-          command: deploy --config wrangler.preview.toml --var "AGENT_PREVIEW_VERIFY_TOKEN:${AGENT_PREVIEW_VERIFY_TOKEN}"
+          command: deploy --config wrangler.preview.toml --var "AGENT_PREVIEW_VERIFY_TOKEN:${{ steps.agent_test_token.outputs.token }}"
       - name: Verify one bounded task on the isolated preview agent queue
         if: github.event_name == 'pull_request'
         env:
