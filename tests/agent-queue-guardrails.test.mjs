@@ -51,3 +51,17 @@ test("real Workers AI inference is enabled with the free-compatible model and bo
   assert.match(wrangler, /AGENT_AI_ENABLED = "true"/);
   assert.doesNotMatch(wrangler, /AGENT_AI_ENABLED = "false"/);
 });
+
+test("live inference verification is isolated, token-protected, and excludes production resources", () => {
+  const testWorker = readFileSync(new URL("../worker/agent-test.ts", import.meta.url), "utf8");
+  const testConfig = readFileSync(new URL("../wrangler.agent-test.toml", import.meta.url), "utf8");
+  const quotaGuard = readFileSync(new URL("../scripts/check-workers-ai-quota.mjs", import.meta.url), "utf8");
+  assert.match(testWorker, /Authorization/);
+  assert.match(testWorker, /AGENT_TEST_TOKEN/);
+  assert.match(testWorker, /productionResourcesBound: false/);
+  assert.match(testConfig, /binding = "AI"/);
+  assert.match(testConfig, /class_name = "AgentQueue"/);
+  assert.doesNotMatch(testConfig, /MAP132_KV|R2|crons|ADMIN_PASSWORD/);
+  assert.match(quotaGuard, /aiInferenceAdaptiveGroups/);
+  assert.match(quotaGuard, /remaining < 200/);
+});
