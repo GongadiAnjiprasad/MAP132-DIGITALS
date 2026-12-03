@@ -371,6 +371,71 @@ function blockedResponse(): Response {
   );
 }
 
+async function readAgentStatus(env: Env): Promise<Record<string, unknown>> {
+  if (!env.AGENT_QUEUE || !env.AI || env.AGENT_AI_ENABLED !== "true") {
+    return { enabled: false, reason: "Agent runtime is not bound in this preview." };
+  }
+  const stub = env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName("map132-preview-agent-proof"));
+  const [statusResponse, tasksResponse] = await Promise.all([
+    stub.fetch("https://agent-queue/status"),
+    stub.fetch("https://agent-queue/tasks?limit=1"),
+  ]);
+  if (!statusResponse.ok || !tasksResponse.ok) {
+    return { enabled: false, reason: "Agent queue status is unavailable." };
+  }
+  const status = await statusResponse.json() as Record<string, unknown>;
+  const taskPayload = await tasksResponse.json() as { tasks?: Array<Record<string, unknown>> };
+  const task = taskPayload.tasks?.[0];
+  return {
+    enabled: status.available === true,
+    provider: status.provider,
+    model: status.primaryModel,
+    dailyAgentNeuronCap: status.dailyAgentNeuronCap,
+    reservedNeuronsToday: status.reservedNeuronsToday,
+    budgetBasis: status.budgetBasis,
+    counts: status.counts || {},
+    policy: status.policy,
+    lastTask: task ? {
+      id: task.id, role: task.role, status: task.status,
+      output: task.output, error: task.error,
+      createdAt: task.createdAt, updatedAt: task.updatedAt,
+    } : null,
+    preview: true,
+    readOnly: true,
+  };
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char] || char);
+}
+
+function renderAgentProof(source: string, status: Record<string, unknown>): string {
+  const task = status.lastTask as Record<string, unknown> | null;
+  const counts = (status.counts && typeof status.counts === "object" ? status.counts : {}) as Record<string, unknown>;
+  const enabled = status.enabled === true;
+  const completed = Number(counts.completed || 0);
+  const runtime = enabled ? "ACTIVE · CONNECTED" : "STATUS UNAVAILABLE";
+  const taskState = task?.status ? String(task.status).toUpperCase() : "NO TASK";
+  const output = task?.output
+    ? "Verified agent response: " + String(task.output)
+    : task?.error ? "Latest task error: " + String(task.error)
+    : enabled ? "Runtime connected. Waiting for the first verified task."
+    : String(status.reason || "Could not read agent runtime status.");
+  const countText = Object.entries(counts).map(([key, value]) => key + " " + String(value)).join(" · ") || "No queue counts";
+  const meta = enabled
+    ? "Queue counts: " + countText + " · App-side reserved estimate: " + String(status.reservedNeuronsToday ?? 0) + " / " + String(status.dailyAgentNeuronCap ?? 2000) + " Neurons. " + String(status.budgetBasis || "")
+    : "Live status could not be loaded on the server. Use Refresh status to retry.";
+  return source
+    .replace('id="agent-runtime">Checking…</b>', 'id="agent-runtime">' + escapeHtml(runtime) + '</b>')
+    .replace('id="agent-model">—</b>', 'id="agent-model">' + escapeHtml(status.model || "—") + '</b>')
+    .replace('id="agent-task-status">Checking…</b>', 'id="agent-task-status">' + escapeHtml(taskState) + '</b>')
+    .replace('id="agent-task-count">—</b>', 'id="agent-task-count">' + escapeHtml(completed) + '</b>')
+    .replace('id="agent-task-output" aria-live="polite">Checking the isolated agent queue…</p>', 'id="agent-task-output" aria-live="polite">' + escapeHtml(output) + '</p>')
+    .replace('id="agent-proof-meta">This panel does not connect to production data or allow public task submission.</div>', 'id="agent-proof-meta">' + escapeHtml(meta) + ' This panel does not connect to production data or allow public task submission.</div>');
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -378,39 +443,11 @@ export default {
     // Public read-only proof panel: expose only the bounded agent status and the
     // fixed one-time verification result. No prompts from users or private task data.
     if (url.pathname === "/api/agents/status" && request.method === "GET") {
-      if (!env.AGENT_QUEUE || !env.AI || env.AGENT_AI_ENABLED !== "true") {
-        return Response.json({ enabled: false, reason: "Agent runtime is not bound in this preview." }, {
-          status: 503, headers: { "Cache-Control": "no-store" },
-        });
-      }
-      const stub = env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName("map132-preview-agent-proof"));
-      const [statusResponse, tasksResponse] = await Promise.all([
-        stub.fetch("https://agent-queue/status"),
-        stub.fetch("https://agent-queue/tasks?limit=1"),
-      ]);
-      if (!statusResponse.ok || !tasksResponse.ok) {
-        return Response.json({ enabled: false, reason: "Agent queue status is unavailable." }, { status: 503 });
-      }
-      const status = await statusResponse.json() as Record<string, unknown>;
-      const taskPayload = await tasksResponse.json() as { tasks?: Array<Record<string, unknown>> };
-      const task = taskPayload.tasks?.[0];
-      return Response.json({
-        enabled: status.available === true,
-        provider: status.provider,
-        model: status.primaryModel,
-        dailyAgentNeuronCap: status.dailyAgentNeuronCap,
-        reservedNeuronsToday: status.reservedNeuronsToday,
-        budgetBasis: status.budgetBasis,
-        counts: status.counts || {},
-        policy: status.policy,
-        lastTask: task ? {
-          id: task.id, role: task.role, status: task.status,
-          output: task.output, error: task.error,
-          createdAt: task.createdAt, updatedAt: task.updatedAt,
-        } : null,
-        preview: true,
-        readOnly: true,
-      }, { headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "agent-status-readonly" } });
+      const status = await readAgentStatus(env);
+      return Response.json(status, {
+        status: status.enabled === true ? 200 : 503,
+        headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "agent-status-readonly" },
+      });
     }
     // CI holds the one-time token. The only accepted task is a fixed, bounded
     // website-QA smoke test; repeat calls return the existing task, never enqueue again.
@@ -542,7 +579,10 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
-      return new Response(shell, {
+      const agentStatus = await readAgentStatus(env).catch(() => ({
+        enabled: false, reason: "Could not read agent runtime status.",
+      }));
+      return new Response(renderAgentProof(shell, agentStatus), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
