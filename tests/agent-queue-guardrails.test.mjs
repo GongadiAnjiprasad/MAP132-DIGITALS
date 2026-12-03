@@ -53,21 +53,16 @@ test("production Workers AI agents remain disabled until explicit approval", () 
   assert.doesNotMatch(wrangler, /AGENT_AI_ENABLED = "true"/);
 });
 
-test("live inference verification is isolated, token-protected, and excludes production resources", () => {
-  const testWorker = readFileSync(new URL("../worker/agent-test.ts", import.meta.url), "utf8");
-  const testConfig = readFileSync(new URL("../wrangler.agent-test.toml", import.meta.url), "utf8");
-  const localConfig = readFileSync(new URL("../wrangler.agent-local.toml", import.meta.url), "utf8");
-  const quotaGuard = readFileSync(new URL("../scripts/check-workers-ai-quota.mjs", import.meta.url), "utf8");
-  const vitestConfig = readFileSync(new URL("../vitest.agent.config.ts", import.meta.url), "utf8");
-  assert.match(testWorker, /Authorization/);
-  assert.match(testWorker, /AGENT_TEST_TOKEN/);
-  assert.match(testWorker, /productionResourcesBound: false/);
-  assert.match(testConfig, /binding = "AI"/);
-  assert.match(testConfig, /class_name = "AgentQueue"/);
-  assert.doesNotMatch(testConfig, /MAP132_KV|R2|crons|ADMIN_PASSWORD/);
-  assert.match(localConfig, /AGENT_QUEUE_TEST_MODE = "true"/);
-  assert.doesNotMatch(localConfig, /\[ai\]|binding = "AI"/);
-  assert.match(vitestConfig, /wrangler\.agent-local\.toml/);
-  assert.match(quotaGuard, /aiInferenceAdaptiveGroups/);
-  assert.match(quotaGuard, /remaining < 2000/);
+test("production config does not bind or migrate the optional agent queue", () => {
+  const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  assert.doesNotMatch(wrangler, /\\[\\[durable_objects\\.bindings\\]\\]/);
+  assert.doesNotMatch(wrangler, /class_name = "AgentQueue"/);
+  assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
+});
+
+test("CI never calls live Workers AI or claims a quota reservation", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
+  assert.doesNotMatch(workflow, /wrangler\\.agent-test\\.toml|verify-agent-runtime|check-workers-ai-quota/);
+  assert.doesNotMatch(workflow, /Verify one real Workers AI inference|Verify one bounded task on the isolated preview agent queue/);
+  assert.match(workflow, /Deploy isolated preview Worker/);
 });
