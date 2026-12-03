@@ -27,3 +27,12 @@ run_worker_first = ["/api/*", "/media/*"]
 # Worker secrets: ADMIN_PASSWORD and FREESOUND_API_KEY
 # Workers AI is a native binding; no API key is placed in frontend code.
 
+
+# Private AI task queue. SQLite-backed Durable Objects are available on Workers Free.
+[[durable_objects.bindings]]
+name = "AGENT_QUEUE"
+class_name = "AgentQueue"
+
+[[migrations]]
+tag = "v1-agent-queue-2026-11-24"
+new_sqlite_classes = ["AgentQueue"]
