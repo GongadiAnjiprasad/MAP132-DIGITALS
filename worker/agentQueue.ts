@@ -263,7 +263,10 @@ export class AgentQueue extends DurableObject<any> {
         return { response: "LOCAL TEST MOCK PRIMARY — " + task.role + ": " + task.prompt.slice(0, 240) };
       }
       return this.env.AI.run(MODEL_PRIMARY, {
-        messages, max_completion_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2
+        messages,
+        max_completion_tokens: MAX_OUTPUT_TOKENS,
+        temperature: 0.2,
+        chat_template_kwargs: { enable_thinking: false }
       });
     };
     try {
