@@ -269,7 +269,12 @@ export class AgentQueue extends DurableObject<any> {
     try {
       const result: any = await runModel();
       output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
-      if (!output) throw new Error("Workers AI returned an empty response.");
+      if (!output) {
+        const responseShape = result && typeof result === "object"
+          ? { keys: Object.keys(result), sample: JSON.stringify(result).slice(0, 1200) }
+          : { type: typeof result, sample: String(result).slice(0, 1200) };
+        throw new Error("Workers AI returned an empty response. Provider result: " + JSON.stringify(responseShape));
+      }
       if (isCoordinator) {
         const start = output.indexOf("{");
         const end = output.lastIndexOf("}");
