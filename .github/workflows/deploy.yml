@@ -104,11 +104,42 @@ jobs:
       - name: Deploy isolated preview Worker
         if: github.event_name == 'pull_request'
         uses: cloudflare/wrangler-action@v3
+        env:
+          AGENT_PREVIEW_VERIFY_TOKEN: ${{ steps.agent_test_token.outputs.token }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.160.1"
-          command: deploy --config wrangler.preview.toml
+          command: deploy --config wrangler.preview.toml --var "AGENT_PREVIEW_VERIFY_TOKEN:${AGENT_PREVIEW_VERIFY_TOKEN}"
+      - name: Verify one bounded task on the isolated preview agent queue
+        if: github.event_name == 'pull_request'
+        env:
+          AGENT_PREVIEW_VERIFY_TOKEN: ${{ steps.agent_test_token.outputs.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PREVIEW_URL="https://map132-digitals-preview.anji-gongadi.workers.dev"
+          curl --silent --show-error --fail --retry 10 --retry-delay 2 --retry-all-errors \
+            -X POST -H "Authorization: Bearer ${AGENT_PREVIEW_VERIFY_TOKEN}" \
+            "${PREVIEW_URL}/api/agents/verify"
+          echo
+          for attempt in $(seq 1 45); do
+            STATUS="$(curl --silent --show-error --fail "${PREVIEW_URL}/api/agents/status")"
+            TASK_STATUS="$(printf '%s' "${STATUS}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(j.lastTask?.status||"missing")})')"
+            if [ "${TASK_STATUS}" = "completed" ]; then
+              echo "${STATUS}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log("PREVIEW_AGENT_VERIFIED",JSON.stringify({enabled:j.enabled,model:j.model,lastTask:j.lastTask,counts:j.counts}))})'
+              exit 0
+            fi
+            if [ "${TASK_STATUS}" = "failed" ]; then
+              echo "${STATUS}"
+              echo "Isolated preview agent task failed."
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "${STATUS}"
+          echo "Timed out waiting for isolated preview agent task."
+          exit 1
       - name: Deploy Worker and static website to production
         if: github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v3
