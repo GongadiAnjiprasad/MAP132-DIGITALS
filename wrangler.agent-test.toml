@@ -1,18 +1,18 @@
-# Local Vitest runtime configuration only. Do not deploy this file.
-# It deliberately has no production KV, R2, AI binding, cron, or Cloudflare secrets.
-name = "map132-digitals-agent-tests"
-main = "worker/index.ts"
+name = "map132-agent-runtime-verification"
+main = "worker/agent-test.ts"
 compatibility_date = "2026-10-31"
-workers_dev = false
+workers_dev = true
 
 [vars]
-ADMIN_PASSWORD = "local-agent-test-only-password"
-AGENT_QUEUE_TEST_MODE = "true"
+AGENT_AI_ENABLED = "true"
+
+[ai]
+binding = "AI"
 
 [[durable_objects.bindings]]
 name = "AGENT_QUEUE"
 class_name = "AgentQueue"
 
 [[migrations]]
-tag = "v1-agent-test-only"
+tag = "v1-agent-runtime-verification"
 new_sqlite_classes = ["AgentQueue"]

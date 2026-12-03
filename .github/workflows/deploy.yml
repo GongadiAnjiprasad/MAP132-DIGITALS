@@ -33,6 +33,51 @@ jobs:
           if-no-files-found: ignore
       - name: Test private AI queue in isolated local Workers runtime
         run: npm run test:agents
+      - name: Check account-wide Workers AI free quota before live verification
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/check-workers-ai-quota.mjs
+      - name: Create one-time isolated agent test token
+        id: agent_test_token
+        shell: bash
+        run: |
+          TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+      - name: Verify one real Workers AI inference in isolated remote development
+        env:
+          AGENT_TEST_TOKEN: ${{ steps.agent_test_token.outputs.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler@4.160.1 dev --remote --config wrangler.agent-test.toml --ip 127.0.0.1 --port 8787 --var "AGENT_TEST_TOKEN:${AGENT_TEST_TOKEN}" > /tmp/map132-agent-remote.log 2>&1 &
+          WRANGLER_PID=$!
+          cleanup() {
+            kill "$WRANGLER_PID" 2>/dev/null || true
+            wait "$WRANGLER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          READY=0
+          for attempt in $(seq 1 60); do
+            if curl --silent --show-error --fail -H "Authorization: Bearer ${AGENT_TEST_TOKEN}" http://127.0.0.1:8787/health > /tmp/map132-agent-health.json; then
+              READY=1
+              break
+            fi
+            if ! kill -0 "$WRANGLER_PID" 2>/dev/null; then
+              cat /tmp/map132-agent-remote.log
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "$READY" -ne 1 ]; then
+            cat /tmp/map132-agent-remote.log
+            echo "Isolated remote Worker did not become ready."
+            exit 1
+          fi
+          cat /tmp/map132-agent-health.json
+          AGENT_TEST_URL=http://127.0.0.1:8787 node scripts/verify-agent-runtime.mjs
       - name: Install mobile browser
         run: npx playwright install chromium
       - name: Test mobile swipe interactions
