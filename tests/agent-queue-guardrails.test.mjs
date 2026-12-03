@@ -55,14 +55,14 @@ test("production Workers AI agents remain disabled until explicit approval", () 
 
 test("production config does not bind or migrate the optional agent queue", () => {
   const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
-  assert.doesNotMatch(wrangler, /\\[\\[durable_objects\\.bindings\\]\\]/);
+  assert.doesNotMatch(wrangler, /\[\[durable_objects\.bindings\]\]/);
   assert.doesNotMatch(wrangler, /class_name = "AgentQueue"/);
   assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
 });
 
 test("CI never calls live Workers AI or claims a quota reservation", () => {
   const workflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
-  assert.doesNotMatch(workflow, /wrangler\\.agent-test\\.toml|verify-agent-runtime|check-workers-ai-quota/);
+  assert.doesNotMatch(workflow, /wrangler\.agent-test\.toml|verify-agent-runtime|check-workers-ai-quota/);
   assert.doesNotMatch(workflow, /Verify one real Workers AI inference|Verify one bounded task on the isolated preview agent queue/);
   assert.match(workflow, /Deploy isolated preview Worker/);
 });
