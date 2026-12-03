@@ -1,0 +1,15 @@
+name = "map132-agent-queue-local-tests"
+main = "worker/index.ts"
+compatibility_date = "2026-10-31"
+
+[vars]
+AGENT_AI_ENABLED = "true"
+AGENT_QUEUE_TEST_MODE = "true"
+
+[[durable_objects.bindings]]
+name = "AGENT_QUEUE"
+class_name = "AgentQueue"
+
+[[migrations]]
+tag = "v1-agent-queue-local-tests"
+new_sqlite_classes = ["AgentQueue"]

@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.agent-test.toml" },
+      wrangler: { configPath: "./wrangler.agent-local.toml" },
     }),
   ],
   test: {
