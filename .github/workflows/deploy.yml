@@ -122,26 +122,48 @@ jobs:
         run: |
           set -euo pipefail
           PREVIEW_URL="https://map132-digitals-preview.anji-gongadi.workers.dev"
-          curl --silent --show-error --fail --retry 10 --retry-delay 2 --retry-all-errors \
-            -X POST -H "Authorization: Bearer ${AGENT_PREVIEW_VERIFY_TOKEN}" \
-            "${PREVIEW_URL}/api/agents/verify"
-          echo
+          # The token-protected verify endpoint is idempotent: it returns the
+          # single fixed task, including an already-completed result, without
+          # enqueueing another task. Do not depend on the separate public status
+          # endpoint, which can legitimately return 503 when queue diagnostics
+          # are temporarily unavailable even after the task itself completed.
           for attempt in $(seq 1 45); do
-            STATUS="$(curl --silent --show-error --fail "${PREVIEW_URL}/api/agents/status")"
-            TASK_STATUS="$(printf '%s' "${STATUS}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(j.lastTask?.status||"missing")})')"
-            if [ "${TASK_STATUS}" = "completed" ]; then
-              echo "${STATUS}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log("PREVIEW_AGENT_VERIFIED",JSON.stringify({enabled:j.enabled,model:j.model,lastTask:j.lastTask,counts:j.counts}))})'
-              exit 0
-            fi
-            if [ "${TASK_STATUS}" = "failed" ]; then
-              echo "${STATUS}"
-              echo "Isolated preview agent task failed."
-              exit 1
-            fi
-            sleep 2
+            RESPONSE="$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --retry-all-errors \
+              -X POST -H "Authorization: Bearer ${AGENT_PREVIEW_VERIFY_TOKEN}" \
+              "${PREVIEW_URL}/api/agents/verify")"
+            echo "${RESPONSE}" | node --input-type=module -e '
+              let raw = "";
+              process.stdin.on("data", chunk => raw += chunk).on("end", () => {
+                const payload = JSON.parse(raw);
+                const task = payload.task || payload;
+                const status = task.status || "missing";
+                if (status === "completed") {
+                  const checkpoint = typeof task.checkpoint === "string" ? JSON.parse(task.checkpoint || "{}") : task.checkpoint;
+                  if (!task.output || checkpoint?.model !== "@cf/zai-org/glm-4.7-flash") {
+                    console.error("Task completed without verifiable model output:", JSON.stringify({status, checkpoint, output: task.output}));
+                    process.exitCode = 1;
+                    return;
+                  }
+                  console.log("PREVIEW_AGENT_VERIFIED", JSON.stringify({status, model: checkpoint.model, attempts: task.attempts, output: task.output}));
+                  return;
+                }
+                if (status === "failed") {
+                  console.error("Isolated preview agent task failed:", JSON.stringify(task));
+                  process.exitCode = 1;
+                  return;
+                }
+                console.log("PREVIEW_AGENT_PENDING", status);
+                process.exitCode = 2;
+              });
+            ' || {
+              code=$?
+              if [ "$code" -eq 1 ]; then exit 1; fi
+              sleep 2
+              continue
+            }
+            exit 0
           done
-          echo "${STATUS}"
-          echo "Timed out waiting for isolated preview agent task."
+          echo "Timed out waiting for the isolated preview agent task."
           exit 1
       - name: Deploy Worker and static website to production
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
