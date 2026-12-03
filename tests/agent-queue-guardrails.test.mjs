@@ -45,12 +45,12 @@ test("all queue API routes are protected by the MAP132 admin session", () => {
   assert.match(worker, /if\(!await validSession\(req,env\)\)return json\(\{error:'MAP132 Admin login required\.'\},401\)/);
 });
 
-test("real Workers AI inference is enabled with the free-compatible model and bounded daily reservation", () => {
+test("production Workers AI agents remain disabled until explicit approval", () => {
   const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
   assert.match(source, /AGENT_AI_ENABLED === "true"/);
   assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
-  assert.match(wrangler, /AGENT_AI_ENABLED = "true"/);
-  assert.doesNotMatch(wrangler, /AGENT_AI_ENABLED = "false"/);
+  assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
+  assert.doesNotMatch(wrangler, /AGENT_AI_ENABLED = "true"/);
 });
 
 test("live inference verification is isolated, token-protected, and excludes production resources", () => {
@@ -69,5 +69,5 @@ test("live inference verification is isolated, token-protected, and excludes pro
   assert.doesNotMatch(localConfig, /\[ai\]|binding = "AI"/);
   assert.match(vitestConfig, /wrangler\.agent-local\.toml/);
   assert.match(quotaGuard, /aiInferenceAdaptiveGroups/);
-  assert.match(quotaGuard, /remaining < 200/);
+  assert.match(quotaGuard, /remaining < 2000/);
 });
