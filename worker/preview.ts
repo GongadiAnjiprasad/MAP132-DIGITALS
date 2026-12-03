@@ -376,33 +376,52 @@ async function readAgentStatus(env: Env): Promise<Record<string, unknown>> {
     return { enabled: false, reason: "Agent runtime is not bound in this preview." };
   }
   const stub = env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName("map132-preview-agent-proof"));
-  const [statusResponse, tasksResponse] = await Promise.all([
-    stub.fetch("https://agent-queue/status"),
-    stub.fetch("https://agent-queue/tasks?limit=1"),
-  ]);
-  if (!statusResponse.ok || !tasksResponse.ok) {
-    return { enabled: false, reason: "Agent queue status is unavailable." };
+  // The preview shell and its status API must never wait indefinitely on a
+  // Durable Object cold start or a stalled queue request. This is a read-only
+  // status check: timing out must not enqueue work or invoke Workers AI.
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error("Agent queue status timed out after 4 seconds.")), 4000);
+    });
+    const [statusResponse, tasksResponse] = await Promise.race([
+      Promise.all([
+        stub.fetch("https://agent-queue/status"),
+        stub.fetch("https://agent-queue/tasks?limit=1"),
+      ]),
+      timeout,
+    ]);
+    if (!statusResponse.ok || !tasksResponse.ok) {
+      return { enabled: false, reason: "Agent queue status is unavailable. Use Refresh status to retry." };
+    }
+    const status = await statusResponse.json() as Record<string, unknown>;
+    const taskPayload = await tasksResponse.json() as { tasks?: Array<Record<string, unknown>> };
+    const task = taskPayload.tasks?.[0];
+    return {
+      enabled: status.available === true,
+      provider: status.provider,
+      model: status.primaryModel,
+      dailyAgentNeuronCap: status.dailyAgentNeuronCap,
+      reservedNeuronsToday: status.reservedNeuronsToday,
+      budgetBasis: status.budgetBasis,
+      counts: status.counts || {},
+      policy: status.policy,
+      lastTask: task ? {
+        id: task.id, role: task.role, status: task.status,
+        output: task.output, error: task.error,
+        createdAt: task.createdAt, updatedAt: task.updatedAt,
+      } : null,
+      preview: true,
+      readOnly: true,
+    };
+  } catch (error) {
+    return {
+      enabled: false,
+      reason: error instanceof Error ? error.message : "Agent queue status could not be loaded.",
+    };
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
-  const status = await statusResponse.json() as Record<string, unknown>;
-  const taskPayload = await tasksResponse.json() as { tasks?: Array<Record<string, unknown>> };
-  const task = taskPayload.tasks?.[0];
-  return {
-    enabled: status.available === true,
-    provider: status.provider,
-    model: status.primaryModel,
-    dailyAgentNeuronCap: status.dailyAgentNeuronCap,
-    reservedNeuronsToday: status.reservedNeuronsToday,
-    budgetBasis: status.budgetBasis,
-    counts: status.counts || {},
-    policy: status.policy,
-    lastTask: task ? {
-      id: task.id, role: task.role, status: task.status,
-      output: task.output, error: task.error,
-      createdAt: task.createdAt, updatedAt: task.updatedAt,
-    } : null,
-    preview: true,
-    readOnly: true,
-  };
 }
 
 function escapeHtml(value: unknown): string {
