@@ -34,11 +34,13 @@ jobs:
       - name: Test private AI queue in isolated local Workers runtime
         run: npm run test:agents
       - name: Check account-wide Workers AI free quota before live verification
+        if: github.event_name == 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/check-workers-ai-quota.mjs
       - name: Create one-time isolated agent test token
+        if: github.event_name == 'pull_request'
         id: agent_test_token
         shell: bash
         run: |
@@ -46,6 +48,7 @@ jobs:
           echo "::add-mask::$TOKEN"
           echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
       - name: Verify one real Workers AI inference through isolated local Durable Object queue
+        if: github.event_name == 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -141,7 +144,7 @@ jobs:
           echo "Timed out waiting for isolated preview agent task."
           exit 1
       - name: Deploy Worker and static website to production
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
