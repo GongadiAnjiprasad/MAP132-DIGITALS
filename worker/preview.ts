@@ -459,6 +459,41 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // Read-only Agent Health endpoints for the isolated preview. These read only
+    // this preview's Durable Object; POST, retry and production task routes remain blocked.
+    if (url.pathname === "/api/agent-queue/status" && request.method === "GET") {
+      const status = await readAgentStatus(env);
+      return Response.json(status, {
+        status: status.enabled === true ? 200 : 503,
+        headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "isolated-agent-health-readonly" },
+      });
+    }
+    if (url.pathname === "/api/agent-queue/tasks" && request.method === "GET") {
+      if (!env.AGENT_QUEUE) return Response.json({ error: "Isolated preview queue is unavailable." }, { status: 503 });
+      const stub = env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName("map132-preview-agent-proof"));
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const timeout = new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error("Agent task history timed out after 4 seconds.")), 4000);
+        });
+        const response = await Promise.race([stub.fetch("https://agent-queue/tasks?limit=12"), timeout]);
+        if (!response.ok) return Response.json({ error: "Isolated preview task history is unavailable." }, { status: 503 });
+        const payload = await response.json() as { tasks?: Array<Record<string, unknown>> };
+        const tasks = (payload.tasks || []).map(task => ({
+          id: task.id, role: task.role, status: task.status,
+          output: task.output, error: task.error,
+          createdAt: task.createdAt, updatedAt: task.updatedAt,
+        }));
+        return Response.json({ tasks }, {
+          headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "isolated-agent-tasks-readonly" },
+        });
+      } catch (error) {
+        return Response.json({ error: error instanceof Error ? error.message : "Could not read isolated preview task history." }, { status: 503 });
+      } finally {
+        if (timeoutId !== undefined) clearTimeout(timeoutId);
+      }
+    }
+
     // Public read-only proof panel: expose only the bounded agent status and the
     // fixed one-time verification result. No prompts from users or private task data.
     if (url.pathname === "/api/agents/status" && request.method === "GET") {
