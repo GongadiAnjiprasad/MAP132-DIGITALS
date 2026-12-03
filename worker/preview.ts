@@ -2,6 +2,10 @@ export { AgentQueue } from './agentQueue';
 
 interface Env {
   ASSETS: Fetcher;
+  AI?: Ai;
+  AGENT_QUEUE?: DurableObjectNamespace;
+  AGENT_AI_ENABLED?: string;
+  AGENT_PREVIEW_VERIFY_TOKEN?: string;
 }
 
 const previewAssets = [
@@ -115,6 +119,18 @@ const shell = `<!doctype html>
 .brand{display:flex;align-items:center;gap:12px;min-width:0}.brand img{width:46px;height:46px;object-fit:contain}.brand b{display:block;font-size:14px;letter-spacing:.16em}.brand small{display:block;margin-top:4px;color:#aebbd0;font-size:10px;letter-spacing:.08em}
 .status{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #ffffff24;border-radius:999px;color:#c9d5e7;font-size:11px;white-space:nowrap}.dot{width:7px;height:7px;border-radius:50%;background:#69d6a4;box-shadow:0 0 12px #69d6a4}
 main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:17px}.eyebrow{color:#ffcb78;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.intro h1{margin:7px 0 5px;font-size:clamp(22px,3vw,32px);letter-spacing:-.04em}.intro p{margin:0;color:#aab6c8;font-size:13px;line-height:1.5}.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.controls span{margin-right:5px;color:#91a0b6;font-size:11px}.controls button{border:1px solid #ffffff25;background:#111a29;color:#dce5f2;padding:9px 13px;border-radius:9px;font-size:11px;font-weight:750;cursor:pointer}.controls button[aria-pressed=true]{background:#ffcb78;border-color:#ffcb78;color:#17120a}.frame-wrap{min-height:520px;height:calc(100vh - 225px);max-height:1000px;overflow:hidden;border:1px solid #ffffff26;border-radius:16px;background:#151b25;box-shadow:0 24px 80px #0008;padding:12px;display:flex;justify-content:center;align-items:stretch}.frame{width:100%;height:100%;border:1px solid #ffffff2a;border-radius:8px;background:#101113;transition:width .25s ease;flex:0 0 auto}.frame.mobile{width:390px;max-width:100%;border-radius:28px;border:7px solid #222c3b}.frame.tablet{width:768px;max-width:100%;border-radius:18px;border:6px solid #222c3b}.foot{display:flex;justify-content:space-between;gap:12px;margin-top:11px;color:#8190a5;font-size:10px;line-height:1.5}.foot strong{color:#ffcb78;font-weight:700}
+.agent-proof{margin:0 0 17px;padding:15px 17px;border:1px solid #69d6a455;border-radius:13px;background:linear-gradient(120deg,#10241f,#101827 70%);box-shadow:0 10px 30px #0003}
+.agent-proof-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.agent-proof h2{margin:0;color:#eaf7ef;font-size:14px;letter-spacing:.01em}.agent-proof small{display:block;margin-top:4px;color:#aab6c8;font-size:10px}
+.agent-proof button{border:1px solid #69d6a477;background:#132b24;color:#bdf5d5;padding:8px 11px;border-radius:8px;font-size:10px;font-weight:800;cursor:pointer}
+.agent-proof-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.agent-proof-cell{padding:10px 11px;border:1px solid #ffffff18;border-radius:9px;background:#08120f88;min-width:0}
+.agent-proof-cell span{display:block;color:#8fa99b;font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+.agent-proof-cell b{display:block;margin-top:5px;color:#d8f7e5;font-size:12px;overflow-wrap:anywhere}
+.agent-proof-result{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#08120f88;color:#bde9cf;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.agent-proof-meta{margin-top:8px;color:#90a99b;font-size:9px;line-height:1.5}
+@media(max-width:700px){.agent-proof{padding:12px}.agent-proof-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.agent-proof h2{font-size:12px}.agent-proof-head{align-items:flex-start}}
+
 @media(max-width:700px){.head{padding:12px 14px}.brand img{width:38px;height:38px}.brand b{font-size:11px}.brand small{font-size:9px}.status{font-size:9px;padding:7px 9px}main{padding:18px 12px}.intro{display:block}.controls{margin-top:14px}.frame-wrap{height:calc(100vh - 255px);min-height:460px;padding:7px;border-radius:12px}.foot{display:block}.foot span{display:block;margin-top:4px}}
 
 /* Preview annotation workspace */
@@ -140,6 +156,20 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
   </div>
 </header>
 <main>
+  <section class="agent-proof" aria-label="Live AI agents verification">
+    <div class="agent-proof-head">
+      <div><h2>MAP132 AGENTS · LIVE RUNTIME PROOF</h2><small>Real Cloudflare Workers AI + isolated Durable Object queue · read-only status</small></div>
+      <button type="button" id="agent-refresh">↻ Refresh status</button>
+    </div>
+    <div class="agent-proof-grid">
+      <div class="agent-proof-cell"><span>Runtime</span><b id="agent-runtime">Checking…</b></div>
+      <div class="agent-proof-cell"><span>AI model</span><b id="agent-model">—</b></div>
+      <div class="agent-proof-cell"><span>Last task</span><b id="agent-task-status">Checking…</b></div>
+      <div class="agent-proof-cell"><span>Tasks completed</span><b id="agent-task-count">—</b></div>
+    </div>
+    <p class="agent-proof-result" id="agent-task-output" aria-live="polite">Checking the isolated agent queue…</p>
+    <div class="agent-proof-meta" id="agent-proof-meta">This panel does not connect to production data or allow public task submission.</div>
+  </section>
   <section class="intro">
     <div><div class="eyebrow">Latest approved preview build · Isolated from production</div><h1>Cinematic Video Editing Portfolio</h1><p>Review the website at desktop, tablet and mobile sizes before any production change.</p></div>
     <div class="controls" role="group" aria-label="Preview viewport size"><span>VIEW AS</span><button type="button" data-mode="desktop" aria-pressed="true">Desktop</button><button type="button" data-mode="tablet" aria-pressed="false">Tablet</button><button type="button" data-mode="mobile" aria-pressed="false">Mobile</button></div>
@@ -162,6 +192,33 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 </main>
 <script>
 const frame=document.getElementById('site-preview');
+const agentRefresh=document.getElementById('agent-refresh');
+async function refreshAgentProof(){
+  const runtime=document.getElementById('agent-runtime'),model=document.getElementById('agent-model');
+  const taskStatus=document.getElementById('agent-task-status'),taskCount=document.getElementById('agent-task-count');
+  const output=document.getElementById('agent-task-output'),meta=document.getElementById('agent-proof-meta');
+  if(agentRefresh)agentRefresh.disabled=true;
+  try{
+    const response=await fetch('/api/agents/status',{cache:'no-store'});
+    const data=await response.json();
+    if(!response.ok||!data.enabled)throw new Error(data.reason||'Agent runtime unavailable');
+    runtime.textContent='ACTIVE · CONNECTED';model.textContent=data.model||'Cloudflare Workers AI';
+    const counts=data.counts||{},completed=Number(counts.completed||0);
+    taskCount.textContent=String(completed);taskStatus.textContent=data.lastTask?.status?.toUpperCase()||'NO TASK';
+    output.textContent=data.lastTask?.output
+      ? 'Verified agent response: '+data.lastTask.output
+      : data.lastTask?.error ? 'Latest task error: '+data.lastTask.error : 'Runtime is connected. Waiting for the first verified task.';
+    meta.textContent='Queue counts: '+Object.entries(counts).map(([key,value])=>key+' '+value).join(' · ')+' · App-side reserved estimate: '+(data.reservedNeuronsToday??0)+' / '+(data.dailyAgentNeuronCap??2000)+' Neurons. '+(data.budgetBasis||'');
+    if(data.lastTask?.status==='failed')runtime.textContent='CONNECTED · TASK FAILED';
+  }catch(error){
+    runtime.textContent='NOT VERIFIED';model.textContent='—';taskStatus.textContent='UNAVAILABLE';taskCount.textContent='—';
+    output.textContent=error instanceof Error?error.message:'Could not load agent status.';
+    meta.textContent='No successful live status response received. Refresh to retry.';
+  }finally{if(agentRefresh)agentRefresh.disabled=false;}
+}
+agentRefresh?.addEventListener('click',refreshAgentProof);
+refreshAgentProof();
+
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{
   const mode=button.dataset.mode;
   frame.className='frame'+(mode==='desktop'?'':' '+mode);
@@ -311,6 +368,73 @@ function blockedResponse(): Response {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // Public read-only proof panel: expose only the bounded agent status and the
+    // fixed one-time verification result. No prompts from users or private task data.
+    if (url.pathname === "/api/agents/status" && request.method === "GET") {
+      if (!env.AGENT_QUEUE || !env.AI || env.AGENT_AI_ENABLED !== "true") {
+        return Response.json({ enabled: false, reason: "Agent runtime is not bound in this preview." }, {
+          status: 503, headers: { "Cache-Control": "no-store" },
+        });
+      }
+      const stub = env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName("map132-preview-agent-proof"));
+      const [statusResponse, tasksResponse] = await Promise.all([
+        stub.fetch("https://agent-queue/status"),
+        stub.fetch("https://agent-queue/tasks?limit=1"),
+      ]);
+      if (!statusResponse.ok || !tasksResponse.ok) {
+        return Response.json({ enabled: false, reason: "Agent queue status is unavailable." }, { status: 503 });
+      }
+      const status = await statusResponse.json() as Record<string, unknown>;
+      const taskPayload = await tasksResponse.json() as { tasks?: Array<Record<string, unknown>> };
+      const task = taskPayload.tasks?.[0];
+      return Response.json({
+        enabled: status.available === true,
+        provider: status.provider,
+        model: status.primaryModel,
+        dailyAgentNeuronCap: status.dailyAgentNeuronCap,
+        reservedNeuronsToday: status.reservedNeuronsToday,
+        budgetBasis: status.budgetBasis,
+        counts: status.counts || {},
+        policy: status.policy,
+        lastTask: task ? {
+          id: task.id, role: task.role, status: task.status,
+          output: task.output, error: task.error,
+          createdAt: task.createdAt, updatedAt: task.updatedAt,
+        } : null,
+        preview: true,
+        readOnly: true,
+      }, { headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "agent-status-readonly" } });
+    }
+    // CI holds the one-time token. The only accepted task is a fixed, bounded
+    // website-QA smoke test; repeat calls return the existing task, never enqueue again.
+    if (url.pathname === "/api/agents/verify" && request.method === "POST") {
+      const supplied = request.headers.get("Authorization") || "";
+      if (!env.AGENT_PREVIEW_VERIFY_TOKEN || supplied !== "Bearer " + env.AGENT_PREVIEW_VERIFY_TOKEN) {
+        return Response.json({ error: "Unauthorized." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+      }
+      if (!env.AGENT_QUEUE || !env.AI || env.AGENT_AI_ENABLED !== "true") {
+        return Response.json({ error: "Isolated agent runtime is unavailable." }, { status: 503 });
+      }
+      const stub = env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName("map132-preview-agent-proof"));
+      const existing = await stub.fetch("https://agent-queue/tasks?limit=1");
+      if (!existing.ok) return Response.json({ error: "Could not read isolated agent queue." }, { status: 503 });
+      const prior = await existing.json() as { tasks?: Array<Record<string, unknown>> };
+      if (prior.tasks?.length) {
+        return Response.json({ accepted: false, alreadyRun: true, task: prior.tasks[0] }, {
+          status: 200, headers: { "Cache-Control": "no-store" },
+        });
+      }
+      const result = await stub.fetch("https://agent-queue/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role: "website_qa",
+          prompt: "This is the one-time MAP132 DIGITALS isolated preview verification. Reply in one short sentence confirming the website QA agent received and processed this task. Do not access external data, use tools, or change any website.",
+        }),
+      });
+      return new Response(result.body, { status: result.status, headers: result.headers });
+    }
 
     // Read-only proxy to the live site's public portfolio API. This exposes only
     // content already published publicly; no admin, KV, Drive OAuth, or write routes
