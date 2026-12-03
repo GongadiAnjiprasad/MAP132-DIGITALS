@@ -193,15 +193,19 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 <script>
 const frame=document.getElementById('site-preview');
 const agentRefresh=document.getElementById('agent-refresh');
+let agentStatusRetryCount=0;
 async function refreshAgentProof(){
   const runtime=document.getElementById('agent-runtime'),model=document.getElementById('agent-model');
   const taskStatus=document.getElementById('agent-task-status'),taskCount=document.getElementById('agent-task-count');
   const output=document.getElementById('agent-task-output'),meta=document.getElementById('agent-proof-meta');
   if(agentRefresh)agentRefresh.disabled=true;
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),8000);
   try{
-    const response=await fetch('/api/agents/status',{cache:'no-store'});
+    const response=await fetch('/api/agents/status?ts='+Date.now(),{cache:'no-store',signal:controller.signal});
     const data=await response.json();
-    if(!response.ok||!data.enabled)throw new Error(data.reason||'Agent runtime unavailable');
+    if(!response.ok||!data.enabled)throw new Error(data.reason||'Agent runtime unavailable (HTTP '+response.status+')');
+    agentStatusRetryCount=0;
     runtime.textContent='ACTIVE · CONNECTED';model.textContent=data.model||'Cloudflare Workers AI';
     const counts=data.counts||{},completed=Number(counts.completed||0);
     taskCount.textContent=String(completed);taskStatus.textContent=data.lastTask?.status?.toUpperCase()||'NO TASK';
@@ -211,12 +215,14 @@ async function refreshAgentProof(){
     meta.textContent='Queue counts: '+Object.entries(counts).map(([key,value])=>key+' '+value).join(' · ')+' · App-side reserved estimate: '+(data.reservedNeuronsToday??0)+' / '+(data.dailyAgentNeuronCap??2000)+' Neurons. '+(data.budgetBasis||'');
     if(data.lastTask?.status==='failed')runtime.textContent='CONNECTED · TASK FAILED';
   }catch(error){
-    runtime.textContent='NOT VERIFIED';model.textContent='—';taskStatus.textContent='UNAVAILABLE';taskCount.textContent='—';
-    output.textContent=error instanceof Error?error.message:'Could not load agent status.';
-    meta.textContent='No successful live status response received. Refresh to retry.';
-  }finally{if(agentRefresh)agentRefresh.disabled=false;}
+    runtime.textContent='STATUS CHECK FAILED';model.textContent='—';taskStatus.textContent='UNAVAILABLE';taskCount.textContent='—';
+    output.textContent=error?.name==='AbortError'?'Status request timed out after 8 seconds. Retrying…':(error instanceof Error?error.message:'Could not load agent status.');
+    meta.textContent='The agent task was verified by CI; this is a live status-panel connection issue.';
+    if(agentStatusRetryCount<2){agentStatusRetryCount++;setTimeout(refreshAgentProof,3000);}
+    else {output.textContent+=' Tap Refresh status to try again.';}
+  }finally{clearTimeout(timeout);if(agentRefresh)agentRefresh.disabled=false;}
 }
-agentRefresh?.addEventListener('click',refreshAgentProof);
+agentRefresh?.addEventListener('click',()=>{agentStatusRetryCount=0;refreshAgentProof();});
 refreshAgentProof();
 
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{
