@@ -395,6 +395,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const setStatus=value=>{status.textContent=value;};
  const health=(id,value,detail)=>{const a=document.getElementById(id),b=document.getElementById(id+'Detail');if(a)a.textContent=value;if(b)b.textContent=detail||'';};
+ let previewReadOnly=false;
  const load=async()=>{
   try{
    const [stateResponse,tasksResponse]=await Promise.all([
@@ -404,15 +405,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    if(!stateResponse.ok||!tasksResponse.ok)throw new Error('Queue service is not available yet.');
    const state=await stateResponse.json(),data=await tasksResponse.json();
    const counts=state.counts||{};const total=Object.values(counts).reduce((sum,value)=>sum+Number(value||0),0);
-   form.hidden=!state.available;
-   health('agentHealthExecution',state.available?'ENABLED':'PAUSED',state.available?'AI runtime is enabled':'Disabled by safe configuration');
-   health('agentHealthQueue','CONNECTED',total+' task(s) recorded');
+   form.hidden=previewReadOnly||!state.available;
+   if(previewReadOnly)submit.disabled=true;
+   health('agentHealthExecution',state.available?(previewReadOnly?'CONFIGURED · IDLE':'ENABLED'):'PAUSED',
+    state.available?(previewReadOnly?'Preview is read-only; no inference has been run':'AI runtime is enabled'):'Disabled by safe configuration');
+   health('agentHealthQueue','CONNECTED',total+' task(s) recorded in isolated queue');
    const tasks=Array.isArray(data.tasks)?data.tasks:[];
    const latest=tasks[0];
    health('agentHealthLastTask',latest?String(latest.status||'unknown').replaceAll('_',' ').toUpperCase():'NONE',latest?(latest.updatedAt?new Date(latest.updatedAt).toLocaleString():'Task recorded'):'No task has run yet');
    const cap=Number(state.dailyAgentNeuronCap||0),reserved=Number(state.reservedNeuronsToday||0);
    health('agentHealthBudget',cap?Math.max(0,cap-reserved).toLocaleString()+' reserve units':'Unavailable',cap?reserved.toLocaleString()+' reserved · '+cap.toLocaleString()+' internal cap (estimate only; not provider usage)':'Backend quota details unavailable');
-   setStatus(state.available?'Backend verified. '+total+' task(s) in history.':'Backend connected; AI execution is paused. No paid service will be used.');
+   setStatus(previewReadOnly?'Isolated preview status loaded. Read-only mode: no task submission or AI inference.':state.available?'Backend verified. '+total+' task(s) in history.':'Backend connected; AI execution is paused. No paid service will be used.');
    list.innerHTML=tasks.length?tasks.map(task=>'<article class="ai-queue-task"><div><strong>'+escapeHtml(task.prompt||'MAP132 task')+'</strong><p>'+escapeHtml(task.output||task.error||'Your task is being processed.')+'</p></div><small>'+escapeHtml(String(task.role||'agent').replaceAll('_',' ').toUpperCase())+' · '+escapeHtml(task.status==='completed'?'DONE':task.status==='failed'?'NEEDS ATTENTION':task.status==='waiting_for_free_quota'?'WAITING FOR FREE QUOTA':task.status==='queued'?'QUEUED':task.status==='running'?'RUNNING':task.status==='delegated'?'ASSIGNED TO AGENTS':'IN PROGRESS')+'</small></article>').join(''):'<p class="ai-empty">No tasks yet. Your completed work will appear here.</p>';
   }catch(error){
    health('agentHealthExecution','UNKNOWN','Status API unavailable');
@@ -425,9 +428,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const session=async()=>{
   try{const r=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();return r.ok&&d.authenticated===true;}catch{return false;}
  };
- session().then(ok=>{
-  if(!ok){form.hidden=true;submit.disabled=true;setStatus('Admin session required. Preview mode is read-only.');return;}
-  load();
+ session().then(async ok=>{
+  if(ok){load();return;}
+  form.hidden=true;submit.disabled=true;
+  try{
+   const response=await fetch('/api/_workspace-preview',{credentials:'same-origin',cache:'no-store'});
+   const data=await response.json();
+   if(response.ok&&data.preview===true){previewReadOnly=true;load();return;}
+  }catch{}
+  setStatus('Admin session required. Preview mode is read-only.');
  });
  refresh.addEventListener('click',load);
  form.addEventListener('submit',async event=>{

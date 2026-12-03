@@ -17,6 +17,7 @@ test("agent execution is limited to verified Workers AI free-compatible models",
   assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
   assert.match(source, /RESERVED_NEURONS_PER_TASK = 200/);
   assert.match(source, /MAX_OUTPUT_TOKENS = 192/);
+  assert.match(source, /chat_template_kwargs: \{ enable_thinking: false \}/);
   assert.match(source, /₹0 only/);
   assert.doesNotMatch(source, /OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY/);
 });
@@ -44,9 +45,24 @@ test("all queue API routes are protected by the MAP132 admin session", () => {
   assert.match(worker, /if\(!await validSession\(req,env\)\)return json\(\{error:'MAP132 Admin login required\.'\},401\)/);
 });
 
-test("real Workers AI inference is disabled unless explicitly enabled after zero-cost verification", () => {
+test("production Workers AI agents remain disabled until explicit approval", () => {
   const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
   assert.match(source, /AGENT_AI_ENABLED === "true"/);
-  assert.match(source, /AI execution is disabled until the zero-cost account and quota settings are verified/);
+  assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
   assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
+  assert.doesNotMatch(wrangler, /AGENT_AI_ENABLED = "true"/);
+});
+
+test("production agent execution remains disabled while preserving the existing queue binding", () => {
+  const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
+  assert.match(wrangler, /name = "AGENT_QUEUE"/);
+  assert.match(wrangler, /class_name = "AgentQueue"/);
+});
+
+test("CI never calls live Workers AI or claims a quota reservation", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
+  assert.doesNotMatch(workflow, /wrangler\.agent-test\.toml|verify-agent-runtime|check-workers-ai-quota/);
+  assert.doesNotMatch(workflow, /Verify one real Workers AI inference|Verify one bounded task on the isolated preview agent queue/);
+  assert.match(workflow, /Deploy isolated preview Worker/);
 });

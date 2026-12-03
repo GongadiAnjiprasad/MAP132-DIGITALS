@@ -263,13 +263,26 @@ export class AgentQueue extends DurableObject<any> {
         return { response: "LOCAL TEST MOCK PRIMARY — " + task.role + ": " + task.prompt.slice(0, 240) };
       }
       return this.env.AI.run(MODEL_PRIMARY, {
-        messages, max_completion_tokens: MAX_OUTPUT_TOKENS, temperature: 0.2
+        messages,
+        max_completion_tokens: MAX_OUTPUT_TOKENS,
+        temperature: 0.2,
+        chat_template_kwargs: { enable_thinking: false }
       });
     };
     try {
       const result: any = await runModel();
       output = String(result?.choices?.[0]?.message?.content || result?.response || "").trim();
-      if (!output) throw new Error("Workers AI returned an empty response.");
+      if (!output) {
+        const choice = result?.choices?.[0];
+        const responseShape = {
+          resultKeys: result && typeof result === "object" ? Object.keys(result) : [],
+          choicesType: Array.isArray(result?.choices) ? "array" : typeof result?.choices,
+          firstChoiceKeys: choice && typeof choice === "object" ? Object.keys(choice) : [],
+          messageKeys: choice?.message && typeof choice.message === "object" ? Object.keys(choice.message) : [],
+          responseType: typeof result?.response,
+        };
+        throw new Error("Workers AI returned an empty response. Provider shape: " + JSON.stringify(responseShape));
+      }
       if (isCoordinator) {
         const start = output.indexOf("{");
         const end = output.lastIndexOf("}");
