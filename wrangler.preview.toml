@@ -10,3 +10,19 @@ workers_dev = true
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/media/*"]
+
+
+# Preview-only AI agent proof. This namespace is isolated from production resources.
+[vars]
+AGENT_AI_ENABLED = "true"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "AGENT_QUEUE"
+class_name = "AgentQueue"
+
+[[migrations]]
+tag = "v1-agent-preview-queue"
+new_sqlite_classes = ["AgentQueue"]
