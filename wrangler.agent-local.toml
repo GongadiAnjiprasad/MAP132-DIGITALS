@@ -3,6 +3,7 @@ main = "worker/index.ts"
 compatibility_date = "2026-10-31"
 
 [vars]
+ADMIN_PASSWORD = "local-agent-test-only-password"
 AGENT_AI_ENABLED = "true"
 AGENT_QUEUE_TEST_MODE = "true"
 
