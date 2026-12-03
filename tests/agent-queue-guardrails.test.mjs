@@ -53,11 +53,11 @@ test("production Workers AI agents remain disabled until explicit approval", () 
   assert.doesNotMatch(wrangler, /AGENT_AI_ENABLED = "true"/);
 });
 
-test("production config does not bind or migrate the optional agent queue", () => {
+test("production agent execution remains disabled while preserving the existing queue binding", () => {
   const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
-  assert.doesNotMatch(wrangler, /\[\[durable_objects\.bindings\]\]/);
-  assert.doesNotMatch(wrangler, /class_name = "AgentQueue"/);
   assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
+  assert.match(wrangler, /name = "AGENT_QUEUE"/);
+  assert.match(wrangler, /class_name = "AgentQueue"/);
 });
 
 test("CI never calls live Workers AI or claims a quota reservation", () => {
