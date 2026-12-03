@@ -8,6 +8,7 @@ AGENT_AI_ENABLED = "true"
 
 [ai]
 binding = "AI"
+remote = true
 
 [[durable_objects.bindings]]
 name = "AGENT_QUEUE"
