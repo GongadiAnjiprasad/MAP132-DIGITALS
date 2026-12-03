@@ -34,6 +34,6 @@ const remaining = Math.max(0, 10000 - used);
 console.log(`UTC date: ${date}`);
 console.log(`Workers AI Neurons used today: ${used}`);
 console.log(`Free daily allocation remaining: ${remaining}`);
-console.log("Protected headroom required: 200 Neurons");
-if (remaining < 200) throw new Error("Insufficient verified free Neurons headroom. No live inference was started.");
+console.log("Protected headroom required: 2000 Neurons");
+if (remaining < 2000) throw new Error("Insufficient verified free Neurons headroom. No live inference was started.");
 console.log("Quota preflight passed. One bounded live inference is permitted.");
