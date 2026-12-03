@@ -8,7 +8,9 @@ async function call(path, options = {}) {
     headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) },
     signal: AbortSignal.timeout(12000),
   });
-  const payload = await response.json().catch(() => ({}));
+  const raw = await response.text();
+  let payload = {};
+  try { payload = raw ? JSON.parse(raw) : {}; } catch { payload = { raw }; }
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}: ${JSON.stringify(payload)}`);
   return payload;
 }
@@ -18,6 +20,8 @@ if (!health.isolated || !health.aiBinding || !health.queueBinding || !health.aiE
   throw new Error("Isolated runtime preflight failed: " + JSON.stringify(health));
 }
 console.log("Isolated runtime bindings verified:", JSON.stringify(health));
+const queueStatus = await call("/status");
+console.log("Remote Durable Object queue status:", JSON.stringify(queueStatus));
 
 const accepted = await call("/run", { method: "POST" });
 if (!accepted.accepted || !accepted.id) throw new Error("Queue did not accept the live test task: " + JSON.stringify(accepted));
