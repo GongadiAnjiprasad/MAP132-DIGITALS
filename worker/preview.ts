@@ -217,7 +217,7 @@ async function refreshAgentProof(){
   }catch(error){
     runtime.textContent='STATUS CHECK FAILED';model.textContent='—';taskStatus.textContent='UNAVAILABLE';taskCount.textContent='—';
     output.textContent=error?.name==='AbortError'?'Status request timed out after 8 seconds. Retrying…':(error instanceof Error?error.message:'Could not load agent status.');
-    meta.textContent='The agent task was verified by CI; this is a live status-panel connection issue.';
+    meta.textContent='No AI inference is started by this read-only status panel.';
     if(agentStatusRetryCount<2){agentStatusRetryCount++;setTimeout(refreshAgentProof,3000);}
     else {output.textContent+=' Tap Refresh status to try again.';}
   }finally{clearTimeout(timeout);if(agentRefresh)agentRefresh.disabled=false;}
