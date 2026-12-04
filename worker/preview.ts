@@ -448,16 +448,21 @@ function renderAgentProof(source: string, status: Record<string, unknown>): stri
   const task = status.lastTask as Record<string, unknown> | null;
   const counts = (status.counts && typeof status.counts === "object" ? status.counts : {}) as Record<string, unknown>;
   const enabled = status.enabled === true;
+  const statusApiAvailable = status.statusApiAvailable === true;
   const completed = Number(counts.completed || 0);
-  const runtime = enabled ? "CONFIGURED · IDLE" : "STATUS UNAVAILABLE";
+  const runtime = !statusApiAvailable
+    ? "STATUS UNAVAILABLE"
+    : enabled ? "CONFIGURED · IDLE" : "AI PAUSED · QUEUE ONLINE";
   const taskState = task?.status ? String(task.status).toUpperCase() : "NO TASK";
   const output = task?.output
     ? "Verified agent response: " + String(task.output)
     : task?.error ? "Latest task error: " + String(task.error)
-    : enabled ? "Runtime configured. No live inference has been run to protect the free quota."
-    : String(status.reason || "Could not read agent runtime status.");
+    : statusApiAvailable && !enabled
+      ? "Queue status and task history are reachable. AI inference is intentionally paused in this isolated preview."
+      : enabled ? "Runtime configured. No live inference has been run to protect the free quota."
+      : String(status.reason || "Could not read agent runtime status.");
   const countText = Object.entries(counts).map(([key, value]) => key + " " + String(value)).join(" · ") || "No queue counts";
-  const meta = enabled
+  const meta = statusApiAvailable
     ? "Queue counts: " + countText + " · App-side reserved estimate: " + String(status.reservedNeuronsToday ?? 0) + " / " + String(status.dailyAgentNeuronCap ?? 2000) + " Neurons. " + String(status.budgetBasis || "")
     : "Live status could not be loaded on the server. Use Refresh status to retry.";
   return source
