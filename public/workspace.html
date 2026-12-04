@@ -319,9 +319,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <div class="ai-queue-meta" id="aiQueueStatus" role="status">Checking private workspace…</div>
   <div class="ai-queue-list" id="aiQueueTasks"><p class="ai-empty">Your recent tasks will appear here.</p></div>
  </section>
+<section class="ai-queue-panel" aria-labelledby="agentDiagnosticsTitle">
+  <div class="ai-queue-head"><div><h3 id="agentDiagnosticsTitle">System diagnostics</h3><p>Read-only checks for bindings, website metadata, queue health and safety gates. No AI inference or storage writes.</p></div><button type="button" id="agentDiagnosticsRefresh">Run diagnostics</button></div>
+  <div class="ai-queue-meta" id="agentDiagnosticsSummary" role="status">Diagnostics have not been run yet.</div>
+  <div class="ai-queue-list" id="agentDiagnosticsChecks"><p class="ai-empty">Run diagnostics to inspect the private agent environment.</p></div>
+ </section>
 </section>
-
-
 
 <section class="mydrive-panel resource-panel" id="myDrivePanel" data-resource-panel="my-drive" data-workspace-page-panel="my-drive" hidden>
  <div class="mydrive-head"><h2>☁ My Drive Resource Library</h2><span class="kicker">PRIVATE · READ ONLY · IMPORT</span></div>
@@ -396,6 +399,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const setStatus=value=>{status.textContent=value;};
  const health=(id,value,detail)=>{const a=document.getElementById(id),b=document.getElementById(id+'Detail');if(a)a.textContent=value;if(b)b.textContent=detail||'';};
  let previewReadOnly=false;
+ const diagnosticsSummary=document.getElementById('agentDiagnosticsSummary');
+ const diagnosticsChecks=document.getElementById('agentDiagnosticsChecks');
+ const diagnosticsRefresh=document.getElementById('agentDiagnosticsRefresh');
+ const loadDiagnostics=async()=>{
+  if(!diagnosticsSummary||!diagnosticsChecks)return;
+  diagnosticsSummary.textContent='Running read-only diagnostics…';
+  try{
+   const response=await fetch('/api/agent-diagnostics',{credentials:'same-origin',cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Diagnostics endpoint is unavailable.');
+   const checks=Array.isArray(data.checks)?data.checks:[];
+   diagnosticsSummary.textContent=String(data.status||'unknown').replaceAll('_',' ').toUpperCase()+' · '+checks.filter(item=>item.status==='pass').length+' passed · '+checks.filter(item=>item.status==='warn'||item.status==='blocked').length+' limited · '+checks.filter(item=>item.status==='fail').length+' failed · read-only; no AI inference or storage writes';
+   diagnosticsChecks.innerHTML=checks.map(item=>'<article class="ai-queue-task"><div><strong>'+escapeHtml(item.label||item.id||'Diagnostic')+'</strong><p>'+escapeHtml(item.detail||'No additional detail.')+'</p></div><small>'+escapeHtml(String(item.status||'unknown').toUpperCase())+'</small></article>').join('')||'<p class="ai-empty">No diagnostic checks were returned.</p>';
+  }catch(error){
+   diagnosticsSummary.textContent=error.message||'Diagnostics could not be loaded.';
+   diagnosticsChecks.innerHTML='<p class="ai-empty">Diagnostics unavailable. Refresh after confirming the admin session.</p>';
+  }
+ };
  const load=async()=>{
   try{
    const [stateResponse,tasksResponse]=await Promise.all([
@@ -429,16 +450,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   try{const r=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();return r.ok&&d.authenticated===true;}catch{return false;}
  };
  session().then(async ok=>{
-  if(ok){load();return;}
+  if(ok){load();loadDiagnostics();return;}
   form.hidden=true;submit.disabled=true;
   try{
    const response=await fetch('/api/_workspace-preview',{credentials:'same-origin',cache:'no-store'});
    const data=await response.json();
-   if(response.ok&&data.preview===true){previewReadOnly=true;load();return;}
+   if(response.ok&&data.preview===true){previewReadOnly=true;if(diagnosticsSummary)diagnosticsSummary.textContent='Diagnostics are available only inside an authenticated admin session.';if(diagnosticsRefresh)diagnosticsRefresh.disabled=true;load();return;}
   }catch{}
   setStatus('Admin session required. Preview mode is read-only.');
  });
  refresh.addEventListener('click',load);
+ if(diagnosticsRefresh)diagnosticsRefresh.addEventListener('click',loadDiagnostics);
  form.addEventListener('submit',async event=>{
   event.preventDefault();
   const text=prompt.value.trim();if(!text)return;

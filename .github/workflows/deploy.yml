@@ -2,7 +2,9 @@ name: Build and deploy MAP132 DIGITALS
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'agents/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -59,6 +61,34 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.160.1"
           command: deploy --config wrangler.preview.toml
+      - name: Smoke-test isolated preview agent safety endpoints
+        if: github.event_name == 'pull_request'
+        env:
+          PREVIEW_BASE_URL: https://map132-digitals-preview.anji-gongadi.workers.dev
+        run: |
+          set -euo pipefail
+          status_code="$(curl -sS -o /tmp/agent-status.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agents/status")"
+          echo "Agent status HTTP: $status_code"
+          cat /tmp/agent-status.json
+          test "$status_code" = "200"
+          node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("/tmp/agent-status.json","utf8")); if(data.statusApiAvailable!==true || data.available!==false || data.enabled!==false || !data.counts || typeof data.dailyAgentNeuronCap!=="number") process.exit(1);'
+          queue_status_code="$(curl -sS -o /tmp/agent-queue-status.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agent-queue/status")"
+          echo "Queue status HTTP: $queue_status_code"
+          cat /tmp/agent-queue-status.json
+          test "$queue_status_code" = "200"
+          node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("/tmp/agent-queue-status.json","utf8")); if(data.statusApiAvailable!==true || data.available!==false || data.enabled!==false || !data.counts) process.exit(1);'
+          tasks_code="$(curl -sS -o /tmp/agent-tasks.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agent-queue/tasks")"
+          echo "Task history HTTP: $tasks_code"
+          cat /tmp/agent-tasks.json
+          test "$tasks_code" = "200"
+          node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("/tmp/agent-tasks.json","utf8")); if(!Array.isArray(data.tasks)) process.exit(1);'
+          verify_code="$(curl -sS -o /tmp/agent-verify.json -w '%{http_code}' -X POST "$PREVIEW_BASE_URL/api/agents/verify")"
+          test "$verify_code" = "401"
+          diagnostics_code="$(curl -sS -o /tmp/agent-diagnostics-unauthorized.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agent-diagnostics")"
+          test "$diagnostics_code" = "401"
+          queue_mutation_code="$(curl -sS -o /tmp/agent-queue-mutation.json -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"prompt":"must be rejected"}' "$PREVIEW_BASE_URL/api/agent-queue/enqueue")"
+          test "$queue_mutation_code" = "401"
+          echo "Preview smoke checks passed: public status/history remain read-only, private diagnostics and queue mutations reject unauthenticated access, AI remains disabled, and verification POST is token-gated."
       - name: Deploy Worker and static website to production
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: cloudflare/wrangler-action@v3

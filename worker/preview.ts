@@ -204,16 +204,22 @@ async function refreshAgentProof(){
   try{
     const response=await fetch('/api/agents/status?ts='+Date.now(),{cache:'no-store',signal:controller.signal});
     const data=await response.json();
-    if(!response.ok||!data.enabled)throw new Error(data.reason||'Agent runtime unavailable (HTTP '+response.status+')');
+    if(!response.ok)throw new Error(data.reason||'Agent status unavailable (HTTP '+response.status+')');
     agentStatusRetryCount=0;
-    runtime.textContent='CONFIGURED · IDLE';model.textContent=data.model||'Cloudflare Workers AI';
+    const enabled=data.enabled===true,apiAvailable=data.statusApiAvailable===true;
+    runtime.textContent=enabled?'CONFIGURED · IDLE':(apiAvailable?'AI PAUSED · QUEUE ONLINE':'STATUS UNAVAILABLE');
+    model.textContent=enabled?(data.model||'Cloudflare Workers AI'):'Inference paused';
     const counts=data.counts||{},completed=Number(counts.completed||0);
-    taskCount.textContent=String(completed);taskStatus.textContent=data.lastTask?.status?.toUpperCase()||'NO TASK';
+    taskCount.textContent=String(completed);
+    taskStatus.textContent=data.lastTask?.status?.toUpperCase()||(apiAvailable?'NO TASK':'UNAVAILABLE');
     output.textContent=data.lastTask?.output
-      ? 'Verified agent response: '+data.lastTask.output
-      : data.lastTask?.error ? 'Latest task error: '+data.lastTask.error : 'Runtime configured. No live inference has been run to protect the free quota.';
+      ? 'Latest task output: '+data.lastTask.output
+      : data.lastTask?.error ? 'Latest task error: '+data.lastTask.error
+      : apiAvailable&&!enabled ? 'Queue status and task history are reachable. AI inference is intentionally paused in this isolated preview.'
+      : enabled ? 'Runtime configured. No live inference has been run.'
+      : (data.reason||'Agent status could not be confirmed.');
     meta.textContent='Queue counts: '+Object.entries(counts).map(([key,value])=>key+' '+value).join(' · ')+' · App-side reserved estimate: '+(data.reservedNeuronsToday??0)+' / '+(data.dailyAgentNeuronCap??2000)+' Neurons. '+(data.budgetBasis||'');
-    if(data.lastTask?.status==='failed')runtime.textContent='CONNECTED · TASK FAILED';
+    if(data.lastTask?.status==='failed')runtime.textContent='QUEUE ONLINE · LAST TASK FAILED';
   }catch(error){
     runtime.textContent='STATUS CHECK FAILED';model.textContent='—';taskStatus.textContent='UNAVAILABLE';taskCount.textContent='—';
     output.textContent=error?.name==='AbortError'?'Status request timed out after 8 seconds. Retrying…':(error instanceof Error?error.message:'Could not load agent status.');
@@ -372,13 +378,26 @@ function blockedResponse(): Response {
 }
 
 async function readAgentStatus(env: Env): Promise<Record<string, unknown>> {
-  if (!env.AGENT_QUEUE || !env.AI || env.AGENT_AI_ENABLED !== "true") {
-    return { enabled: false, reason: "Agent runtime is not bound in this preview." };
-  }
+  const unavailable = (reason: string) => ({
+    statusApiAvailable: false,
+    available: false,
+    enabled: false,
+    reason,
+    provider: "Cloudflare Workers AI",
+    model: "@cf/zai-org/glm-4.7-flash",
+    dailyAgentNeuronCap: 2000,
+    reservedNeuronsToday: 0,
+    budgetBasis: "Application-side reservation estimate only; not an account-wide Cloudflare AI usage meter.",
+    counts: {},
+    lastTask: null,
+    preview: true,
+    readOnly: true,
+  });
+  if (!env.AGENT_QUEUE) return unavailable("The isolated preview queue binding is missing.");
+
   const stub = env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName("map132-preview-agent-proof"));
-  // The preview shell and its status API must never wait indefinitely on a
-  // Durable Object cold start or a stalled queue request. This is a read-only
-  // status check: timing out must not enqueue work or invoke Workers AI.
+  // Queue health/history are independent of whether inference is enabled.
+  // Preview must report a healthy read-only queue while keeping AI execution paused.
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
@@ -392,20 +411,24 @@ async function readAgentStatus(env: Env): Promise<Record<string, unknown>> {
       timeout,
     ]);
     if (!statusResponse.ok || !tasksResponse.ok) {
-      return { enabled: false, reason: "Agent queue status is unavailable. Use Refresh status to retry." };
+      return unavailable("The isolated queue responded with an error. Use Refresh status to retry.");
     }
     const status = await statusResponse.json() as Record<string, unknown>;
     const taskPayload = await tasksResponse.json() as { tasks?: Array<Record<string, unknown>> };
     const task = taskPayload.tasks?.[0];
+    const available = Boolean(env.AI) && env.AGENT_AI_ENABLED === "true" && status.available === true;
     return {
-      enabled: status.available === true,
-      provider: status.provider,
-      model: status.primaryModel,
-      dailyAgentNeuronCap: status.dailyAgentNeuronCap,
-      reservedNeuronsToday: status.reservedNeuronsToday,
-      budgetBasis: status.budgetBasis,
+      statusApiAvailable: true,
+      available,
+      enabled: available,
+      reason: available ? "" : "AI execution is intentionally disabled in this isolated preview; read-only queue status and history are available.",
+      provider: status.provider || "Cloudflare Workers AI",
+      model: status.primaryModel || "@cf/zai-org/glm-4.7-flash",
+      dailyAgentNeuronCap: status.dailyAgentNeuronCap || 2000,
+      reservedNeuronsToday: status.reservedNeuronsToday || 0,
+      budgetBasis: status.budgetBasis || "Application-side reservation estimate only; not an account-wide Cloudflare AI usage meter.",
       counts: status.counts || {},
-      policy: status.policy,
+      policy: status.policy || "₹0 only; no paid providers, paid fallback, or automatic upgrades",
       lastTask: task ? {
         id: task.id, role: task.role, status: task.status,
         output: task.output, error: task.error,
@@ -415,10 +438,7 @@ async function readAgentStatus(env: Env): Promise<Record<string, unknown>> {
       readOnly: true,
     };
   } catch (error) {
-    return {
-      enabled: false,
-      reason: error instanceof Error ? error.message : "Agent queue status could not be loaded.",
-    };
+    return unavailable(error instanceof Error ? error.message : "Agent queue status could not be loaded.");
   } finally {
     if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
@@ -434,16 +454,21 @@ function renderAgentProof(source: string, status: Record<string, unknown>): stri
   const task = status.lastTask as Record<string, unknown> | null;
   const counts = (status.counts && typeof status.counts === "object" ? status.counts : {}) as Record<string, unknown>;
   const enabled = status.enabled === true;
+  const statusApiAvailable = status.statusApiAvailable === true;
   const completed = Number(counts.completed || 0);
-  const runtime = enabled ? "CONFIGURED · IDLE" : "STATUS UNAVAILABLE";
+  const runtime = !statusApiAvailable
+    ? "STATUS UNAVAILABLE"
+    : enabled ? "CONFIGURED · IDLE" : "AI PAUSED · QUEUE ONLINE";
   const taskState = task?.status ? String(task.status).toUpperCase() : "NO TASK";
   const output = task?.output
     ? "Verified agent response: " + String(task.output)
     : task?.error ? "Latest task error: " + String(task.error)
-    : enabled ? "Runtime configured. No live inference has been run to protect the free quota."
-    : String(status.reason || "Could not read agent runtime status.");
+    : statusApiAvailable && !enabled
+      ? "Queue status and task history are reachable. AI inference is intentionally paused in this isolated preview."
+      : enabled ? "Runtime configured. No live inference has been run to protect the free quota."
+      : String(status.reason || "Could not read agent runtime status.");
   const countText = Object.entries(counts).map(([key, value]) => key + " " + String(value)).join(" · ") || "No queue counts";
-  const meta = enabled
+  const meta = statusApiAvailable
     ? "Queue counts: " + countText + " · App-side reserved estimate: " + String(status.reservedNeuronsToday ?? 0) + " / " + String(status.dailyAgentNeuronCap ?? 2000) + " Neurons. " + String(status.budgetBasis || "")
     : "Live status could not be loaded on the server. Use Refresh status to retry.";
   return source
@@ -461,10 +486,18 @@ export default {
 
     // Read-only Agent Health endpoints for the isolated preview. These read only
     // this preview's Durable Object; POST, retry and production task routes remain blocked.
+    // Keep preview diagnostics and all queue mutations private. Only the two
+    // explicitly read-only GET endpoints below are intentionally public.
+    if (url.pathname === "/api/agent-diagnostics") {
+      return Response.json({ error: "Admin session required." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
+    if (url.pathname.startsWith("/api/agent-queue/") && request.method !== "GET") {
+      return Response.json({ error: "Admin session required." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
     if (url.pathname === "/api/agent-queue/status" && request.method === "GET") {
       const status = await readAgentStatus(env);
       return Response.json(status, {
-        status: status.enabled === true ? 200 : 503,
+        status: status.statusApiAvailable === true ? 200 : 503,
         headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "isolated-agent-health-readonly" },
       });
     }
@@ -499,7 +532,7 @@ export default {
     if (url.pathname === "/api/agents/status" && request.method === "GET") {
       const status = await readAgentStatus(env);
       return Response.json(status, {
-        status: status.enabled === true ? 200 : 503,
+        status: status.statusApiAvailable === true ? 200 : 503,
         headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "agent-status-readonly" },
       });
     }
