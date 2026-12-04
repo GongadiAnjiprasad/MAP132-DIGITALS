@@ -362,8 +362,8 @@ export class AgentQueue extends DurableObject<any> {
     });
     if (!budget) {
       this.ctx.storage.sql.exec(
-        "UPDATE agent_tasks SET status = 'waiting_for_free_quota', attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END, lease_until = 0, next_run_at = ?, error = 'Daily agent allowance reached; waiting for UTC reset.', updated_at = ? WHERE id = ?",
-        nextUtcReset(now), now, task.id
+        "UPDATE agent_tasks SET status = 'waiting_for_free_quota', attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END, lease_until = 0, next_run_at = ?, error = 'Daily agent allowance reached; waiting for UTC reset.', updated_at = ? WHERE id = ? AND status = 'running' AND attempts = ? AND lease_until = ?",
+        nextUtcReset(now), now, task.id, task.attempts, task.leaseUntil
       );
       await this.scheduleNext();
       return;
