@@ -150,22 +150,36 @@ async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
       return {path,status:0,ok:false,contentType:'',durationMs:Date.now()-started,error:error instanceof Error?error.message:String(error),body:''};
     }
   };
-  const [home,robots,sitemap]=await Promise.all([check('/'),check('/robots.txt'),check('/sitemap.xml')]);
+  const [home,robots,sitemap,portfolio]=await Promise.all([check('/'),check('/robots.txt'),check('/sitemap.xml'),check('/api/portfolio')]);
   const findings:string[]=[];
   if(!home.ok)findings.push('Homepage request failed: HTTP '+home.status+' '+(home.error||''));
   else{
-    if(!/<title[^>]*>[^<]+<\/title>/i.test(home.body))findings.push('Homepage HTML is missing a non-empty title element.');
-    if(!/<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["'][^"']+/i.test(home.body))findings.push('Homepage meta description was not detected by the monitor.');
-    if(!/<meta\b[^>]*\bname=["']viewport["']/i.test(home.body))findings.push('Homepage viewport meta tag was not detected.');
+    if(!home.contentType.toLowerCase().includes('text/html'))findings.push('Homepage returned an unexpected content type: '+home.contentType);
+    if(!/<title[^>]*>[^<]+<\\/title>/i.test(home.body))findings.push('Homepage HTML is missing a non-empty title element.');
+    if(!/<meta\\b[^>]*\\bname=["']description["'][^>]*\\bcontent=["'][^"']+/i.test(home.body))findings.push('Homepage meta description was not detected by the monitor.');
+    if(!/<meta\\b[^>]*\\bname=["']viewport["']/i.test(home.body))findings.push('Homepage viewport meta tag was not detected.');
+    if(!/<link\\b[^>]*\\brel=["']canonical["'][^>]*>/i.test(home.body))findings.push('Homepage canonical link was not detected.');
+    if(home.durationMs>8000)findings.push('Homepage server response exceeded the 8-second monitoring threshold ('+home.durationMs+' ms); this is a response-time signal, not a Lighthouse score.');
   }
   if(!robots.ok)findings.push('robots.txt request failed: HTTP '+robots.status);
   else if(!/^sitemap:/im.test(robots.body))findings.push('robots.txt does not advertise a Sitemap directive.');
   if(!sitemap.ok)findings.push('sitemap.xml request failed: HTTP '+sitemap.status);
-  else if(!/<urlset|<sitemapindex/i.test(sitemap.body))findings.push('sitemap.xml response does not contain a recognised sitemap root element.');
+  else{
+    if(!/<urlset|<sitemapindex/i.test(sitemap.body))findings.push('sitemap.xml response does not contain a recognised sitemap root element.');
+    else if(!/<loc>[^<]+<\\/loc>/i.test(sitemap.body))findings.push('sitemap.xml contains no non-empty loc entry in the inspected response.');
+  }
+  if(!portfolio.ok)findings.push('Public portfolio API request failed: HTTP '+portfolio.status+' '+(portfolio.error||''));
+  else{
+    if(!portfolio.contentType.toLowerCase().includes('application/json'))findings.push('Public portfolio API returned an unexpected content type: '+portfolio.contentType);
+    try{
+      const payload=JSON.parse(portfolio.body);
+      if(!payload||typeof payload.content!=='object'||!payload.content||!Array.isArray(payload.content.items))findings.push('Public portfolio API JSON is missing the expected content.items array.');
+    }catch{findings.push('Public portfolio API response is not valid JSON.');}
+  }
   const evidence={
     checkedAt:new Date(scheduledAt).toISOString(),
     target:origin,
-    checks:[home,robots,sitemap].map(item=>({path:item.path,status:item.status,ok:item.ok,contentType:item.contentType,durationMs:item.durationMs,error:item.error||undefined})),
+    checks:[home,robots,sitemap,portfolio].map(item=>({path:item.path,status:item.status,ok:item.ok,contentType:item.contentType,durationMs:item.durationMs,error:item.error||undefined})),
     findings
   };
   if(env.MAP132_KV)await env.MAP132_KV.put('agent-monitor/last-check',JSON.stringify(evidence),{expirationTtl:60*60*24*14});
@@ -177,7 +191,7 @@ async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
     'AUTONOMOUS MAP132 DIGITALS WEBSITE OPERATIONS CHECK.',
     'Use the evidence below as the only verified live-site observations. Do not invent browser, Lighthouse, security-scan, or code-inspection results.',
     'Delegate bounded follow-up work to the existing specialists: website_qa, seo_discovery, design_research, quota_guard. Use quota_guard when checking free limits. No production changes, deployment, paid services, or credential access.',
-    'Verified homepage, robots.txt, and sitemap.xml endpoint checks are included below.',
+    'Verified homepage HTML, robots.txt, sitemap.xml, and public portfolio API checks are included below.',
     findings.length?'Verified monitor findings:':'No deterministic endpoint failures were detected; still perform a bounded QA/SEO/design review and clearly label anything not verified.',
     JSON.stringify(evidence).slice(0,2100)
   ].join(' ');
