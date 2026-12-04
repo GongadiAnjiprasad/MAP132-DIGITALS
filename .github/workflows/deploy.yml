@@ -52,7 +52,7 @@ jobs:
       - name: Validate Cloudflare Worker bundle
         run: npx --yes wrangler@4 deploy --dry-run
       - name: Deploy isolated preview Worker
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && vars.MAP132_ENABLE_PREVIEW_DEPLOY == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
