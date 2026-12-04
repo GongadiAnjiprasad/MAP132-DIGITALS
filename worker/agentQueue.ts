@@ -228,7 +228,7 @@ export class AgentQueue extends DurableObject<any> {
     });
     if (!budget) {
       this.ctx.storage.sql.exec(
-        "UPDATE agent_tasks SET status = 'waiting_for_free_quota', lease_until = 0, next_run_at = ?, error = 'Daily agent allowance reached; waiting for UTC reset.', updated_at = ? WHERE id = ?",
+        "UPDATE agent_tasks SET status = 'waiting_for_free_quota', attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END, lease_until = 0, next_run_at = ?, error = 'Daily agent allowance reached; waiting for UTC reset.', updated_at = ? WHERE id = ?",
         nextUtcReset(now), now, task.id
       );
       await this.scheduleNext();
@@ -305,7 +305,7 @@ export class AgentQueue extends DurableObject<any> {
     } catch (inferenceError) {
       const detail = String(inferenceError instanceof Error ? inferenceError.message : inferenceError);
       if (/daily.*limit|quota.*exceed|neurons.*exceed|free.*limit|billing|upgrade|out of capacity|capacity|too many requests|429|5035/i.test(detail)) {
-        await this.waitForQuota(task, detail);
+        await this.blockProviderQuota(task, detail);
         return;
       }
       // One provider attempt per task: no fallback inference and no automatic retry.
@@ -331,15 +331,20 @@ export class AgentQueue extends DurableObject<any> {
       failed ? "failed" : "completed", summary, JSON.stringify({ stage: failed ? "agents_finished_with_errors" : "all_agents_completed", childCount: children.length }), Date.now(), parentId);
   }
 
-  private async waitForQuota(task: QueueTask, detail: string) {
-    const next = nextUtcReset();
+  private async blockProviderQuota(task: QueueTask, detail: string) {
+    // A provider quota rejection is not automatically retried after reset:
+    // the account-level allowance is not observable here, and repeated calls
+    // could create unbounded or duplicate usage. An admin must verify quota
+    // before explicitly using the existing manual retry action.
+    const now = Date.now();
     this.ctx.storage.sql.exec(
-      "UPDATE agent_tasks SET status = 'waiting_for_free_quota', lease_until = 0, next_run_at = ?, error = ?, checkpoint = ?, updated_at = ? WHERE id = ?",
-      next, detail.slice(0, 1000), JSON.stringify({ stage: "waiting_for_free_quota" }), Date.now(), task.id
+      "UPDATE agent_tasks SET status = 'failed', lease_until = 0, error = ?, checkpoint = ?, updated_at = ? WHERE id = ?",
+      ("Provider quota rejected the inference. Automatic retry is disabled; verify free account quota before a manual retry. " + detail).slice(0, 1000),
+      JSON.stringify({ stage: "provider_quota_blocked", automaticRetry: false }),
+      now,
+      task.id
     );
-    await this.ctx.storage.setAlarm(next);
     if (task.parentId) await this.updateParent(task.parentId);
-    // A quota-paused task must not postpone unrelated queued work until tomorrow.
     await this.scheduleNext();
   }
 
