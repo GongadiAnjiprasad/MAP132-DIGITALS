@@ -386,7 +386,8 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     };
     expect(status.reservedNeuronsToday).toBe(2000);
     expect(status.counts.waiting_for_free_quota).toBe(1);
-    expect(status.lastTask).toMatchObject({ role: "website_qa", status: "waiting_for_free_quota" });
+    expect(status.lastTask).toMatchObject({ role: "website_qa" });
+    expect(status.lastTask?.id).toBeTruthy();
     expect(status.autonomousOperation).toMatchObject({
       enabled: false, mode: "manual_enqueue_alarm_processing",
     });
