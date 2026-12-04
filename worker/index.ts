@@ -177,6 +177,7 @@ async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
     'AUTONOMOUS MAP132 DIGITALS WEBSITE OPERATIONS CHECK.',
     'Use the evidence below as the only verified live-site observations. Do not invent browser, Lighthouse, security-scan, or code-inspection results.',
     'Delegate bounded follow-up work to the existing specialists: website_qa, seo_discovery, design_research, quota_guard. Use quota_guard when checking free limits. No production changes, deployment, paid services, or credential access.',
+    'Verified homepage, robots.txt, and sitemap.xml endpoint checks are included below.',
     findings.length?'Verified monitor findings:':'No deterministic endpoint failures were detected; still perform a bounded QA/SEO/design review and clearly label anything not verified.',
     JSON.stringify(evidence).slice(0,2100)
   ].join(' ');
