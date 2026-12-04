@@ -66,12 +66,18 @@ jobs:
         run: |
           set -euo pipefail
           status_code="$(curl -sS -o /tmp/agent-status.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agents/status")"
+          echo "Agent status HTTP: $status_code"
+          cat /tmp/agent-status.json
           test "$status_code" = "200"
           node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("/tmp/agent-status.json","utf8")); if(data.statusApiAvailable!==true || data.available!==false || data.enabled!==false || !data.counts || typeof data.dailyAgentNeuronCap!=="number") process.exit(1);'
           queue_status_code="$(curl -sS -o /tmp/agent-queue-status.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agent-queue/status")"
+          echo "Queue status HTTP: $queue_status_code"
+          cat /tmp/agent-queue-status.json
           test "$queue_status_code" = "200"
           node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("/tmp/agent-queue-status.json","utf8")); if(data.statusApiAvailable!==true || data.available!==false || data.enabled!==false || !data.counts) process.exit(1);'
           tasks_code="$(curl -sS -o /tmp/agent-tasks.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agent-queue/tasks")"
+          echo "Task history HTTP: $tasks_code"
+          cat /tmp/agent-tasks.json
           test "$tasks_code" = "200"
           node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("/tmp/agent-tasks.json","utf8")); if(!Array.isArray(data.tasks)) process.exit(1);'
           verify_code="$(curl -sS -o /tmp/agent-verify.json -w '%{http_code}' -X POST "$PREVIEW_BASE_URL/api/agents/verify")"
