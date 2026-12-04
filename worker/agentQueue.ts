@@ -269,6 +269,7 @@ export class AgentQueue extends DurableObject<any> {
     const runModel = async () => {
       // Deterministic simulation is confined to the isolated local test runtime.
       if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
+        if (task.role === "coordinator" && task.prompt.includes("[TEST:malformed-plan]")) return { response: "This is intentionally not JSON." };
         if (task.role === "coordinator") return { response: JSON.stringify({ tasks: [
           { role: "website_qa", prompt: "Review the requested work and report verified quality findings." },
           { role: "design_research", prompt: "Research one relevant design improvement and report evidence." }
