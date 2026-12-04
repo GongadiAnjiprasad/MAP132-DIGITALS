@@ -8,7 +8,7 @@ binding = "MAP132_KV"
 id = "132f9ac025434a89a7d73a83328e20bf"
 
 [vars]
-AGENT_AI_ENABLED = "false"
+AGENT_AI_ENABLED = "true"
 
 [ai]
 binding = "AI"
