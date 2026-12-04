@@ -21,7 +21,7 @@ test("diagnostics are read-only and do not invoke AI", async () => {
       "/robots.txt": { body: "User-agent: *\nAllow: /" },
       "/sitemap.xml": { body: "<urlset></urlset>" }
     }),
-    MAP132_KV: {},
+    MAP132_KV: { get: async key => { assert.equal(key, "__map132_agent_diagnostics_probe__"); return null; } },
     AGENT_QUEUE: {
       idFromName: () => "queue",
       get: () => ({ fetch: async () => new Response(JSON.stringify({ available: false, counts: {}, dailyAgentNeuronCap: 2000, reservedNeuronsToday: 0 }), { headers: { "content-type": "application/json" } }) })
@@ -33,6 +33,7 @@ test("diagnostics are read-only and do not invoke AI", async () => {
   assert.equal(result.aiInferenceInvoked, false);
   assert.equal(result.storageWritten, false);
   assert.equal(aiCalls, 0);
+  assert.ok(result.checks.some(check => check.id === "kv_connectivity" && check.status === "pass"));
   assert.equal(result.status, "limited");
   assert.ok(result.checks.some(check => check.id === "seo_title" && check.status === "pass"));
   assert.ok(result.checks.some(check => check.id === "seo_description" && check.status === "pass"));
@@ -51,4 +52,21 @@ test("missing static assets and broken SEO metadata are reported", async () => {
   assert.ok(result.checks.some(check => check.id === "seo_description" && check.status === "fail"));
   assert.ok(result.checks.some(check => check.id === "robots_txt" && check.status === "warn"));
   assert.equal(result.aiInferenceInvoked, false);
+});
+
+
+test("KV connectivity failure is reported without failing open or writing storage", async () => {
+  let writes = 0;
+  const result = await runAgentDiagnostics({
+    MAP132_KV: {
+      get: async () => { throw new Error("KV unavailable"); },
+      put: async () => { writes++; }
+    },
+    AGENT_AI_ENABLED: "false"
+  }, "https://example.test/api/agent-diagnostics");
+
+  assert.ok(result.checks.some(check => check.id === "kv_connectivity" && check.status === "warn"));
+  assert.equal(result.aiInferenceInvoked, false);
+  assert.equal(result.storageWritten, false);
+  assert.equal(writes, 0);
 });
