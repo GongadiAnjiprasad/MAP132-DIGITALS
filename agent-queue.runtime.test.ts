@@ -154,11 +154,12 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
       const url = String(input);
       if (url.endsWith("/robots.txt")) return new Response("User-agent: *" + "\n" + "Allow: /" + "\n" + "Sitemap: https://map132-digitals.anji-gongadi.workers.dev/sitemap.xml", { status: 200, headers: { "Content-Type": "text/plain" } });
       if (url.endsWith("/sitemap.xml")) return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://map132-digitals.anji-gongadi.workers.dev/</loc></url></urlset>', { status: 200, headers: { "Content-Type": "application/xml" } });
-      return new Response('<html><head><title>MAP132 DIGITALS</title><meta name="description" content="Cinematic video editing studio"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>OK</body></html>', { status: 200, headers: { "Content-Type": "text/html" } });
+      if (url.endsWith("/api/portfolio")) return new Response(JSON.stringify({ content: { items: [] } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      return new Response('<html><head><title>MAP132 DIGITALS</title><meta name="description" content="Cinematic video editing studio"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="canonical" href="https://map132-digitals.anji-gongadi.workers.dev/"></head><body>OK</body></html>', { status: 200, headers: { "Content-Type": "text/html" } });
     });
     vi.stubGlobal("fetch", mockFetch);
     await worker.scheduled({ cron: "*/30 * * * *", scheduledTime: Date.now() }, env);
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
     const stub = queueStub();
     const queued = await stub.fetch(new Request("https://agent-queue/tasks"));
     const data = await queued.json() as { tasks: Array<{ role: string; status: string; prompt: string }> };
