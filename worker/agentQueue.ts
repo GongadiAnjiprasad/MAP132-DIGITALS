@@ -102,9 +102,10 @@ export class AgentQueue extends DurableObject<any> {
       return json({ tasks: rows.map(parseTask) });
     }
     if (request.method === "POST" && path === "/tasks") return this.enqueue(request);
-    const match = path.match(/^\/tasks\/([a-f0-9-]+)\/(retry|checkpoint)$/);
+    const match = path.match(/^\/tasks\/([a-f0-9-]+)\/(retry|checkpoint|cancel)$/);
     if (request.method === "POST" && match) {
       if (match[2] === "retry") return this.retry(match[1]);
+      if (match[2] === "cancel") return this.cancel(match[1]);
       return this.checkpoint(match[1], request);
     }
     return json({ error: "Not found" }, 404);
@@ -159,6 +160,51 @@ export class AgentQueue extends DurableObject<any> {
       checkpoint, Date.now(), id
     );
     return json({ saved: true });
+  }
+
+  private async cancel(id: string) {
+    const result = this.ctx.storage.transactionSync(() => {
+      const task = this.ctx.storage.sql.exec("SELECT id, parent_id, status FROM agent_tasks WHERE id = ?", id).toArray()[0] as any;
+      if (!task) return { kind: "missing" as const };
+      const status = String(task.status);
+      if (status === "running") return { kind: "running" as const };
+      if (["completed", "failed", "cancelled"].includes(status)) return { kind: "terminal" as const, status };
+
+      if (status === "delegated") {
+        const children = this.ctx.storage.sql.exec(
+          "SELECT status FROM agent_tasks WHERE parent_id = ?", id
+        ).toArray();
+        if (children.some((child: any) => String(child.status) === "running")) return { kind: "running" as const };
+        const now = Date.now();
+        this.ctx.storage.sql.exec(
+          "UPDATE agent_tasks SET status = 'cancelled', lease_until = 0, error = 'Cancelled by admin before execution.', checkpoint = ?, updated_at = ? WHERE parent_id = ? AND status IN ('queued','retry_wait','waiting_for_free_quota')",
+          JSON.stringify({ stage: "cancelled_before_execution" }), now, id
+        );
+        this.ctx.storage.sql.exec(
+          "UPDATE agent_tasks SET status = 'cancelled', lease_until = 0, error = '', output = 'Cancelled by admin before remaining specialist work started.', checkpoint = ?, updated_at = ? WHERE id = ? AND status = 'delegated'",
+          JSON.stringify({ stage: "cancelled", childCount: children.length }), now, id
+        );
+        return { kind: "cancelled" as const, status: "cancelled" };
+      }
+
+      if (!["queued", "retry_wait", "waiting_for_free_quota"].includes(status)) {
+        return { kind: "not_cancellable" as const, status };
+      }
+      const now = Date.now();
+      this.ctx.storage.sql.exec(
+        "UPDATE agent_tasks SET status = 'cancelled', lease_until = 0, error = 'Cancelled by admin before inference started.', checkpoint = ?, updated_at = ? WHERE id = ? AND status IN ('queued','retry_wait','waiting_for_free_quota')",
+        JSON.stringify({ stage: "cancelled_before_execution" }), now, id
+      );
+      return { kind: "cancelled" as const, status: "cancelled", parentId: String(task.parent_id || "") };
+    });
+
+    if (result.kind === "missing") return json({ error: "Task not found." }, 404);
+    if (result.kind === "running") return json({ error: "Task or delegated child is already running; inference cannot be cancelled safely." }, 409);
+    if (result.kind === "not_cancellable") return json({ error: "Task cannot be cancelled from status: " + result.status }, 409);
+    if (result.kind === "terminal") return json({ cancelled: false, changed: false, status: result.status });
+    if (result.parentId) await this.updateParent(result.parentId);
+    await this.scheduleNext();
+    return json({ cancelled: true, changed: true, status: "cancelled" });
   }
 
   private async retry(id: string) {
@@ -332,11 +378,14 @@ export class AgentQueue extends DurableObject<any> {
 
   private async updateParent(parentId: string) {
     const children = this.ctx.storage.sql.exec("SELECT role, status, output, error FROM agent_tasks WHERE parent_id = ? ORDER BY created_at ASC", parentId).toArray();
-    if (!children.length || children.some((child: any) => !["completed", "failed"].includes(String(child.status)))) return;
+    if (!children.length || children.some((child: any) => !["completed", "failed", "cancelled"].includes(String(child.status)))) return;
+    const cancelled = children.some((child: any) => child.status === "cancelled");
     const failed = children.some((child: any) => child.status === "failed");
-    const summary = children.map((child: any) => String(child.role) + ": " + (child.status === "completed" ? String(child.output) : String(child.error))).join("\n\n").slice(0, 50000);
+    const summary = children.map((child: any) => String(child.role) + ": " +
+      (child.status === "completed" ? String(child.output) : child.status === "cancelled" ? "Cancelled before execution." : String(child.error))).join("\n\n").slice(0, 50000);
+    const finalStatus = cancelled ? "cancelled" : failed ? "failed" : "completed";
     this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = ?, output = ?, checkpoint = ?, updated_at = ? WHERE id = ? AND status = 'delegated'",
-      failed ? "failed" : "completed", summary, JSON.stringify({ stage: failed ? "agents_finished_with_errors" : "all_agents_completed", childCount: children.length }), Date.now(), parentId);
+      finalStatus, summary, JSON.stringify({ stage: finalStatus === "completed" ? "all_agents_completed" : "agents_finished_with_" + finalStatus, childCount: children.length }), Date.now(), parentId);
   }
 
   private async blockProviderQuota(task: QueueTask, detail: string) {
