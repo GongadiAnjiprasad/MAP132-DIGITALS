@@ -103,6 +103,28 @@ export class AgentQueue extends DurableObject<any> {
     }
     if (request.method === "POST" && path === "/tasks") return this.enqueue(request);
     // Test-only fault injection; unreachable unless the isolated local test flag is enabled.
+    if (request.method === "POST" && path === "/__test/seed-old-history") {
+      if (this.env.AGENT_QUEUE_TEST_MODE !== "true") return json({ error: "Not found" }, 404);
+      const now = Date.now();
+      const old = now - 31 * 24 * 60 * 60 * 1000;
+      const parentId = crypto.randomUUID();
+      const childId = crypto.randomUUID();
+      this.ctx.storage.transactionSync(() => {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, '', 'coordinator', 'old test parent', 'completed', 1, ?, ?, ?)",
+          parentId, old, old, old
+        );
+        this.ctx.storage.sql.exec(
+          "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, ?, 'website_qa', 'old test child', 'completed', 1, ?, ?, ?)",
+          childId, parentId, old, old, old
+        );
+        this.ctx.storage.sql.exec(
+          "INSERT INTO agent_daily_budget (day, reserved_neurons) VALUES (?, 200)",
+          new Date(old).toISOString().slice(0, 10)
+        );
+      });
+      return json({ parentId, childId });
+    }
     if (request.method === "POST" && path === "/__test/expire-lease") {
       if (this.env.AGENT_QUEUE_TEST_MODE !== "true") return json({ error: "Not found" }, 404);
       let body: any;
@@ -173,6 +195,7 @@ export class AgentQueue extends DurableObject<any> {
     }
     if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) return json({ error: "AI execution is disabled until the zero-cost account and quota settings are verified. Task was not queued." }, 503);
     const now = Date.now();
+    this.pruneHistory(now);
     const id = crypto.randomUUID();
     this.ctx.storage.sql.exec(
       "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, '', ?, ?, 'queued', 0, ?, ?, ?)",
@@ -180,6 +203,18 @@ export class AgentQueue extends DurableObject<any> {
     );
     await this.ctx.storage.setAlarm(now + 1000);
     return json({ accepted: true, id, status: "queued" }, 202);
+  }
+
+  private pruneHistory(now = Date.now()) {
+    const taskCutoff = now - 30 * 24 * 60 * 60 * 1000;
+    const budgetCutoff = new Date(now - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec(
+        "DELETE FROM agent_tasks WHERE created_at < ? AND status IN ('completed','failed','cancelled') AND (parent_id = '' OR parent_id IN (SELECT id FROM agent_tasks WHERE parent_id = '' AND created_at < ? AND status IN ('completed','failed','cancelled')))",
+        taskCutoff, taskCutoff
+      );
+      this.ctx.storage.sql.exec("DELETE FROM agent_daily_budget WHERE day < ?", budgetCutoff);
+    });
   }
 
   private async checkpoint(id: string, request: Request) {
