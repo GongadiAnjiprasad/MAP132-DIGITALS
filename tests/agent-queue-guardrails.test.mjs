@@ -16,7 +16,7 @@ test("agent execution is limited to verified Workers AI free-compatible models",
   assert.match(source, /@cf\/zai-org\/glm-4\.7-flash/);
   assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
   assert.match(source, /RESERVED_NEURONS_PER_TASK = 200/);
-  assert.match(source, /MAX_OUTPUT_TOKENS = 192/);
+  assert.match(source, /MAX_OUTPUT_TOKENS = 512/);
   assert.match(source, /chat_template_kwargs: \{ enable_thinking: false \}/);
   assert.match(source, /₹0 only/);
   assert.doesNotMatch(source, /OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY/);
@@ -65,4 +65,13 @@ test("CI never calls live Workers AI or claims a quota reservation", () => {
   assert.doesNotMatch(workflow, /wrangler\.agent-test\.toml|verify-agent-runtime|check-workers-ai-quota/);
   assert.doesNotMatch(workflow, /Verify one real Workers AI inference|Verify one bounded task on the isolated preview agent queue/);
   assert.match(workflow, /Deploy isolated preview Worker/);
+});
+
+test("scheduled website monitoring feeds the existing private coordinator with deduplicated evidence", () => {
+  assert.match(worker, /runAutonomousWebsiteMonitor/);
+  assert.match(worker, /agent-monitor\\/last-check/);
+  assert.match(worker, /controller\\.cron==='\\*\\/30 \\* \\* \\* \\*'/);
+  assert.match(source, /scheduledMonitor/);
+  assert.match(source, /agent_monitor_state/);
+  assert.match(source, /6 \\* 60 \\* 60 \* 1000/);
 });
