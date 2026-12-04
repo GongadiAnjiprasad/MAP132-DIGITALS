@@ -372,13 +372,26 @@ function blockedResponse(): Response {
 }
 
 async function readAgentStatus(env: Env): Promise<Record<string, unknown>> {
-  if (!env.AGENT_QUEUE || !env.AI || env.AGENT_AI_ENABLED !== "true") {
-    return { enabled: false, reason: "Agent runtime is not bound in this preview." };
-  }
+  const unavailable = (reason: string) => ({
+    statusApiAvailable: false,
+    available: false,
+    enabled: false,
+    reason,
+    provider: "Cloudflare Workers AI",
+    model: "@cf/zai-org/glm-4.7-flash",
+    dailyAgentNeuronCap: 2000,
+    reservedNeuronsToday: 0,
+    budgetBasis: "Application-side reservation estimate only; not an account-wide Cloudflare AI usage meter.",
+    counts: {},
+    lastTask: null,
+    preview: true,
+    readOnly: true,
+  });
+  if (!env.AGENT_QUEUE) return unavailable("The isolated preview queue binding is missing.");
+
   const stub = env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName("map132-preview-agent-proof"));
-  // The preview shell and its status API must never wait indefinitely on a
-  // Durable Object cold start or a stalled queue request. This is a read-only
-  // status check: timing out must not enqueue work or invoke Workers AI.
+  // Queue health/history are independent of whether inference is enabled.
+  // Preview must report a healthy read-only queue while keeping AI execution paused.
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
@@ -392,20 +405,24 @@ async function readAgentStatus(env: Env): Promise<Record<string, unknown>> {
       timeout,
     ]);
     if (!statusResponse.ok || !tasksResponse.ok) {
-      return { enabled: false, reason: "Agent queue status is unavailable. Use Refresh status to retry." };
+      return unavailable("The isolated queue responded with an error. Use Refresh status to retry.");
     }
     const status = await statusResponse.json() as Record<string, unknown>;
     const taskPayload = await tasksResponse.json() as { tasks?: Array<Record<string, unknown>> };
     const task = taskPayload.tasks?.[0];
+    const available = Boolean(env.AI) && env.AGENT_AI_ENABLED === "true" && status.available === true;
     return {
-      enabled: status.available === true,
-      provider: status.provider,
-      model: status.primaryModel,
-      dailyAgentNeuronCap: status.dailyAgentNeuronCap,
-      reservedNeuronsToday: status.reservedNeuronsToday,
-      budgetBasis: status.budgetBasis,
+      statusApiAvailable: true,
+      available,
+      enabled: available,
+      reason: available ? "" : "AI execution is intentionally disabled in this isolated preview; read-only queue status and history are available.",
+      provider: status.provider || "Cloudflare Workers AI",
+      model: status.primaryModel || "@cf/zai-org/glm-4.7-flash",
+      dailyAgentNeuronCap: status.dailyAgentNeuronCap || 2000,
+      reservedNeuronsToday: status.reservedNeuronsToday || 0,
+      budgetBasis: status.budgetBasis || "Application-side reservation estimate only; not an account-wide Cloudflare AI usage meter.",
       counts: status.counts || {},
-      policy: status.policy,
+      policy: status.policy || "₹0 only; no paid providers, paid fallback, or automatic upgrades",
       lastTask: task ? {
         id: task.id, role: task.role, status: task.status,
         output: task.output, error: task.error,
@@ -415,10 +432,7 @@ async function readAgentStatus(env: Env): Promise<Record<string, unknown>> {
       readOnly: true,
     };
   } catch (error) {
-    return {
-      enabled: false,
-      reason: error instanceof Error ? error.message : "Agent queue status could not be loaded.",
-    };
+    return unavailable(error instanceof Error ? error.message : "Agent queue status could not be loaded.");
   } finally {
     if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
@@ -464,7 +478,7 @@ export default {
     if (url.pathname === "/api/agent-queue/status" && request.method === "GET") {
       const status = await readAgentStatus(env);
       return Response.json(status, {
-        status: status.enabled === true ? 200 : 503,
+        status: status.statusApiAvailable === true ? 200 : 503,
         headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "isolated-agent-health-readonly" },
       });
     }
