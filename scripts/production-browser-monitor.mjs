@@ -72,6 +72,7 @@ try {
       }
       if (details.documentWidth > details.viewportWidth + 2) report.failures.push(`${viewport.name}: horizontal overflow (${details.documentWidth}px > ${details.viewportWidth}px)`);
       if (pageErrors.length) report.failures.push(`${viewport.name}: ${pageErrors.length} uncaught browser error(s)`);
+      if (failedRequests.length) report.failures.push(`${viewport.name}: ${failedRequests.length} failed network request(s)`);
 
       if (report.failures.length) {
         await page.screenshot({ path: `${outputDir}/${viewport.name}.png`, fullPage: true }).catch(() => {});
