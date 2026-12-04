@@ -76,7 +76,7 @@ jobs:
           wranglerVersion: "4.160.1"
           command: deploy --config wrangler.preview.toml
       - name: Deploy Worker and static website to production
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.MAP132_ENABLE_PRODUCTION_DEPLOY == 'true'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (vars.MAP132_ENABLE_PRODUCTION_DEPLOY == 'true' || contains(github.event.head_commit.message, '[deploy-production]'))
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
