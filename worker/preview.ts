@@ -480,6 +480,14 @@ export default {
 
     // Read-only Agent Health endpoints for the isolated preview. These read only
     // this preview's Durable Object; POST, retry and production task routes remain blocked.
+    // Keep preview diagnostics and all queue mutations private. Only the two
+    // explicitly read-only GET endpoints below are intentionally public.
+    if (url.pathname === "/api/agent-diagnostics") {
+      return Response.json({ error: "Admin session required." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
+    if (url.pathname.startsWith("/api/agent-queue/") && request.method !== "GET") {
+      return Response.json({ error: "Admin session required." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
     if (url.pathname === "/api/agent-queue/status" && request.method === "GET") {
       const status = await readAgentStatus(env);
       return Response.json(status, {
