@@ -9,8 +9,8 @@ type DiagnosticEnv = {
   ASSETS?: { fetch(request: Request): Promise<Response> };
   MAP132_KV?: unknown;
   AGENT_QUEUE?: {
-    idFromName(name: string): unknown;
-    get(id: unknown): { fetch(request: Request): Promise<Response> };
+    idFromName(name: string): any;
+    get(id: any): { fetch(request: Request): Promise<Response> };
   };
   AI?: unknown;
   AGENT_AI_ENABLED?: string;
