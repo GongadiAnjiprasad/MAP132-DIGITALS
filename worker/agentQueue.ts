@@ -339,6 +339,8 @@ export class AgentQueue extends DurableObject<any> {
     );
     await this.ctx.storage.setAlarm(next);
     if (task.parentId) await this.updateParent(task.parentId);
+    // A quota-paused task must not postpone unrelated queued work until tomorrow.
+    await this.scheduleNext();
   }
 
   private async retryOrFail(task: QueueTask, detail: string) {

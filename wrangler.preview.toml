@@ -14,7 +14,7 @@ run_worker_first = ["/api/*", "/media/*"]
 
 # Preview-only AI agent proof. This namespace is isolated from production resources.
 [vars]
-AGENT_AI_ENABLED = "true"
+AGENT_AI_ENABLED = "false"
 
 [ai]
 binding = "AI"

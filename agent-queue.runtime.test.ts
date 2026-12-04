@@ -278,4 +278,24 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(result.checks.some(check => check.id === "queue_status")).toBe(true);
   });
 
+
+
+  it("continues processing unrelated queued work after one task hits provider quota", async () => {
+    const cookie = await loginCookie();
+    const pausedResponse = await enqueue(cookie, "[TEST:quota] Pause this task for quota.");
+    const pausedBody = await pausedResponse.json() as { id: string };
+    const queuedResponse = await enqueue(cookie, "Process this unrelated task after the quota pause.");
+    const queuedBody = await queuedResponse.json() as { id: string };
+    const stub = queueStub();
+
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const response = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; output: string }> };
+    expect(data.tasks.find(item => item.id === pausedBody.id)?.status).toBe("waiting_for_free_quota");
+    const unrelated = data.tasks.find(item => item.id === queuedBody.id);
+    expect(unrelated?.status).toBe("completed");
+    expect(unrelated?.output).toContain("LOCAL TEST MOCK");
+  });
 });
