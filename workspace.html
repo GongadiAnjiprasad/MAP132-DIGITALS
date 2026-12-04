@@ -288,42 +288,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .workspace-page-links{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}.workspace-page-link{min-height:38px;padding:9px 16px;border:1px solid transparent;border-radius:999px;background:transparent;color:#c8c5bd;font-size:11px;font-weight:700;letter-spacing:.04em}.workspace-page-link:hover{border-color:var(--line);color:var(--ink);background:#ffffff08}.workspace-page-link.active{background:var(--gold);border-color:var(--gold);color:#17130f;box-shadow:0 4px 16px #d7b4772b}
 .workspace-private-mark{font-size:9px;letter-spacing:.13em;color:var(--gold);white-space:nowrap}.workspace-home-page{min-height:55vh}.workspace-home-page .welcome{padding:clamp(48px,8vw,100px) 0 36px}.workspace-home-page .welcome h1{max-width:850px}
 .workspace-home-page[hidden],.resource-panel[hidden]{display:none!important}
-@media(max-width:760px){.workspace-page-nav{position:relative;flex-wrap:wrap;padding:12px}.workspace-page-brand{flex:1}.workspace-private-mark{order:2;width:100%;padding:2px 4px}.workspace-page-links{order:3;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.workspace-page-link{padding:9px 5px;font-size:10px}}
+@media(max-width:760px){.workspace-page-nav{position:relative;flex-wrap:wrap;padding:12px}.workspace-page-brand{flex:1}.workspace-private-mark{order:2;width:100%;padding:2px 4px}.workspace-page-links{order:3;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.workspace-page-link{padding:9px 5px;font-size:10px}}
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <nav class="workspace-page-nav" aria-label="Workspace pages">
  <a class="workspace-page-brand" href="?workspacePage=home" data-workspace-link="home">MAP<span>132</span> <small>DIGITALS</small></a>
  <div class="workspace-page-links">
   <button type="button" class="workspace-page-link active" data-workspace-page="home" aria-current="page">Home</button>
   <button type="button" class="workspace-page-link" data-workspace-page="my-drive" data-resource-view="my-drive">My Drive</button>
-  <button type="button" class="workspace-page-link ai-command-tab" id="aiCommandCenterTab" data-workspace-page="agent-health" data-resource-view="ai-command-center">Agent Health</button>
  </div>
  <span class="workspace-private-mark">PRIVATE WORKSPACE</span>
 </nav>
 <section class="workspace-home-page" id="workspaceHomePage" data-workspace-page-panel="home">
- <section class="welcome"><div class="kicker">MAP132 · PRIVATE CREATOR AREA</div><h1>Your creative control room.</h1><p>One private space for your creative resources and workspace health. Choose a page to continue your work.</p></section>
+ <section class="welcome"><div class="kicker">MAP132 · PRIVATE CREATOR AREA</div><h1>Your creative control room.</h1><p>Your private space for creative resources. Choose a page to continue your work.</p></section>
 
-</section>
-
-<section class="ai-command-panel resource-panel" id="aiCommandCenterPanel" data-resource-panel="ai-command-center" data-workspace-page-panel="agent-health" hidden>
- <div class="ai-command-head"><div><div class="kicker">MAP132 · PRIVATE WORKSPACE</div><h2>AI Command Center</h2><p>Tell MAP132 what you want done. The coordinator will organise the work and show you a simple result.</p></div><span class="ai-private-pill">PRIVATE</span></div>
- <div class="ai-command-notice" role="status"><strong id="aiCommandCenterAccess">Checking private access…</strong><span id="aiCommandCenterRuntime">Your work stays inside the private Editor Workspace.</span></div>
- <div class="ai-command-stats" aria-label="Agent health status"><article><small>AI EXECUTION</small><strong id="agentHealthExecution">Checking…</strong><span id="agentHealthExecutionDetail">Checking runtime</span></article><article><small>QUEUE</small><strong id="agentHealthQueue">Checking…</strong><span id="agentHealthQueueDetail">Checking backend</span></article><article><small>LAST TASK</small><strong id="agentHealthLastTask">No tasks yet</strong><span id="agentHealthLastTaskDetail">Task history is loading</span></article><article><small>INTERNAL RESERVE ESTIMATE</small><strong id="agentHealthBudget">Checking…</strong><span id="agentHealthBudgetDetail">Daily reserve cap</span></article></div>
- <section class="ai-queue-panel" aria-labelledby="agentMonitorTitle">
-  <div class="ai-queue-head"><div><h3 id="agentMonitorTitle">Autonomous website monitor</h3><p>Scheduled checks and agent intake from the live website. This panel is evidence-based.</p></div><span class="ai-private-pill" id="agentMonitorStatus">Checking…</span></div>
-  <div class="ai-queue-meta" id="agentMonitorSummary" role="status">Loading latest scheduled check…</div>
-  <div class="ai-queue-meta" id="agentMonitorFindings"></div>
- </section>
- <section class="ai-queue-panel" aria-labelledby="aiQueueTitle">
-  <div class="ai-queue-head"><div><h3 id="aiQueueTitle">Your tasks</h3><p>Only the task and its result are shown here.</p></div><button type="button" id="aiQueueRefresh">Refresh</button></div>
-  <form class="ai-queue-form" id="aiQueueForm" hidden>
-   <select id="aiQueueRole" aria-label="Task coordinator" hidden><option value="coordinator" selected>Coordinator</option></select>
-   <label for="aiQueuePrompt">What should MAP132 work on?</label>
-   <textarea id="aiQueuePrompt" maxlength="3000" required placeholder="Example: Check my website on mobile and tell me what needs improvement…" aria-label="Describe your task"></textarea>
-   <button type="submit" class="primary" id="aiQueueSubmit">Start task</button>
-  </form>
-  <div class="ai-queue-meta" id="aiQueueStatus" role="status">Checking private workspace…</div>
-  <div class="ai-queue-list" id="aiQueueTasks"><p class="ai-empty">Your recent tasks will appear here.</p></div>
- </section>
 </section>
 
 
@@ -351,138 +328,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 </main><script>
 // Website-style page navigation contained entirely inside the private workspace.
-(()=>{const links=[...document.querySelectorAll('[data-workspace-page]')],panels=[...document.querySelectorAll('[data-workspace-page-panel]')];if(!links.length||!panels.length)return;const allowed=new Set(['home','my-drive','agent-health']);function render(page){if(!allowed.has(page))page='home';links.forEach(b=>{const active=b.dataset.workspacePage===page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});panels.forEach(p=>{p.hidden=p.dataset.workspacePagePanel!==page});document.title=(page==='home'?'Home':page==='my-drive'?'My Drive':'Agent Health')+' · MAP132 DIGITALS Workspace';window.scrollTo(0,0);}function navigate(page,push=true){if(!allowed.has(page))page='home';if(push){const url=new URL(location.href);url.searchParams.set('workspacePage',page);history.pushState({workspacePage:page},'',url)}render(page)}document.addEventListener('click',event=>{const link=event.target.closest('[data-workspace-page]');if(link){event.preventDefault();navigate(link.dataset.workspacePage,true)}});window.addEventListener('popstate',()=>render(new URLSearchParams(location.search).get('workspacePage')||'home'));const initial=new URLSearchParams(location.search).get('workspacePage')||'home';render(initial);})();
-</script><script>
-// Show the AI Command Center tab only for a valid MAP132 admin session.
-// The isolated preview has a preview-only, read-only marker endpoint; production does not.
-(async()=>{
- const tab=document.getElementById('aiCommandCenterTab');
- const panel=document.getElementById('aiCommandCenterPanel');
- const access=document.getElementById('aiCommandCenterAccess');
- const runtime=document.getElementById('aiCommandCenterRuntime');
- if(!tab||!panel)return;
- // Keep the Agent Health entry discoverable; private task data remains session-gated by the API.
- tab.hidden=false;
- const reveal=(mode)=>{
-  tab.hidden=false;
-  if(mode==='preview'){
-   access.textContent='ISOLATED PREVIEW · UI REVIEW ONLY';
-   runtime.textContent='No production data, admin actions or AI execution are available in this preview.';
-  }else{
-   access.textContent='ADMIN SESSION VERIFIED';
-   runtime.textContent='Private durable task queue connected after deployment. Tasks can pause safely at free limits and resume after reset; daily recurring jobs are not enabled yet.';
-  }
- };
- try{
-  const session=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});
-  if(session.ok){const data=await session.json();if(data.authenticated===true){reveal('admin');return;}}
- }catch{}
- try{
-  const preview=await fetch('/api/_workspace-preview',{cache:'no-store'});
-  if(preview.ok){const data=await preview.json();if(data.preview===true){reveal('preview');return;}}
- }catch{}
- access.textContent='ADMIN SESSION REQUIRED';
- runtime.textContent='Sign in through the protected Dashboard, then reopen Agent Health to view private task details.';
- panel.hidden=true;
-})();
-</script>
-<script src="my-drive-resource-manager.js" defer></script><script>
-// Private, admin-only task queue controls. Preview remains read-only.
-(()=> {
- const form=document.getElementById('aiQueueForm');
- const role=document.getElementById('aiQueueRole');
- const prompt=document.getElementById('aiQueuePrompt');
- const submit=document.getElementById('aiQueueSubmit');
- const refresh=document.getElementById('aiQueueRefresh');
- const status=document.getElementById('aiQueueStatus');
- const list=document.getElementById('aiQueueTasks');
- if(!form||!status||!list)return;
- const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
- const setStatus=value=>{status.textContent=value;};
- const formatAgentReport=value=>{
-  const raw=String(value??'');let report=null;
-  try{report=JSON.parse(raw);}catch{}
-  if(!report||typeof report!=='object')return escapeHtml(raw||'Your task is being processed.');
-  if(report.kind==='coordinator_summary'){
-   const findings=Array.isArray(report.findings)?report.findings:[];
-   return '<strong>Agent summary · '+escapeHtml(report.verifiedReportCount||0)+' evidence-backed / '+escapeHtml(findings.length)+' specialist reports</strong><ul>'+findings.map(item=>'<li><b>'+escapeHtml(item.role||'Agent')+'</b> · '+escapeHtml(item.state||'unknown')+': '+escapeHtml(item.summary||'No summary')+(Array.isArray(item.evidence)&&item.evidence.length?'<br><small>Evidence: '+escapeHtml(item.evidence.map(e=>e.source+': '+e.observation).join(' · '))+'</small>':'<br><small>No verifiable evidence supplied.</small>')+'</li>').join('')+'</ul><small>'+escapeHtml(report.nextStep||'Review report before acting.')+'</small>';
-  }
-  if(report.schemaVersion===1){
-   const evidence=Array.isArray(report.evidence)?report.evidence:[];
-   return '<b>'+escapeHtml(report.state==='evidence_backed'?'Evidence-backed report':'Needs verification')+'</b><p>'+escapeHtml(report.summary||'No summary')+'</p>'+(evidence.length?'<small>'+escapeHtml(evidence.map(e=>e.source+': '+e.observation).join(' · '))+'</small>':'<small>No verifiable evidence supplied. No fix was applied.</small>');
-  }
-  return escapeHtml(raw);
- };
- const health=(id,value,detail)=>{const a=document.getElementById(id),b=document.getElementById(id+'Detail');if(a)a.textContent=value;if(b)b.textContent=detail||'';};
- let previewReadOnly=false;
- const load=async()=>{
-  try{
-   const monitorResponse=await fetch('/api/agent-monitor/status',{credentials:'same-origin',cache:'no-store'});
-   if(monitorResponse.ok){
-    const monitor=await monitorResponse.json();
-    const badge=document.getElementById('agentMonitorStatus'),summary=document.getElementById('agentMonitorSummary'),findings=document.getElementById('agentMonitorFindings');
-    const check=monitor.lastCheck,enqueue=monitor.lastEnqueue;
-    if(badge)badge.textContent=check?'CHECKED':'WAITING';
-    if(summary)summary.textContent=check?'Last check: '+new Date(check.checkedAt).toLocaleString()+' · '+(check.checks||[]).filter(item=>item.ok).length+'/'+(check.checks||[]).length+' endpoints healthy · Agent intake: '+(enqueue?.status||'not recorded'):'No scheduled website check has been recorded yet.';
-    if(findings)findings.textContent=(check?.findings||[]).length?'Findings: '+check.findings.join(' · '):check?'No deterministic endpoint findings recorded.':'';
-   }else{
-    const summary=document.getElementById('agentMonitorSummary');if(summary)summary.textContent='Monitor status is private or not yet available.';
-   }
-   const [stateResponse,tasksResponse]=await Promise.all([
-    fetch('/api/agent-queue/status',{credentials:'same-origin',cache:'no-store'}),
-    fetch('/api/agent-queue/tasks?limit=12',{credentials:'same-origin',cache:'no-store'})
-   ]);
-   if(!stateResponse.ok||!tasksResponse.ok)throw new Error('Queue service is not available yet.');
-   const state=await stateResponse.json(),data=await tasksResponse.json();
-   const counts=state.counts||{};const total=Object.values(counts).reduce((sum,value)=>sum+Number(value||0),0);
-   form.hidden=previewReadOnly||!state.available;
-   if(previewReadOnly)submit.disabled=true;
-   health('agentHealthExecution',state.available?(previewReadOnly?'CONFIGURED · IDLE':'ENABLED'):'PAUSED',
-    state.available?(previewReadOnly?'Preview is read-only; no inference has been run':'AI runtime is enabled'):'Disabled by safe configuration');
-   health('agentHealthQueue','CONNECTED',total+' task(s) recorded in isolated queue');
-   const tasks=Array.isArray(data.tasks)?data.tasks:[];
-   const latest=tasks[0];
-   health('agentHealthLastTask',latest?String(latest.status||'unknown').replaceAll('_',' ').toUpperCase():'NONE',latest?(latest.updatedAt?new Date(latest.updatedAt).toLocaleString():'Task recorded'):'No task has run yet');
-   const cap=Number(state.dailyAgentNeuronCap||0),reserved=Number(state.reservedNeuronsToday||0);
-   health('agentHealthBudget',cap?Math.max(0,cap-reserved).toLocaleString()+' reserve units':'Unavailable',cap?reserved.toLocaleString()+' reserved · '+cap.toLocaleString()+' internal cap (estimate only; not provider usage)':'Backend quota details unavailable');
-   setStatus(previewReadOnly?'Isolated preview status loaded. Read-only mode: no task submission or AI inference.':state.available?'Backend verified. '+total+' task(s) in history.':'Backend connected; AI execution is paused. No paid service will be used.');
-   list.innerHTML=tasks.length?tasks.map(task=>'<article class="ai-queue-task"><div><strong>'+escapeHtml(task.prompt||'MAP132 task')+'</strong><div class="ai-report-output">'+formatAgentReport(task.output||task.error||'Your task is being processed.')+'</div></div><small>'+escapeHtml(String(task.role||'agent').replaceAll('_',' ').toUpperCase())+' · '+escapeHtml(task.status==='completed'?'DONE':task.status==='failed'?'NEEDS ATTENTION':task.status==='waiting_for_free_quota'?'WAITING FOR FREE QUOTA':task.status==='queued'?'QUEUED':task.status==='running'?'RUNNING':task.status==='delegated'?'ASSIGNED TO AGENTS':'IN PROGRESS')+'</small></article>').join(''):'<p class="ai-empty">No tasks yet. Your completed work will appear here.</p>';
-  }catch(error){
-   health('agentHealthExecution','UNKNOWN','Status API unavailable');
-   health('agentHealthQueue','DISCONNECTED','Unable to reach queue endpoint');
-   health('agentHealthLastTask','UNKNOWN','Could not read task history');
-   health('agentHealthBudget','UNKNOWN','Quota status unavailable');
-   setStatus(error.message||'Queue status unavailable.');
-  }
- };
- const session=async()=>{
-  try{const r=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();return r.ok&&d.authenticated===true;}catch{return false;}
- };
- session().then(async ok=>{
-  if(ok){load();return;}
-  form.hidden=true;submit.disabled=true;
-  try{
-   const response=await fetch('/api/_workspace-preview',{credentials:'same-origin',cache:'no-store'});
-   const data=await response.json();
-   if(response.ok&&data.preview===true){previewReadOnly=true;load();return;}
-  }catch{}
-  setStatus('Admin session required. Preview mode is read-only.');
- });
- refresh.addEventListener('click',load);
- form.addEventListener('submit',async event=>{
-  event.preventDefault();
-  const text=prompt.value.trim();if(!text)return;
-  submit.disabled=true;setStatus('Saving task to the private queue…');
-  try{
-   const response=await fetch('/api/agent-queue/tasks',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:role.value,prompt:text})});
-   const data=await response.json();
-   if(!response.ok)throw new Error(data.error||'Could not queue this task.');
-   prompt.value='';setStatus('Task saved. It will run when free capacity is available.');await load();
-  }catch(error){setStatus(error.message||'Task could not be saved.');}
-  finally{submit.disabled=false;}
- });
-})();
-</script>
+(()=>{const links=[...document.querySelectorAll('[data-workspace-page]')],panels=[...document.querySelectorAll('[data-workspace-page-panel]')];if(!links.length||!panels.length)return;const allowed=new Set(['home','my-drive']);function render(page){if(!allowed.has(page))page='home';links.forEach(b=>{const active=b.dataset.workspacePage===page;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});panels.forEach(p=>{p.hidden=p.dataset.workspacePagePanel!==page});document.title=(page==='home'?'Home':'My Drive')+' · MAP132 DIGITALS Workspace';window.scrollTo(0,0);}function navigate(page,push=true){if(!allowed.has(page))page='home';if(push){const url=new URL(location.href);url.searchParams.set('workspacePage',page);history.pushState({workspacePage:page},'',url)}render(page)}document.addEventListener('click',event=>{const link=event.target.closest('[data-workspace-page]');if(link){event.preventDefault();navigate(link.dataset.workspacePage,true)}});window.addEventListener('popstate',()=>render(new URLSearchParams(location.search).get('workspacePage')||'home'));const initial=new URLSearchParams(location.search).get('workspacePage')||'home';render(initial);})();
+</script><script src="my-drive-resource-manager.js" defer></script>
 <!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
 <!-- MAP132 Telugu preview fix deploy trigger 2026-11-05 -->
 </body></html>
