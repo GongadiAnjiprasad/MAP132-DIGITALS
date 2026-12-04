@@ -86,9 +86,9 @@ jobs:
           test "$verify_code" = "401"
           diagnostics_code="$(curl -sS -o /tmp/agent-diagnostics-unauthorized.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agent-diagnostics")"
           test "$diagnostics_code" = "401"
-          queue_unauthorized_code="$(curl -sS -o /tmp/agent-queue-unauthorized.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agent-queue/status")"
-          test "$queue_unauthorized_code" = "401"
-          echo "Preview smoke checks passed: public status/history remain read-only, private diagnostics and queue APIs reject unauthenticated access, AI remains disabled, and verification POST is token-gated."
+          queue_mutation_code="$(curl -sS -o /tmp/agent-queue-mutation.json -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"prompt":"must be rejected"}' "$PREVIEW_BASE_URL/api/agent-queue/enqueue")"
+          test "$queue_mutation_code" = "401"
+          echo "Preview smoke checks passed: public status/history remain read-only, private diagnostics and queue mutations reject unauthenticated access, AI remains disabled, and verification POST is token-gated."
       - name: Deploy Worker and static website to production
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: cloudflare/wrangler-action@v3
