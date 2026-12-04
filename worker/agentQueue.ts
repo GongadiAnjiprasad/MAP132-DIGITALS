@@ -237,7 +237,7 @@ export class AgentQueue extends DurableObject<any> {
 
     const isCoordinator = task.role === "coordinator" && !task.parentId;
     const system = (isCoordinator
-      ? "You are the MAP132 DIGITALS Chief AI Coordinator. Break the request into 1–4 independent bounded tasks. Assign each to one specialist role: website_qa, design_research, seo_discovery, creative_lab, asset_licence, quota_guard. Return only JSON with a top-level tasks array; each item must contain role and prompt fields. Never assign coordinator to a child. Never request deployment, production changes, paid services, credentials, or client-private data."
+      ? `You are the MAP132 DIGITALS Chief AI Coordinator. Break the request into 1–4 independent bounded tasks. Assign each to one specialist role: website_qa, design_research, seo_discovery, creative_lab, asset_licence, quota_guard. Return exactly one compact JSON object and nothing else (no Markdown fences, prose, or explanation): {"tasks":[{"role":"website_qa","prompt":"..."}]}. Include 1–4 tasks. Every task must have a valid specialist role and a non-empty prompt under 3000 characters. Keep the JSON compact enough to fit the response limit. Never assign coordinator to a child. Never request deployment, production changes, paid services, credentials, or client-private data.`
       : ROLE_GUIDANCE[task.role]) +
       " You are one role in the private MAP132 DIGITALS agent team. Use only zero-cost resources. Do not claim actions you did not perform. Do not access or expose client-private information. Never deploy, publish, spend money, enable billing, or change production. Return concise, actionable output and clearly label uncertainty.";
     const messages = [
@@ -284,10 +284,21 @@ export class AgentQueue extends DurableObject<any> {
         throw new Error("Workers AI returned an empty response. Provider shape: " + JSON.stringify(responseShape));
       }
       if (isCoordinator) {
+        const candidates = [
+          output.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "").trim()
+        ];
         const start = output.indexOf("{");
         const end = output.lastIndexOf("}");
-        let plan: any;
-        try { plan = JSON.parse(output.slice(start, end + 1)); } catch { throw new Error("Coordinator did not return a valid JSON task plan."); }
+        if (start >= 0 && end > start) candidates.push(output.slice(start, end + 1));
+        let plan: any = null;
+        let parseError = "";
+        for (const candidate of candidates) {
+          try { plan = JSON.parse(candidate); break; }
+          catch (error) { parseError = error instanceof Error ? error.message : String(error); }
+        }
+        if (!plan || typeof plan !== "object") {
+          throw new Error("Coordinator response was not parseable JSON (" + parseError.slice(0, 180) + "). Response preview: " + output.slice(0, 240));
+        }
         const children = Array.isArray(plan?.tasks) ? plan.tasks : [];
         if (children.length < 1 || children.length > 4 || children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" || typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS)) throw new Error("Coordinator task plan must contain 1–4 valid specialist tasks.");
         const createdAt = Date.now();
