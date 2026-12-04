@@ -155,10 +155,10 @@ async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
   if(!home.ok)findings.push('Homepage request failed: HTTP '+home.status+' '+(home.error||''));
   else{
     if(!home.contentType.toLowerCase().includes('text/html'))findings.push('Homepage returned an unexpected content type: '+home.contentType);
-    if(!/<title[^>]*>[^<]+<\\/title>/i.test(home.body))findings.push('Homepage HTML is missing a non-empty title element.');
-    if(!/<meta\\b[^>]*\\bname=["']description["'][^>]*\\bcontent=["'][^"']+/i.test(home.body))findings.push('Homepage meta description was not detected by the monitor.');
-    if(!/<meta\\b[^>]*\\bname=["']viewport["']/i.test(home.body))findings.push('Homepage viewport meta tag was not detected.');
-    if(!/<link\\b[^>]*\\brel=["']canonical["'][^>]*>/i.test(home.body))findings.push('Homepage canonical link was not detected.');
+    if(!/<title[^>]*>[^<]+<\/title>/i.test(home.body))findings.push('Homepage HTML is missing a non-empty title element.');
+    if(!/<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["'][^"']+/i.test(home.body))findings.push('Homepage meta description was not detected by the monitor.');
+    if(!/<meta\b[^>]*\bname=["']viewport["']/i.test(home.body))findings.push('Homepage viewport meta tag was not detected.');
+    if(!/<link\b[^>]*\brel=["']canonical["'][^>]*>/i.test(home.body))findings.push('Homepage canonical link was not detected.');
     if(home.durationMs>8000)findings.push('Homepage server response exceeded the 8-second monitoring threshold ('+home.durationMs+' ms); this is a response-time signal, not a Lighthouse score.');
   }
   if(!robots.ok)findings.push('robots.txt request failed: HTTP '+robots.status);
@@ -166,7 +166,7 @@ async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
   if(!sitemap.ok)findings.push('sitemap.xml request failed: HTTP '+sitemap.status);
   else{
     if(!/<urlset|<sitemapindex/i.test(sitemap.body))findings.push('sitemap.xml response does not contain a recognised sitemap root element.');
-    else if(!/<loc>[^<]+<\\/loc>/i.test(sitemap.body))findings.push('sitemap.xml contains no non-empty loc entry in the inspected response.');
+    else if(!/<loc>[^<]+<\/loc>/i.test(sitemap.body))findings.push('sitemap.xml contains no non-empty loc entry in the inspected response.');
   }
   if(!portfolio.ok)findings.push('Public portfolio API request failed: HTTP '+portfolio.status+' '+(portfolio.error||''));
   else{
