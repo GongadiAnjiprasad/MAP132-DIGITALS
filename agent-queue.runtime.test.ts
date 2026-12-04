@@ -191,6 +191,43 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(await retried.json()).toMatchObject({ retried: true, changed: true, status: "queued" });
   });
 
+  it("recovers expired task leases and finalizes interrupted coordinator parents", async () => {
+    const cookie = await loginCookie();
+    const accepted = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "coordinator", prompt: "Delegate two child tasks for lease recovery testing." }),
+    });
+    expect(accepted.status).toBe(202);
+    const parent = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const history = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const payload = await history.json() as { tasks: Array<{ id: string; parentId: string; status: string }> };
+    const children = payload.tasks.filter(task => task.parentId === parent.id);
+    expect(children).toHaveLength(2);
+    expect(children.every(task => task.status === "queued")).toBe(true);
+
+    for (const child of children) {
+      const expired = await stub.fetch("https://agent-queue/__test/expire-lease", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: child.id }),
+      });
+      expect(expired.status).toBe(200);
+    }
+
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    const after = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const afterPayload = await after.json() as { tasks: Array<{ id: string; parentId: string; status: string; error: string }> };
+    const recoveredChildren = afterPayload.tasks.filter(task => task.parentId === parent.id);
+    expect(recoveredChildren).toHaveLength(2);
+    expect(recoveredChildren.every(task => task.status === "failed")).toBe(true);
+    expect(recoveredChildren.every(task => task.error.includes("lease expired"))).toBe(true);
+    expect(afterPayload.tasks.find(task => task.id === parent.id)?.status).toBe("failed");
+  });
+
   it("processes a task with local mock inference and preserves SQLite state after eviction", async () => {
     const cookie = await loginCookie();
     const accepted = await enqueue(cookie);
