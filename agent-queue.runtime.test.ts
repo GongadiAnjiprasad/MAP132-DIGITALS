@@ -186,6 +186,15 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(failedParent?.status).toBe("failed");
     expect(failedParent?.output).toContain("website_qa:");
     expect(failedParent?.output).toContain("design_research:");
+
+    const retryParent = await request("/api/agent-queue/tasks/" + parent.id + "/retry", {
+      method: "POST",
+      headers: { Cookie: cookie },
+    });
+    expect(await retryParent.json()).toMatchObject({ retried: true, changed: false });
+    const afterRetryResponse = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const afterRetry = await afterRetryResponse.json() as { tasks: Array<{ id: string; parentId: string }> };
+    expect(afterRetry.tasks.filter(item => item.parentId === parent.id)).toHaveLength(2);
   });
 
   it("does not call a second model after a simulated primary-model failure", async () => {
