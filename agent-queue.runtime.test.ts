@@ -143,6 +143,26 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(children.every(item => item.status === "queued")).toBe(true);
   });
 
+
+  it("automatically accepts scheduled website monitoring and deduplicates repeated cron runs", async () => {
+    const stub = queueStub();
+    const payload = { prompt: "AUTONOMOUS MAP132 DIGITALS WEBSITE OPERATIONS CHECK. Verified endpoint: homepage HTTP 200.", checkedAt: new Date().toISOString() };
+    const first = await stub.fetch(new Request("https://agent-queue/scheduled/monitor", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    }));
+    expect(first.status).toBe(202);
+    const firstBody = await first.json() as { accepted: boolean; id: string; source: string };
+    expect(firstBody).toMatchObject({ accepted: true, status: "queued", source: "scheduled_website_monitor" });
+    const second = await stub.fetch(new Request("https://agent-queue/scheduled/monitor", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    }));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toMatchObject({ accepted: false, deduplicated: true, taskId: firstBody.id });
+    const tasks = await stub.fetch(new Request("https://agent-queue/tasks"));
+    const body = await tasks.json() as { tasks: Array<{ id: string; role: string; status: string }> };
+    expect(body.tasks.filter(task => task.id === firstBody.id)).toHaveLength(1);
+  });
+
   it("does not call a second model after a simulated primary-model failure", async () => {
     const cookie = await loginCookie();
     const accepted = await enqueue(cookie, "[TEST:fallback] Verify no fallback inference.");
