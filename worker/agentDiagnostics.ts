@@ -7,7 +7,7 @@ type DiagnosticCheck = {
 
 type DiagnosticEnv = {
   ASSETS?: { fetch(request: Request): Promise<Response> };
-  MAP132_KV?: unknown;
+  MAP132_KV?: { get(key: string): Promise<string | null> };
   AGENT_QUEUE?: {
     idFromName(name: string): any;
     get(id: any): { fetch(request: Request): Promise<Response> };
@@ -40,6 +40,22 @@ export async function runAgentDiagnostics(env: DiagnosticEnv, requestUrl: string
   add(checks, "kv_binding", "KV storage binding",
     env.MAP132_KV ? "pass" : "warn",
     env.MAP132_KV ? "MAP132_KV binding is available." : "MAP132_KV binding is not configured.");
+
+  if (env.MAP132_KV) {
+    try {
+      // Probe a dedicated, non-sensitive key. Reading a missing key is safe and
+      // verifies connectivity without exposing stored values or writing data.
+      await env.MAP132_KV.get("__map132_agent_diagnostics_probe__");
+      add(checks, "kv_connectivity", "KV read connectivity", "pass",
+        "MAP132_KV accepted a read-only connectivity probe; no value is exposed.");
+    } catch {
+      add(checks, "kv_connectivity", "KV read connectivity", "warn",
+        "MAP132_KV is bound but its read-only connectivity probe failed.");
+    }
+  } else {
+    add(checks, "kv_connectivity", "KV read connectivity", "warn",
+      "KV connectivity could not be checked because MAP132_KV is not configured.");
+  }
 
   add(checks, "agent_queue_binding", "Private agent queue binding",
     env.AGENT_QUEUE ? "pass" : "fail",
