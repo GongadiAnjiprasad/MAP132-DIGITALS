@@ -2,7 +2,9 @@ name: Build and deploy MAP132 DIGITALS
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'agents/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
