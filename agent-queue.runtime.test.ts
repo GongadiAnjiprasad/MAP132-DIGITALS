@@ -149,7 +149,7 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
   it("starts autonomous website monitoring from the existing 30-minute Worker schedule", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith("/robots.txt")) return new Response("User-agent: *\\nAllow: /\\nSitemap: https://map132-digitals.anji-gongadi.workers.dev/sitemap.xml", { status: 200, headers: { "Content-Type": "text/plain" } });
+      if (url.endsWith("/robots.txt")) return new Response("User-agent: *" + "\n" + "Allow: /" + "\n" + "Sitemap: https://map132-digitals.anji-gongadi.workers.dev/sitemap.xml", { status: 200, headers: { "Content-Type": "text/plain" } });
       if (url.endsWith("/sitemap.xml")) return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://map132-digitals.anji-gongadi.workers.dev/</loc></url></urlset>', { status: 200, headers: { "Content-Type": "application/xml" } });
       return new Response('<html><head><title>MAP132 DIGITALS</title><meta name="description" content="Cinematic video editing studio"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>OK</body></html>', { status: 200, headers: { "Content-Type": "text/html" } });
     });
