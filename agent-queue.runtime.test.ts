@@ -124,6 +124,70 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(completedParent?.output).toContain("design_research:");
   });
 
+  it("fails malformed coordinator plans without creating child tasks", async () => {
+    const cookie = await loginCookie();
+    const accepted = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "coordinator", prompt: "[TEST:bad-json] Return an invalid plan." }),
+    });
+    expect(accepted.status).toBe(202);
+    const parent = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const response = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; parentId: string; status: string; error: string }> };
+    const failedParent = data.tasks.find(item => item.id === parent.id);
+    expect(failedParent?.status).toBe("failed");
+    expect(failedParent?.error).toContain("valid JSON task plan");
+    expect(data.tasks.filter(item => item.parentId === parent.id)).toHaveLength(0);
+  });
+
+  it("rejects nested coordinator delegation instead of creating recursive work", async () => {
+    const cookie = await loginCookie();
+    const accepted = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "coordinator", prompt: "[TEST:bad-role] Attempt nested coordinator delegation." }),
+    });
+    expect(accepted.status).toBe(202);
+    const parent = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const response = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; parentId: string; status: string; error: string }> };
+    expect(data.tasks.find(item => item.id === parent.id)?.status).toBe("failed");
+    expect(data.tasks.filter(item => item.parentId === parent.id)).toHaveLength(0);
+  });
+
+  it("marks the coordinator parent failed when one child fails and its sibling succeeds", async () => {
+    const cookie = await loginCookie();
+    const accepted = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "coordinator", prompt: "[TEST:partial-failure] Exercise child aggregation." }),
+    });
+    expect(accepted.status).toBe(202);
+    const parent = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const response = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; parentId: string; role: string; status: string; output: string }> };
+    const children = data.tasks.filter(item => item.parentId === parent.id);
+    expect(children).toHaveLength(2);
+    expect(children.some(item => item.status === "failed")).toBe(true);
+    expect(children.some(item => item.status === "completed")).toBe(true);
+    const failedParent = data.tasks.find(item => item.id === parent.id);
+    expect(failedParent?.status).toBe("failed");
+    expect(failedParent?.output).toContain("website_qa:");
+    expect(failedParent?.output).toContain("design_research:");
+  });
+
   it("does not call a second model after a simulated primary-model failure", async () => {
     const cookie = await loginCookie();
     const accepted = await enqueue(cookie, "[TEST:fallback] Verify no fallback inference.");
