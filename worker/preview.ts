@@ -513,7 +513,7 @@ export default {
     if (url.pathname === "/api/agents/status" && request.method === "GET") {
       const status = await readAgentStatus(env);
       return Response.json(status, {
-        status: status.enabled === true ? 200 : 503,
+        status: status.statusApiAvailable === true ? 200 : 503,
         headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "agent-status-readonly" },
       });
     }
