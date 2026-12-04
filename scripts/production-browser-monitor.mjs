@@ -24,8 +24,14 @@ try {
     page.on('pageerror', error => pageErrors.push(error.message));
 
     try {
-      const response = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      const response = await page.goto(target, { waitUntil: 'load', timeout: 45000 });
       const status = response?.status() ?? 0;
+      // The site hydrates client-side. Do not inspect the body at DOMContentLoaded:
+      // that can observe only the static shell and produce a false empty-page alarm.
+      await page.waitForFunction(
+        () => (document.body?.innerText?.trim().length || 0) >= 40,
+        { timeout: 20000 }
+      ).catch(() => {});
       const details = await page.evaluate(() => ({
         title: document.title.trim(),
         description: document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() || '',
