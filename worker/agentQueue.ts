@@ -28,7 +28,7 @@ const ROLE_GUIDANCE: Record<string, string> = {
 
 const MODEL_PRIMARY = "@cf/zai-org/glm-4.7-flash";
 const MAX_PROMPT_CHARS = 3000;
-const MAX_OUTPUT_TOKENS = 192;
+const MAX_OUTPUT_TOKENS = 512;
 const DAILY_AGENT_NEURONS = 2000;
 const RESERVED_NEURONS_PER_TASK = 200;
 const MAX_ATTEMPTS = 1;
