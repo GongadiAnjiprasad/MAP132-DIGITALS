@@ -151,10 +151,12 @@ export class AgentQueue extends DurableObject<any> {
   private async enqueue(request: Request) {
     let body: any;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
-    const role = String(body?.role || "");
-    const prompt = String(body?.prompt || "").trim();
+    const role = typeof body?.role === "string" ? body.role : "";
+    const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
     if (!ROLE_GUIDANCE[role]) return json({ error: "Unknown agent role." }, 400);
-    if (!prompt || prompt.length > MAX_PROMPT_CHARS) return json({ error: "Task prompt must be 1–3,000 characters." }, 400);
+    if (typeof body?.prompt !== "string" || !prompt || prompt.length > MAX_PROMPT_CHARS) {
+      return json({ error: "Task prompt must be a string containing 1–3,000 characters." }, 400);
+    }
     if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) return json({ error: "AI execution is disabled until the zero-cost account and quota settings are verified. Task was not queued." }, 503);
     const now = Date.now();
     const id = crypto.randomUUID();
@@ -171,10 +173,11 @@ export class AgentQueue extends DurableObject<any> {
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
     const checkpoint = JSON.stringify(body?.checkpoint ?? {});
     if (checkpoint.length > 12000) return json({ error: "Checkpoint is too large." }, 413);
-    this.ctx.storage.sql.exec(
+    const result = this.ctx.storage.sql.exec(
       "UPDATE agent_tasks SET checkpoint = ?, updated_at = ? WHERE id = ?",
       checkpoint, Date.now(), id
     );
+    if (Number((result as any).rowsWritten || 0) === 0) return json({ error: "Task not found." }, 404);
     return json({ saved: true });
   }
 
@@ -224,12 +227,29 @@ export class AgentQueue extends DurableObject<any> {
   }
 
   private async retry(id: string) {
-    const result = this.ctx.storage.sql.exec(
-      "UPDATE agent_tasks SET status = 'queued', attempts = 0, next_run_at = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ? AND status = 'failed' AND NOT EXISTS (SELECT 1 FROM agent_tasks child WHERE child.parent_id = agent_tasks.id)",
-      Date.now(), Date.now(), id
-    );
-    await this.ctx.storage.setAlarm(Date.now() + 1000);
-    return json({ retried: true, changed: Number((result as any).rowsWritten || 0) > 0 });
+    const result = this.ctx.storage.transactionSync(() => {
+      const task = this.ctx.storage.sql.exec(
+        "SELECT status FROM agent_tasks WHERE id = ?", id
+      ).toArray()[0] as any;
+      if (!task) return { kind: "missing" as const };
+      const status = String(task.status);
+      if (status !== "failed") return { kind: "not_failed" as const, status };
+      const children = this.ctx.storage.sql.exec(
+        "SELECT 1 AS present FROM agent_tasks WHERE parent_id = ? LIMIT 1", id
+      ).toArray();
+      if (children.length) return { kind: "has_children" as const };
+      const now = Date.now();
+      const update = this.ctx.storage.sql.exec(
+        "UPDATE agent_tasks SET status = 'queued', attempts = 0, next_run_at = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ? AND status = 'failed'",
+        now, now, id
+      );
+      return { kind: "retried" as const, changed: Number((update as any).rowsWritten || 0) > 0 };
+    });
+    if (result.kind === "missing") return json({ error: "Task not found." }, 404);
+    if (result.kind === "has_children") return json({ error: "Coordinator tasks with delegated children cannot be retried; create a new parent request." }, 409);
+    if (result.kind === "not_failed") return json({ error: "Only failed tasks can be retried. Current status: " + result.status }, 409);
+    if (result.changed) await this.ctx.storage.setAlarm(Date.now() + 1000);
+    return json({ retried: true, changed: result.changed, status: result.changed ? "queued" : "failed" });
   }
 
   async alarm() {
