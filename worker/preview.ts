@@ -204,16 +204,22 @@ async function refreshAgentProof(){
   try{
     const response=await fetch('/api/agents/status?ts='+Date.now(),{cache:'no-store',signal:controller.signal});
     const data=await response.json();
-    if(!response.ok||!data.enabled)throw new Error(data.reason||'Agent runtime unavailable (HTTP '+response.status+')');
+    if(!response.ok)throw new Error(data.reason||'Agent status unavailable (HTTP '+response.status+')');
     agentStatusRetryCount=0;
-    runtime.textContent='CONFIGURED · IDLE';model.textContent=data.model||'Cloudflare Workers AI';
+    const enabled=data.enabled===true,apiAvailable=data.statusApiAvailable===true;
+    runtime.textContent=enabled?'CONFIGURED · IDLE':(apiAvailable?'AI PAUSED · QUEUE ONLINE':'STATUS UNAVAILABLE');
+    model.textContent=enabled?(data.model||'Cloudflare Workers AI'):'Inference paused';
     const counts=data.counts||{},completed=Number(counts.completed||0);
-    taskCount.textContent=String(completed);taskStatus.textContent=data.lastTask?.status?.toUpperCase()||'NO TASK';
+    taskCount.textContent=String(completed);
+    taskStatus.textContent=data.lastTask?.status?.toUpperCase()||(apiAvailable?'NO TASK':'UNAVAILABLE');
     output.textContent=data.lastTask?.output
-      ? 'Verified agent response: '+data.lastTask.output
-      : data.lastTask?.error ? 'Latest task error: '+data.lastTask.error : 'Runtime configured. No live inference has been run to protect the free quota.';
+      ? 'Latest task output: '+data.lastTask.output
+      : data.lastTask?.error ? 'Latest task error: '+data.lastTask.error
+      : apiAvailable&&!enabled ? 'Queue status and task history are reachable. AI inference is intentionally paused in this isolated preview.'
+      : enabled ? 'Runtime configured. No live inference has been run.'
+      : (data.reason||'Agent status could not be confirmed.');
     meta.textContent='Queue counts: '+Object.entries(counts).map(([key,value])=>key+' '+value).join(' · ')+' · App-side reserved estimate: '+(data.reservedNeuronsToday??0)+' / '+(data.dailyAgentNeuronCap??2000)+' Neurons. '+(data.budgetBasis||'');
-    if(data.lastTask?.status==='failed')runtime.textContent='CONNECTED · TASK FAILED';
+    if(data.lastTask?.status==='failed')runtime.textContent='QUEUE ONLINE · LAST TASK FAILED';
   }catch(error){
     runtime.textContent='STATUS CHECK FAILED';model.textContent='—';taskStatus.textContent='UNAVAILABLE';taskCount.textContent='—';
     output.textContent=error?.name==='AbortError'?'Status request timed out after 8 seconds. Retrying…':(error instanceof Error?error.message:'Could not load agent status.');
