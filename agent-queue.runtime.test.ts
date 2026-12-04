@@ -124,6 +124,25 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(completedParent?.output).toContain("design_research:");
   });
 
+  it("recovers malformed coordinator output into bounded specialist delegation", async () => {
+    const cookie = await loginCookie();
+    const accepted = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "coordinator", prompt: "[TEST:malformed-plan] Run a complete MAP132 DIGITALS website health check." }),
+    });
+    expect(accepted.status).toBe(202);
+    const parent = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const plannedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const planned = await plannedResponse.json() as { tasks: Array<{ id: string; parentId: string; role: string; status: string }> };
+    const children = planned.tasks.filter(item => item.parentId === parent.id);
+    expect(children.map(item => item.role).sort()).toEqual(["quota_guard", "website_qa"]);
+    expect(children.every(item => item.status === "queued")).toBe(true);
+  });
+
   it("does not call a second model after a simulated primary-model failure", async () => {
     const cookie = await loginCookie();
     const accepted = await enqueue(cookie, "[TEST:fallback] Verify no fallback inference.");
