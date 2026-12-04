@@ -103,6 +103,11 @@ export class AgentQueue extends DurableObject<any> {
       const columns = this.ctx.storage.sql.exec("PRAGMA table_info(agent_tasks)").toArray();
       if (!columns.some((column: any) => column.name === "parent_id")) this.ctx.storage.sql.exec("ALTER TABLE agent_tasks ADD COLUMN parent_id TEXT NOT NULL DEFAULT ''");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS agent_tasks_due ON agent_tasks(status, next_run_at, created_at)");
+      this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_monitor_state (
+        name TEXT PRIMARY KEY,
+        last_enqueued_at INTEGER NOT NULL DEFAULT 0,
+        task_id TEXT NOT NULL DEFAULT ''
+      )`);
     });
   }
 
@@ -119,6 +124,7 @@ export class AgentQueue extends DurableObject<any> {
       return json({ tasks: rows.map(parseTask) });
     }
     if (request.method === "POST" && path === "/tasks") return this.enqueue(request);
+    if (request.method === "POST" && path === "/scheduled/monitor") return this.scheduledMonitor(request);
     const match = path.match(/^\/tasks\/([a-f0-9-]+)\/(retry|checkpoint)$/);
     if (request.method === "POST" && match) {
       if (match[2] === "retry") return this.retry(match[1]);
@@ -146,6 +152,37 @@ export class AgentQueue extends DurableObject<any> {
       counts,
       policy: "₹0 only; no paid providers, paid fallback, or automatic upgrades"
     });
+  }
+
+
+  private async scheduledMonitor(request: Request) {
+    let body: any;
+    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+    const prompt = String(body?.prompt || "").trim();
+    if (!prompt || prompt.length > MAX_PROMPT_CHARS) return json({ error: "Scheduled monitor prompt must be 1–3,000 characters." }, 400);
+    if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) {
+      return json({ accepted: false, reason: "Workers AI is disabled; no task was queued." }, 503);
+    }
+    const now = Date.now();
+    const existing = this.ctx.storage.sql.exec(
+      "SELECT last_enqueued_at, task_id FROM agent_monitor_state WHERE name = 'website'",
+    ).toArray()[0];
+    if (existing && now - Number(existing.last_enqueued_at || 0) < 6 * 60 * 60 * 1000) {
+      return json({ accepted: false, deduplicated: true, taskId: String(existing.task_id || ""), nextEligibleAt: Number(existing.last_enqueued_at) + 6 * 60 * 60 * 1000 });
+    }
+    const id = crypto.randomUUID();
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec(
+        "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, '', 'coordinator', ?, 'queued', 0, ?, ?, ?)",
+        id, prompt, now, now, now
+      );
+      this.ctx.storage.sql.exec(
+        "INSERT INTO agent_monitor_state (name, last_enqueued_at, task_id) VALUES ('website', ?, ?) ON CONFLICT(name) DO UPDATE SET last_enqueued_at = excluded.last_enqueued_at, task_id = excluded.task_id",
+        now, id
+      );
+    });
+    await this.ctx.storage.setAlarm(now + 1000);
+    return json({ accepted: true, id, status: "queued", source: "scheduled_website_monitor" }, 202);
   }
 
   private async enqueue(request: Request) {
