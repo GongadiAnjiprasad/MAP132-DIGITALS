@@ -28,7 +28,7 @@ const ROLE_GUIDANCE: Record<string, string> = {
 
 const MODEL_PRIMARY = "@cf/zai-org/glm-4.7-flash";
 const MAX_PROMPT_CHARS = 3000;
-const MAX_OUTPUT_TOKENS = 192;
+const MAX_OUTPUT_TOKENS = 512;
 const DAILY_AGENT_NEURONS = 2000;
 const RESERVED_NEURONS_PER_TASK = 200;
 const MAX_ATTEMPTS = 1;
@@ -47,6 +47,23 @@ function nextUtcReset(now = Date.now()) {
   date.setUTCHours(24, 0, 0, 0);
   return date.getTime();
 }
+function fallbackCoordinatorPlan(prompt: string): Array<{ role: string; prompt: string }> {
+  const text = prompt.toLowerCase();
+  const roles: string[] = [];
+  const add = (role: string) => { if (roles.length < 4 && !roles.includes(role)) roles.push(role); };
+  if (/health|website|site|mobile|qa|bug|performance|accessibility/.test(text)) add("website_qa");
+  if (/seo|search|discover|index|ranking/.test(text)) add("seo_discovery");
+  if (/design|visual|ui|ux|brand/.test(text)) add("design_research");
+  if (/video|edit|trailer|creative|story|script/.test(text)) add("creative_lab");
+  if (/asset|font|music|image|template|licen[cs]e/.test(text)) add("asset_licence");
+  if (/quota|free|budget|cost|usage|health check|complete/.test(text)) add("quota_guard");
+  if (!roles.length) { add("website_qa"); add("quota_guard"); }
+  return roles.map(role => ({
+    role,
+    prompt: "Independently handle the " + role.replaceAll("_", " ") + " portion of this MAP132 DIGITALS request. Original request: " + prompt.slice(0, 1800) + ". Return only verified findings, evidence, limitations, and safe next steps. Do not deploy or modify production."
+  }));
+}
+
 function parseTask(row: any): QueueTask {
   return {
     id: String(row.id), parentId: String(row.parent_id || ""), role: String(row.role), prompt: String(row.prompt),
@@ -296,11 +313,18 @@ export class AgentQueue extends DurableObject<any> {
           try { plan = JSON.parse(candidate); break; }
           catch (error) { parseError = error instanceof Error ? error.message : String(error); }
         }
-        if (!plan || typeof plan !== "object") {
-          throw new Error("Coordinator response was not parseable JSON (" + parseError.slice(0, 180) + "). Response preview: " + output.slice(0, 240));
+        let children = Array.isArray(plan?.tasks) ? plan.tasks : [];
+        const validPlan = Boolean(plan && typeof plan === "object" && children.length >= 1 && children.length <= 4 &&
+          !children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" ||
+            typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS));
+        if (!validPlan) {
+          children = fallbackCoordinatorPlan(task.prompt);
+          this.ctx.storage.sql.exec(
+            "UPDATE agent_tasks SET checkpoint = ?, updated_at = ? WHERE id = ?",
+            JSON.stringify({ stage: "deterministic_plan_recovery", reason: parseError.slice(0, 180) || "Invalid model task plan", childCount: children.length }),
+            Date.now(), task.id
+          );
         }
-        const children = Array.isArray(plan?.tasks) ? plan.tasks : [];
-        if (children.length < 1 || children.length > 4 || children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" || typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS)) throw new Error("Coordinator task plan must contain 1–4 valid specialist tasks.");
         const createdAt = Date.now();
         this.ctx.storage.transactionSync(() => {
           for (const child of children) this.ctx.storage.sql.exec(
