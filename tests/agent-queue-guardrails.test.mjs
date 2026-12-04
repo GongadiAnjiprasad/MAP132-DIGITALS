@@ -75,3 +75,15 @@ test("CI never calls live Workers AI or claims a quota reservation", () => {
   assert.doesNotMatch(workflow, /Verify one real Workers AI inference|Verify one bounded task on the isolated preview agent queue/);
   assert.match(workflow, /Deploy isolated preview Worker/);
 });
+
+test("only app-side budget exhaustion auto-resumes; provider quota blocks do not schedule inference", () => {
+  const budgetBranch = source.slice(source.indexOf("if (!budget)"), source.indexOf("const isCoordinator"));
+  assert.match(budgetBranch, /status = 'waiting_for_free_quota'/);
+  assert.match(budgetBranch, /attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END/);
+  assert.match(budgetBranch, /nextUtcReset/);
+
+  const providerBranch = source.slice(source.indexOf("private async blockProviderQuota"), source.indexOf("private async retryOrFail"));
+  assert.match(providerBranch, /status = 'failed'/);
+  assert.match(providerBranch, /automaticRetry: false/);
+  assert.doesNotMatch(providerBranch, /setAlarm/);
+});
