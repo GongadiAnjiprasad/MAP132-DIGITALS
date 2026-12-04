@@ -239,4 +239,43 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(status.reservedNeuronsToday).toBe(2000);
     expect(status.counts.waiting_for_free_quota).toBe(1);
   });
+
+
+  it("exercises all six specialist roles through the authenticated local queue", async () => {
+    const cookie = await loginCookie();
+    const roles = ["website_qa", "design_research", "seo_discovery", "creative_lab", "asset_licence", "quota_guard"];
+    const stub = queueStub();
+
+    for (const role of roles) {
+      const accepted = await request("/api/agent-queue/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify({ role, prompt: "Return a concise, evidence-aware local test result for " + role + "." }),
+      });
+      expect(accepted.status, role + " should be accepted").toBe(202);
+      expect(await runDurableObjectAlarm(stub), role + " should be processed").toBe(true);
+    }
+
+    const response = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ role: string; status: string; output: string }> };
+    for (const role of roles) {
+      const task = data.tasks.find(item => item.role === role);
+      expect(task?.status, role + " should complete in deterministic local mode").toBe("completed");
+      expect(task?.output).toContain("LOCAL TEST MOCK");
+    }
+  });
+
+  it("protects diagnostics with admin authentication and keeps the endpoint read-only", async () => {
+    const unauthorized = await request("/api/agent-diagnostics");
+    expect(unauthorized.status).toBe(401);
+
+    const response = await adminRequest("/api/agent-diagnostics");
+    expect(response.status).toBe(200);
+    const result = await response.json() as { mode: string; aiInferenceInvoked: boolean; storageWritten: boolean; checks: Array<{ id: string }> };
+    expect(result.mode).toBe("read_only_deterministic");
+    expect(result.aiInferenceInvoked).toBe(false);
+    expect(result.storageWritten).toBe(false);
+    expect(result.checks.some(check => check.id === "queue_status")).toBe(true);
+  });
+
 });
