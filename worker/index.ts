@@ -3,7 +3,7 @@ import { FESTIVAL_CALENDAR, getIndiaDateKey } from '../src/modules/seasonal/fest
 import { createFeedbackResponse } from './feedback';
 import { clearMyDriveSession, getPublishedDriveAccessToken, handleMyDriveOAuth } from '../src/modules/my-drive-resource-manager/driveOAuth';
 import { handleMyDriveAssets } from './myDriveAssets';
-interface Env { ASSETS: Fetcher; AGENT_QUEUE?: DurableObjectNamespace; MAP132_KV?: KVNamespace; MAP132_MEDIA?: R2Bucket; ADMIN_PASSWORD?: string; FREESOUND_API_KEY?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; GOOGLE_PICKER_API_KEY?: string; MY_DRIVE_SESSION_SECRET?: string; AI?: { run(model: string, inputs: Record<string, unknown>): Promise<{ image?: string; translated_text?: string; translations?: string[] }> }; }
+interface Env { AGENT_AI_ENABLED?: string; ASSETS: Fetcher; AGENT_QUEUE?: DurableObjectNamespace; MAP132_KV?: KVNamespace; MAP132_MEDIA?: R2Bucket; ADMIN_PASSWORD?: string; FREESOUND_API_KEY?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; GOOGLE_PICKER_API_KEY?: string; MY_DRIVE_SESSION_SECRET?: string; AI?: { run(model: string, inputs: Record<string, unknown>): Promise<{ image?: string; translated_text?: string; translations?: string[] }> }; }
 const DEFAULTS={profile:{name:'MAP132 DIGITALS',headline:'Every frame has a story.',intro:'Cinematic edits. Powerful stories. Visuals that stay with you.',about:'I turn raw footage into purposeful visual stories through thoughtful editing, rhythm, colour, motion and sound.',location:'India',seasonalEffect:'none',whatsapp:'',instagram:'',youtube:'',email:'',facebook:'',telegram:'',linkedin:''},skills:['Adobe Premiere Pro','After Effects','DaVinci Resolve','Cinematic Editing','Colour Grading','Motion Graphics','Sound Design','Storytelling'],items:[]};
 const json=(body:unknown,status=200,headers:HeadersInit={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...Object.fromEntries(new Headers(headers))}});
 const COOKIE='map132_admin';
@@ -136,6 +136,58 @@ async function syncDrivePortfolioScheduled(env:Env){
   await env.MAP132_KV.put('my-drive/portfolio-last-auto-sync',JSON.stringify({at:new Date().toISOString(),folderId:folder.id,folderName:folder.name,count:synced.length}));
   return {status:'success',count:synced.length};
 }
+
+async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
+  const origin='https://map132-digitals.anji-gongadi.workers.dev';
+  const check=async(path:string)=>{
+    const started=Date.now();
+    try{
+      const response=await fetch(origin+path,{redirect:'follow',signal:AbortSignal.timeout(12000)});
+      const contentType=response.headers.get('content-type')||'';
+      const body=(await response.text()).slice(0,250000);
+      return {path,status:response.status,ok:response.ok,contentType,durationMs:Date.now()-started,body};
+    }catch(error){
+      return {path,status:0,ok:false,contentType:'',durationMs:Date.now()-started,error:error instanceof Error?error.message:String(error),body:''};
+    }
+  };
+  const [home,robots,sitemap]=await Promise.all([check('/'),check('/robots.txt'),check('/sitemap.xml')]);
+  const findings:string[]=[];
+  if(!home.ok)findings.push('Homepage request failed: HTTP '+home.status+' '+(home.error||''));
+  else{
+    if(!/<title[^>]*>[^<]+<\/title>/i.test(home.body))findings.push('Homepage HTML is missing a non-empty title element.');
+    if(!/<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["'][^"']+/i.test(home.body))findings.push('Homepage meta description was not detected by the monitor.');
+    if(!/<meta\b[^>]*\bname=["']viewport["']/i.test(home.body))findings.push('Homepage viewport meta tag was not detected.');
+  }
+  if(!robots.ok)findings.push('robots.txt request failed: HTTP '+robots.status);
+  else if(!/^sitemap:/im.test(robots.body))findings.push('robots.txt does not advertise a Sitemap directive.');
+  if(!sitemap.ok)findings.push('sitemap.xml request failed: HTTP '+sitemap.status);
+  else if(!/<urlset|<sitemapindex/i.test(sitemap.body))findings.push('sitemap.xml response does not contain a recognised sitemap root element.');
+  const evidence={
+    checkedAt:new Date(scheduledAt).toISOString(),
+    target:origin,
+    checks:[home,robots,sitemap].map(item=>({path:item.path,status:item.status,ok:item.ok,contentType:item.contentType,durationMs:item.durationMs,error:item.error||undefined})),
+    findings
+  };
+  if(env.MAP132_KV)await env.MAP132_KV.put('agent-monitor/last-check',JSON.stringify(evidence),{expirationTtl:60*60*24*14});
+  if(!env.AGENT_QUEUE||env.AGENT_AI_ENABLED!=='true'){
+    if(env.MAP132_KV)await env.MAP132_KV.put('agent-monitor/last-enqueue',JSON.stringify({at:evidence.checkedAt,status:'skipped',reason:'Agent queue or Workers AI is not enabled.'}));
+    return {status:'skipped',evidence};
+  }
+  const prompt=[
+    'AUTONOMOUS MAP132 DIGITALS WEBSITE OPERATIONS CHECK.',
+    'Use the evidence below as the only verified live-site observations. Do not invent browser, Lighthouse, security-scan, or code-inspection results.',
+    'Delegate bounded follow-up work to the existing specialists: website_qa, seo_discovery, design_research, quota_guard. Use quota_guard when checking free limits. No production changes, deployment, paid services, or credential access.',
+    'Verified homepage, robots.txt, and sitemap.xml endpoint checks are included below.',
+    findings.length?'Verified monitor findings:':'No deterministic endpoint failures were detected; still perform a bounded QA/SEO/design review and clearly label anything not verified.',
+    JSON.stringify(evidence).slice(0,2100)
+  ].join(' ');
+  const stub=env.AGENT_QUEUE.get(env.AGENT_QUEUE.idFromName('map132-private-agent-queue'));
+  const queued=await stub.fetch(new Request('https://agent-queue/scheduled/monitor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,checkedAt:evidence.checkedAt})}));
+  const result=await queued.json().catch(()=>({error:'Queue returned a non-JSON response.'}));
+  if(env.MAP132_KV)await env.MAP132_KV.put('agent-monitor/last-enqueue',JSON.stringify({at:evidence.checkedAt,httpStatus:queued.status,...result}),{expirationTtl:60*60*24*14});
+  return {status:queued.ok?'queued':'queue_error',evidence,queue:result};
+}
+
 async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;if(path.startsWith('/api/portfolio/poster/')&&method==='GET'){
  const fileId=path.slice('/api/portfolio/poster/'.length);
  if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
@@ -163,7 +215,7 @@ async function api(req:Request,env:Env){const url=new URL(req.url),path=url.path
  const type=thumbnail.headers.get('Content-Type')||'';
  if(!thumbnail.ok||!thumbnail.body||!type.startsWith('image/'))return fallbackPoster();
  return new Response(thumbnail.body,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
-}if(path.startsWith('/api/agent-queue/')){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.AGENT_QUEUE)return json({error:'Private agent queue is not configured.'},503);const id=env.AGENT_QUEUE.idFromName('map132-private-agent-queue');const stub=env.AGENT_QUEUE.get(id);const queuePath=path.slice('/api/agent-queue'.length)||'/';return stub.fetch(new Request('https://agent-queue'+queuePath+url.search,req));}if(path.startsWith('/api/portfolio/video/')&&method==='GET'){
+}if(path==='/api/agent-monitor/status'&&method==='GET'){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.MAP132_KV)return json({lastCheck:null,lastEnqueue:null,lastError:null});const [check,enqueue,error]=await Promise.all([env.MAP132_KV.get('agent-monitor/last-check'),env.MAP132_KV.get('agent-monitor/last-enqueue'),env.MAP132_KV.get('agent-monitor/last-error')]);const parse=(value:string|null)=>{if(!value)return null;try{return JSON.parse(value);}catch{return null;}};return json({lastCheck:parse(check),lastEnqueue:parse(enqueue),lastError:parse(error)});} if(path.startsWith('/api/agent-queue/')){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.AGENT_QUEUE)return json({error:'Private agent queue is not configured.'},503);const id=env.AGENT_QUEUE.idFromName('map132-private-agent-queue');const stub=env.AGENT_QUEUE.get(id);const queuePath=path.slice('/api/agent-queue'.length)||'/';return stub.fetch(new Request('https://agent-queue'+queuePath+url.search,req));}if(path.startsWith('/api/portfolio/video/')&&method==='GET'){
  const fileId=path.slice('/api/portfolio/video/'.length);
  if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
  const content=await read(env);
@@ -419,6 +471,10 @@ export default {
       try{await syncDrivePortfolioScheduled(env);}catch(error){
         const message=error instanceof Error?error.message:'Automatic Drive sync failed';
         if(env.MAP132_KV)await env.MAP132_KV.put('my-drive/portfolio-last-auto-sync-error',JSON.stringify({at:new Date(controller.scheduledTime).toISOString(),message}));
+      }
+      try{await runAutonomousWebsiteMonitor(env,controller.scheduledTime);}catch(error){
+        const message=error instanceof Error?error.message:'Autonomous website monitor failed';
+        if(env.MAP132_KV)await env.MAP132_KV.put('agent-monitor/last-error',JSON.stringify({at:new Date(controller.scheduledTime).toISOString(),message}),{expirationTtl:60*60*24*14});
       }
       return;
     }

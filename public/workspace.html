@@ -308,6 +308,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div class="ai-command-head"><div><div class="kicker">MAP132 · PRIVATE WORKSPACE</div><h2>AI Command Center</h2><p>Tell MAP132 what you want done. The coordinator will organise the work and show you a simple result.</p></div><span class="ai-private-pill">PRIVATE</span></div>
  <div class="ai-command-notice" role="status"><strong id="aiCommandCenterAccess">Checking private access…</strong><span id="aiCommandCenterRuntime">Your work stays inside the private Editor Workspace.</span></div>
  <div class="ai-command-stats" aria-label="Agent health status"><article><small>AI EXECUTION</small><strong id="agentHealthExecution">Checking…</strong><span id="agentHealthExecutionDetail">Checking runtime</span></article><article><small>QUEUE</small><strong id="agentHealthQueue">Checking…</strong><span id="agentHealthQueueDetail">Checking backend</span></article><article><small>LAST TASK</small><strong id="agentHealthLastTask">No tasks yet</strong><span id="agentHealthLastTaskDetail">Task history is loading</span></article><article><small>INTERNAL RESERVE ESTIMATE</small><strong id="agentHealthBudget">Checking…</strong><span id="agentHealthBudgetDetail">Daily reserve cap</span></article></div>
+ <section class="ai-queue-panel" aria-labelledby="agentMonitorTitle">
+  <div class="ai-queue-head"><div><h3 id="agentMonitorTitle">Autonomous website monitor</h3><p>Scheduled checks and agent intake from the live website. This panel is evidence-based.</p></div><span class="ai-private-pill" id="agentMonitorStatus">Checking…</span></div>
+  <div class="ai-queue-meta" id="agentMonitorSummary" role="status">Loading latest scheduled check…</div>
+  <div class="ai-queue-meta" id="agentMonitorFindings"></div>
+ </section>
  <section class="ai-queue-panel" aria-labelledby="aiQueueTitle">
   <div class="ai-queue-head"><div><h3 id="aiQueueTitle">Your tasks</h3><p>Only the task and its result are shown here.</p></div><button type="button" id="aiQueueRefresh">Refresh</button></div>
   <form class="ai-queue-form" id="aiQueueForm" hidden>
@@ -398,6 +403,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  let previewReadOnly=false;
  const load=async()=>{
   try{
+   const monitorResponse=await fetch('/api/agent-monitor/status',{credentials:'same-origin',cache:'no-store'});
+   if(monitorResponse.ok){
+    const monitor=await monitorResponse.json();
+    const badge=document.getElementById('agentMonitorStatus'),summary=document.getElementById('agentMonitorSummary'),findings=document.getElementById('agentMonitorFindings');
+    const check=monitor.lastCheck,enqueue=monitor.lastEnqueue;
+    if(badge)badge.textContent=check?'CHECKED':'WAITING';
+    if(summary)summary.textContent=check?'Last check: '+new Date(check.checkedAt).toLocaleString()+' · '+(check.checks||[]).filter(item=>item.ok).length+'/'+(check.checks||[]).length+' endpoints healthy · Agent intake: '+(enqueue?.status||'not recorded'):'No scheduled website check has been recorded yet.';
+    if(findings)findings.textContent=(check?.findings||[]).length?'Findings: '+check.findings.join(' · '):check?'No deterministic endpoint findings recorded.':'';
+   }else{
+    const summary=document.getElementById('agentMonitorSummary');if(summary)summary.textContent='Monitor status is private or not yet available.';
+   }
    const [stateResponse,tasksResponse]=await Promise.all([
     fetch('/api/agent-queue/status',{credentials:'same-origin',cache:'no-store'}),
     fetch('/api/agent-queue/tasks?limit=12',{credentials:'same-origin',cache:'no-store'})

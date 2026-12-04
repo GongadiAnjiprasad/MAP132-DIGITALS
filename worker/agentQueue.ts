@@ -28,7 +28,7 @@ const ROLE_GUIDANCE: Record<string, string> = {
 
 const MODEL_PRIMARY = "@cf/zai-org/glm-4.7-flash";
 const MAX_PROMPT_CHARS = 3000;
-const MAX_OUTPUT_TOKENS = 192;
+const MAX_OUTPUT_TOKENS = 512;
 const DAILY_AGENT_NEURONS = 2000;
 const RESERVED_NEURONS_PER_TASK = 200;
 const MAX_ATTEMPTS = 1;
@@ -47,6 +47,23 @@ function nextUtcReset(now = Date.now()) {
   date.setUTCHours(24, 0, 0, 0);
   return date.getTime();
 }
+function fallbackCoordinatorPlan(prompt: string): Array<{ role: string; prompt: string }> {
+  const text = prompt.toLowerCase();
+  const roles: string[] = [];
+  const add = (role: string) => { if (roles.length < 4 && !roles.includes(role)) roles.push(role); };
+  if (/health|website|site|mobile|qa|bug|performance|accessibility/.test(text)) add("website_qa");
+  if (/seo|search|discover|index|ranking/.test(text)) add("seo_discovery");
+  if (/design|visual|ui|ux|brand/.test(text)) add("design_research");
+  if (/video|edit|trailer|creative|story|script/.test(text)) add("creative_lab");
+  if (/asset|font|music|image|template|licen[cs]e/.test(text)) add("asset_licence");
+  if (/quota|free|budget|cost|usage|health check|complete/.test(text)) add("quota_guard");
+  if (!roles.length) { add("website_qa"); add("quota_guard"); }
+  return roles.map(role => ({
+    role,
+    prompt: "Independently handle the " + role.replaceAll("_", " ") + " portion of this MAP132 DIGITALS request. Original request: " + prompt.slice(0, 1800) + ". Return only verified findings, evidence, limitations, and safe next steps. Do not deploy or modify production."
+  }));
+}
+
 function parseTask(row: any): QueueTask {
   return {
     id: String(row.id), parentId: String(row.parent_id || ""), role: String(row.role), prompt: String(row.prompt),
@@ -86,6 +103,11 @@ export class AgentQueue extends DurableObject<any> {
       const columns = this.ctx.storage.sql.exec("PRAGMA table_info(agent_tasks)").toArray();
       if (!columns.some((column: any) => column.name === "parent_id")) this.ctx.storage.sql.exec("ALTER TABLE agent_tasks ADD COLUMN parent_id TEXT NOT NULL DEFAULT ''");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS agent_tasks_due ON agent_tasks(status, next_run_at, created_at)");
+      this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_monitor_state (
+        name TEXT PRIMARY KEY,
+        last_enqueued_at INTEGER NOT NULL DEFAULT 0,
+        task_id TEXT NOT NULL DEFAULT ''
+      )`);
     });
   }
 
@@ -102,6 +124,7 @@ export class AgentQueue extends DurableObject<any> {
       return json({ tasks: rows.map(parseTask) });
     }
     if (request.method === "POST" && path === "/tasks") return this.enqueue(request);
+    if (request.method === "POST" && path === "/scheduled/monitor") return this.scheduledMonitor(request);
     const match = path.match(/^\/tasks\/([a-f0-9-]+)\/(retry|checkpoint)$/);
     if (request.method === "POST" && match) {
       if (match[2] === "retry") return this.retry(match[1]);
@@ -129,6 +152,37 @@ export class AgentQueue extends DurableObject<any> {
       counts,
       policy: "₹0 only; no paid providers, paid fallback, or automatic upgrades"
     });
+  }
+
+
+  private async scheduledMonitor(request: Request) {
+    let body: any;
+    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+    const prompt = String(body?.prompt || "").trim();
+    if (!prompt || prompt.length > MAX_PROMPT_CHARS) return json({ error: "Scheduled monitor prompt must be 1–3,000 characters." }, 400);
+    if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) {
+      return json({ accepted: false, reason: "Workers AI is disabled; no task was queued." }, 503);
+    }
+    const now = Date.now();
+    const existing = this.ctx.storage.sql.exec(
+      "SELECT last_enqueued_at, task_id FROM agent_monitor_state WHERE name = 'website'",
+    ).toArray()[0];
+    if (existing && now - Number(existing.last_enqueued_at || 0) < 6 * 60 * 60 * 1000) {
+      return json({ accepted: false, deduplicated: true, taskId: String(existing.task_id || ""), nextEligibleAt: Number(existing.last_enqueued_at) + 6 * 60 * 60 * 1000 });
+    }
+    const id = crypto.randomUUID();
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec(
+        "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, '', 'coordinator', ?, 'queued', 0, ?, ?, ?)",
+        id, prompt, now, now, now
+      );
+      this.ctx.storage.sql.exec(
+        "INSERT INTO agent_monitor_state (name, last_enqueued_at, task_id) VALUES ('website', ?, ?) ON CONFLICT(name) DO UPDATE SET last_enqueued_at = excluded.last_enqueued_at, task_id = excluded.task_id",
+        now, id
+      );
+    });
+    await this.ctx.storage.setAlarm(now + 1000);
+    return json({ accepted: true, id, status: "queued", source: "scheduled_website_monitor" }, 202);
   }
 
   private async enqueue(request: Request) {
@@ -252,6 +306,7 @@ export class AgentQueue extends DurableObject<any> {
     const runModel = async () => {
       // Deterministic simulation is confined to the isolated local test runtime.
       if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
+        if (task.role === "coordinator" && task.prompt.includes("[TEST:malformed-plan]")) return { response: "This is intentionally not JSON." };
         if (task.role === "coordinator") return { response: JSON.stringify({ tasks: [
           { role: "website_qa", prompt: "Review the requested work and report verified quality findings." },
           { role: "design_research", prompt: "Research one relevant design improvement and report evidence." }
@@ -296,11 +351,18 @@ export class AgentQueue extends DurableObject<any> {
           try { plan = JSON.parse(candidate); break; }
           catch (error) { parseError = error instanceof Error ? error.message : String(error); }
         }
-        if (!plan || typeof plan !== "object") {
-          throw new Error("Coordinator response was not parseable JSON (" + parseError.slice(0, 180) + "). Response preview: " + output.slice(0, 240));
+        let children = Array.isArray(plan?.tasks) ? plan.tasks : [];
+        const validPlan = Boolean(plan && typeof plan === "object" && children.length >= 1 && children.length <= 4 &&
+          !children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" ||
+            typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS));
+        if (!validPlan) {
+          children = fallbackCoordinatorPlan(task.prompt);
+          this.ctx.storage.sql.exec(
+            "UPDATE agent_tasks SET checkpoint = ?, updated_at = ? WHERE id = ?",
+            JSON.stringify({ stage: "deterministic_plan_recovery", reason: parseError.slice(0, 180) || "Invalid model task plan", childCount: children.length }),
+            Date.now(), task.id
+          );
         }
-        const children = Array.isArray(plan?.tasks) ? plan.tasks : [];
-        if (children.length < 1 || children.length > 4 || children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" || typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS)) throw new Error("Coordinator task plan must contain 1–4 valid specialist tasks.");
         const createdAt = Date.now();
         this.ctx.storage.transactionSync(() => {
           for (const child of children) this.ctx.storage.sql.exec(
