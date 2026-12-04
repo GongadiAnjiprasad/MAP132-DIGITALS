@@ -106,3 +106,11 @@ test("six specialist roles have bounded evidence and uncertainty contracts", () 
   }
   assert.match(source, /Never fabricate test results, citations, licence permissions, quota figures, or completed actions/);
 });
+
+test("preview UI reports a healthy queue with paused AI as a normal state", () => {
+  const preview = readFileSync(new URL("../worker/preview.ts", import.meta.url), "utf8");
+  assert.match(preview, /if\(!response\.ok\)throw/);
+  assert.match(preview, /AI PAUSED · QUEUE ONLINE/);
+  assert.match(preview, /apiAvailable&&!enabled/);
+  assert.doesNotMatch(preview, /if\(!response\.ok\|\|!data\.enabled\)/);
+});
