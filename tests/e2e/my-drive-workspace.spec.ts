@@ -7,6 +7,14 @@ test('Workspace opens as a private multi-page mini-site with Home, My Drive and 
   await page.route('**/api/my-drive/session', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ connected: false, expiresAt: null })
   }));
+  await page.route('**/api/agent-monitor/status', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({
+      lastCheck: { checkedAt: '2026-12-04T08:00:00.000Z', checks: [
+        { path: '/', ok: true }, { path: '/robots.txt', ok: true }, { path: '/sitemap.xml', ok: true }
+      ], findings: [] },
+      lastEnqueue: { status: 'queued' }, lastError: null
+    })
+  }));
   await page.route('**/api/agent-queue/status', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, dailyAgentNeuronCap: 0, reservedNeuronsToday: 0, counts: {} })
   }));
@@ -40,6 +48,35 @@ test('Workspace opens as a private multi-page mini-site with Home, My Drive and 
   await expect(page.locator('#myDrivePanel')).toBeVisible();
   await page.goBack();
   await expect(page.locator('#workspaceHomePage')).toBeVisible();
+});
+
+test('Agent Health displays evidence from the autonomous website monitor', async ({ page }) => {
+  await page.route('**/api/admin/session', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
+  }));
+  await page.route('**/api/my-drive/session', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ connected: false, expiresAt: null })
+  }));
+  await page.route('**/api/agent-monitor/status', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({
+      lastCheck: { checkedAt: '2026-12-04T08:00:00.000Z', checks: [
+        { path: '/', ok: true }, { path: '/robots.txt', ok: true }, { path: '/sitemap.xml', ok: true }
+      ], findings: ['Sample monitor finding'] },
+      lastEnqueue: { status: 'queued' }, lastError: null
+    })
+  }));
+  await page.route('**/api/agent-queue/status', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, dailyAgentNeuronCap: 0, reservedNeuronsToday: 0, counts: {} })
+  }));
+  await page.route('**/api/agent-queue/tasks?**', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] })
+  }));
+  await page.goto('/workspace.html?workspacePage=agent-health');
+  await expect(page.locator('#agentMonitorTitle')).toHaveText('Autonomous website monitor');
+  await expect(page.locator('#agentMonitorStatus')).toHaveText('CHECKED');
+  await expect(page.locator('#agentMonitorSummary')).toContainText('3/3 endpoints healthy');
+  await expect(page.locator('#agentMonitorSummary')).toContainText('queued');
+  await expect(page.locator('#agentMonitorFindings')).toContainText('Sample monitor finding');
 });
 
 test('Signed-out users see inline Admin login and cannot access My Drive content', async ({ page }) => {
