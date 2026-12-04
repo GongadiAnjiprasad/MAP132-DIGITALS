@@ -16,7 +16,7 @@ test("agent execution is limited to verified Workers AI free-compatible models",
   assert.match(source, /@cf\/zai-org\/glm-4\.7-flash/);
   assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
   assert.match(source, /RESERVED_NEURONS_PER_TASK = 200/);
-  assert.match(source, /MAX_OUTPUT_TOKENS = 192/);
+  assert.match(source, /MAX_OUTPUT_TOKENS = 512/);
   assert.match(source, /chat_template_kwargs: \{ enable_thinking: false \}/);
   assert.match(source, /₹0 only/);
   assert.doesNotMatch(source, /OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY/);
@@ -65,4 +65,23 @@ test("CI never calls live Workers AI or claims a quota reservation", () => {
   assert.doesNotMatch(workflow, /wrangler\.agent-test\.toml|verify-agent-runtime|check-workers-ai-quota/);
   assert.doesNotMatch(workflow, /Verify one real Workers AI inference|Verify one bounded task on the isolated preview agent queue/);
   assert.match(workflow, /Deploy isolated preview Worker/);
+});
+
+test("scheduled website monitoring feeds the existing private coordinator with deduplicated evidence", () => {
+  assert.ok(worker.includes("runAutonomousWebsiteMonitor"));
+  assert.ok(worker.includes("agent-monitor/last-check"));
+  assert.ok(worker.includes("controller.cron==='*/30 * * * *'"));
+  assert.ok(source.includes("scheduledMonitor"));
+  assert.ok(source.includes("agent_monitor_state"));
+  assert.ok(source.includes("6 * 60 * 60 * 1000"));
+});
+
+test("specialists must produce evidence-backed reports and cannot auto-apply changes", () => {
+  assert.match(source, /type SpecialistReport/);
+  assert.match(source, /state: "evidence_backed" \| "needs_verification"/);
+  assert.match(source, /validEvidence/);
+  assert.match(source, /autoFixEligible: false/);
+  assert.match(source, /No change proposed until verifiable evidence is supplied/);
+  assert.match(source, /kind: "coordinator_summary"/);
+  assert.match(source, /productionChangesApplied: false/);
 });

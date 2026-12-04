@@ -28,7 +28,7 @@ const ROLE_GUIDANCE: Record<string, string> = {
 
 const MODEL_PRIMARY = "@cf/zai-org/glm-4.7-flash";
 const MAX_PROMPT_CHARS = 3000;
-const MAX_OUTPUT_TOKENS = 192;
+const MAX_OUTPUT_TOKENS = 512;
 const DAILY_AGENT_NEURONS = 2000;
 const RESERVED_NEURONS_PER_TASK = 200;
 const MAX_ATTEMPTS = 1;
@@ -47,6 +47,80 @@ function nextUtcReset(now = Date.now()) {
   date.setUTCHours(24, 0, 0, 0);
   return date.getTime();
 }
+function fallbackCoordinatorPlan(prompt: string): Array<{ role: string; prompt: string }> {
+  const text = prompt.toLowerCase();
+  const roles: string[] = [];
+  const add = (role: string) => { if (roles.length < 4 && !roles.includes(role)) roles.push(role); };
+  if (/health|website|site|mobile|qa|bug|performance|accessibility/.test(text)) add("website_qa");
+  if (/seo|search|discover|index|ranking/.test(text)) add("seo_discovery");
+  if (/design|visual|ui|ux|brand/.test(text)) add("design_research");
+  if (/video|edit|trailer|creative|story|script/.test(text)) add("creative_lab");
+  if (/asset|font|music|image|template|licen[cs]e/.test(text)) add("asset_licence");
+  if (/quota|free|budget|cost|usage|health check|complete/.test(text)) add("quota_guard");
+  if (!roles.length) { add("website_qa"); add("quota_guard"); }
+  return roles.map(role => ({
+    role,
+    prompt: "Independently handle the " + role.replaceAll("_", " ") + " portion of this MAP132 DIGITALS request. Original request: " + prompt.slice(0, 1800) + ". Return only verified findings, evidence, limitations, and safe next steps. Do not deploy or modify production."
+  }));
+}
+
+type SpecialistReport = {
+  schemaVersion: 1;
+  role: string;
+  state: "evidence_backed" | "needs_verification";
+  summary: string;
+  severity: "critical" | "high" | "medium" | "low" | "info" | "unknown";
+  confidence: number | null;
+  evidence: Array<{ source: string; observation: string }>;
+  affectedPath: string;
+  impact: string;
+  recommendedChange: string;
+  testsToRun: string[];
+  risk: "low" | "medium" | "high" | "unknown";
+  autoFixEligible: false;
+  reason: string;
+};
+
+function extractJsonObject(value: string): any {
+  const clean = value.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "").trim();
+  try { return JSON.parse(clean); } catch {}
+  const start = clean.indexOf("{"), end = clean.lastIndexOf("}");
+  if (start >= 0 && end > start) { try { return JSON.parse(clean.slice(start, end + 1)); } catch {} }
+  return null;
+}
+
+function specialistReport(role: string, raw: string): SpecialistReport {
+  const parsed = extractJsonObject(raw);
+  const validEvidence = Array.isArray(parsed?.evidence) && parsed.evidence.length > 0 &&
+    parsed.evidence.every((item: any) => item && typeof item.source === "string" && item.source.trim() &&
+      typeof item.observation === "string" && item.observation.trim());
+  const confidence = Number(parsed?.confidence);
+  const valid = parsed && typeof parsed.summary === "string" && parsed.summary.trim() &&
+    validEvidence && typeof parsed.impact === "string" && parsed.impact.trim() &&
+    typeof parsed.recommendedChange === "string" && parsed.recommendedChange.trim();
+  if (!valid) return {
+    schemaVersion: 1, role, state: "needs_verification", summary: raw.slice(0, 1800) || "No specialist report was returned.",
+    severity: "unknown", confidence: null, evidence: [], affectedPath: "Not established",
+    impact: "Cannot be assessed from the returned output.", recommendedChange: "No change proposed until verifiable evidence is supplied.",
+    testsToRun: [], risk: "unknown", autoFixEligible: false,
+    reason: "The specialist response did not satisfy the evidence-backed report schema."
+  };
+  const allowed = (values: string[], value: unknown, fallback: string) => values.includes(String(value)) ? String(value) : fallback;
+  return {
+    schemaVersion: 1, role, state: "evidence_backed", summary: String(parsed.summary).trim().slice(0, 1800),
+    severity: allowed(["critical","high","medium","low","info"], parsed.severity, "info") as SpecialistReport["severity"],
+    confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(1, confidence)) : null,
+    evidence: parsed.evidence.slice(0, 8).map((item: any) => ({ source: String(item.source).slice(0, 300), observation: String(item.observation).slice(0, 700) })),
+    affectedPath: String(parsed.affectedPath || "Not established").slice(0, 500),
+    impact: String(parsed.impact).trim().slice(0, 1200),
+    recommendedChange: String(parsed.recommendedChange).trim().slice(0, 1200),
+    testsToRun: Array.isArray(parsed.testsToRun) ? parsed.testsToRun.filter((item: any) => typeof item === "string").slice(0, 8).map((item: string) => item.slice(0, 300)) : [],
+    risk: allowed(["low","medium","high"], parsed.risk, "unknown") as SpecialistReport["risk"],
+    autoFixEligible: false,
+    reason: "Report validated for evidence fields; recommendation remains review-only and no code change was applied."
+  };
+}
+
 function parseTask(row: any): QueueTask {
   return {
     id: String(row.id), parentId: String(row.parent_id || ""), role: String(row.role), prompt: String(row.prompt),
@@ -86,6 +160,11 @@ export class AgentQueue extends DurableObject<any> {
       const columns = this.ctx.storage.sql.exec("PRAGMA table_info(agent_tasks)").toArray();
       if (!columns.some((column: any) => column.name === "parent_id")) this.ctx.storage.sql.exec("ALTER TABLE agent_tasks ADD COLUMN parent_id TEXT NOT NULL DEFAULT ''");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS agent_tasks_due ON agent_tasks(status, next_run_at, created_at)");
+      this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS agent_monitor_state (
+        name TEXT PRIMARY KEY,
+        last_enqueued_at INTEGER NOT NULL DEFAULT 0,
+        task_id TEXT NOT NULL DEFAULT ''
+      )`);
     });
   }
 
@@ -102,6 +181,7 @@ export class AgentQueue extends DurableObject<any> {
       return json({ tasks: rows.map(parseTask) });
     }
     if (request.method === "POST" && path === "/tasks") return this.enqueue(request);
+    if (request.method === "POST" && path === "/scheduled/monitor") return this.scheduledMonitor(request);
     const match = path.match(/^\/tasks\/([a-f0-9-]+)\/(retry|checkpoint)$/);
     if (request.method === "POST" && match) {
       if (match[2] === "retry") return this.retry(match[1]);
@@ -129,6 +209,37 @@ export class AgentQueue extends DurableObject<any> {
       counts,
       policy: "₹0 only; no paid providers, paid fallback, or automatic upgrades"
     });
+  }
+
+
+  private async scheduledMonitor(request: Request) {
+    let body: any;
+    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+    const prompt = String(body?.prompt || "").trim();
+    if (!prompt || prompt.length > MAX_PROMPT_CHARS) return json({ error: "Scheduled monitor prompt must be 1–3,000 characters." }, 400);
+    if (this.env.AGENT_QUEUE_TEST_MODE !== "true" && (!this.env.AI || this.env.AGENT_AI_ENABLED !== "true")) {
+      return json({ accepted: false, reason: "Workers AI is disabled; no task was queued." }, 503);
+    }
+    const now = Date.now();
+    const existing = this.ctx.storage.sql.exec(
+      "SELECT last_enqueued_at, task_id FROM agent_monitor_state WHERE name = 'website'",
+    ).toArray()[0];
+    if (existing && now - Number(existing.last_enqueued_at || 0) < 6 * 60 * 60 * 1000) {
+      return json({ accepted: false, deduplicated: true, taskId: String(existing.task_id || ""), nextEligibleAt: Number(existing.last_enqueued_at) + 6 * 60 * 60 * 1000 });
+    }
+    const id = crypto.randomUUID();
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec(
+        "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, '', 'coordinator', ?, 'queued', 0, ?, ?, ?)",
+        id, prompt, now, now, now
+      );
+      this.ctx.storage.sql.exec(
+        "INSERT INTO agent_monitor_state (name, last_enqueued_at, task_id) VALUES ('website', ?, ?) ON CONFLICT(name) DO UPDATE SET last_enqueued_at = excluded.last_enqueued_at, task_id = excluded.task_id",
+        now, id
+      );
+    });
+    await this.ctx.storage.setAlarm(now + 1000);
+    return json({ accepted: true, id, status: "queued", source: "scheduled_website_monitor" }, 202);
   }
 
   private async enqueue(request: Request) {
@@ -238,7 +349,7 @@ export class AgentQueue extends DurableObject<any> {
     const isCoordinator = task.role === "coordinator" && !task.parentId;
     const system = (isCoordinator
       ? `You are the MAP132 DIGITALS Chief AI Coordinator. Break the request into 1–4 independent bounded tasks. Assign each to one specialist role: website_qa, design_research, seo_discovery, creative_lab, asset_licence, quota_guard. Return exactly one compact JSON object and nothing else (no Markdown fences, prose, or explanation): {"tasks":[{"role":"website_qa","prompt":"..."}]}. Include 1–4 tasks. Every task must have a valid specialist role and a non-empty prompt under 3000 characters. Keep the JSON compact enough to fit the response limit. Never assign coordinator to a child. Never request deployment, production changes, paid services, credentials, or client-private data.`
-      : ROLE_GUIDANCE[task.role]) +
+      : ROLE_GUIDANCE[task.role] + ` Return exactly one JSON object with keys: summary, severity (critical|high|medium|low|info), confidence (0..1), evidence (non-empty array of {source,observation}), affectedPath, impact, recommendedChange, testsToRun (array), risk (low|medium|high). Every finding must cite concrete evidence from the supplied observations or explicitly say no finding can be verified. Never invent URLs, files, test results, metrics, or inspections. If evidence is insufficient, set summary to that limitation and evidence to an empty array.`) +
       " You are one role in the private MAP132 DIGITALS agent team. Use only zero-cost resources. Do not claim actions you did not perform. Do not access or expose client-private information. Never deploy, publish, spend money, enable billing, or change production. Return concise, actionable output and clearly label uncertainty.";
     const messages = [
       { role: "system", content: system },
@@ -252,6 +363,7 @@ export class AgentQueue extends DurableObject<any> {
     const runModel = async () => {
       // Deterministic simulation is confined to the isolated local test runtime.
       if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
+        if (task.role === "coordinator" && task.prompt.includes("[TEST:malformed-plan]")) return { response: "This is intentionally not JSON." };
         if (task.role === "coordinator") return { response: JSON.stringify({ tasks: [
           { role: "website_qa", prompt: "Review the requested work and report verified quality findings." },
           { role: "design_research", prompt: "Research one relevant design improvement and report evidence." }
@@ -296,11 +408,18 @@ export class AgentQueue extends DurableObject<any> {
           try { plan = JSON.parse(candidate); break; }
           catch (error) { parseError = error instanceof Error ? error.message : String(error); }
         }
-        if (!plan || typeof plan !== "object") {
-          throw new Error("Coordinator response was not parseable JSON (" + parseError.slice(0, 180) + "). Response preview: " + output.slice(0, 240));
+        let children = Array.isArray(plan?.tasks) ? plan.tasks : [];
+        const validPlan = Boolean(plan && typeof plan === "object" && children.length >= 1 && children.length <= 4 &&
+          !children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" ||
+            typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS));
+        if (!validPlan) {
+          children = fallbackCoordinatorPlan(task.prompt);
+          this.ctx.storage.sql.exec(
+            "UPDATE agent_tasks SET checkpoint = ?, updated_at = ? WHERE id = ?",
+            JSON.stringify({ stage: "deterministic_plan_recovery", reason: parseError.slice(0, 180) || "Invalid model task plan", childCount: children.length }),
+            Date.now(), task.id
+          );
         }
-        const children = Array.isArray(plan?.tasks) ? plan.tasks : [];
-        if (children.length < 1 || children.length > 4 || children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" || typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS)) throw new Error("Coordinator task plan must contain 1–4 valid specialist tasks.");
         const createdAt = Date.now();
         this.ctx.storage.transactionSync(() => {
           for (const child of children) this.ctx.storage.sql.exec(
@@ -325,9 +444,10 @@ export class AgentQueue extends DurableObject<any> {
       return;
     }
 
+    const report = specialistReport(task.role, output);
     this.ctx.storage.sql.exec(
       "UPDATE agent_tasks SET status = 'completed', output = ?, checkpoint = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ?",
-      output.slice(0, 50000), JSON.stringify({ stage: "completed", model: MODEL_PRIMARY }), Date.now(), task.id
+      JSON.stringify(report).slice(0, 12000), JSON.stringify({ stage: "completed", model: MODEL_PRIMARY, reportState: report.state }), Date.now(), task.id
     );
     if (task.parentId) await this.updateParent(task.parentId);
     await this.scheduleNext();
@@ -336,10 +456,24 @@ export class AgentQueue extends DurableObject<any> {
   private async updateParent(parentId: string) {
     const children = this.ctx.storage.sql.exec("SELECT role, status, output, error FROM agent_tasks WHERE parent_id = ? ORDER BY created_at ASC", parentId).toArray();
     if (!children.length || children.some((child: any) => !["completed", "failed"].includes(String(child.status)))) return;
+    const reports = children.map((child: any) => {
+      let report: any = null;
+      if (child.status === "completed") { try { report = JSON.parse(String(child.output || "")); } catch {} }
+      return report && report.schemaVersion === 1
+        ? report
+        : { schemaVersion: 1, role: String(child.role), state: "needs_verification", summary: String(child.error || child.output || "Specialist did not produce a structured report.").slice(0, 1800), severity: "unknown", confidence: null, evidence: [], affectedPath: "Not established", impact: "Cannot be assessed.", recommendedChange: "No change proposed until verified.", testsToRun: [], risk: "unknown", autoFixEligible: false, reason: "Task failed or report could not be parsed." };
+    });
     const failed = children.some((child: any) => child.status === "failed");
-    const summary = children.map((child: any) => String(child.role) + ": " + (child.status === "completed" ? String(child.output) : String(child.error))).join("\n\n").slice(0, 50000);
+    const needsVerification = reports.some((report: any) => report.state !== "evidence_backed");
+    const aggregate = {
+      schemaVersion: 1, kind: "coordinator_summary", state: failed ? "partial" : needsVerification ? "needs_verification" : "evidence_backed",
+      generatedAt: new Date().toISOString(), specialistCount: reports.length,
+      verifiedReportCount: reports.filter((report: any) => report.state === "evidence_backed").length,
+      findings: reports, productionChangesApplied: false,
+      nextStep: "Review evidence and recommendations; no code changes or deployments were made automatically."
+    };
     this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = ?, output = ?, checkpoint = ?, updated_at = ? WHERE id = ? AND status = 'delegated'",
-      failed ? "failed" : "completed", summary, JSON.stringify({ stage: failed ? "agents_finished_with_errors" : "all_agents_completed", childCount: children.length }), Date.now(), parentId);
+      failed ? "failed" : "completed", JSON.stringify(aggregate).slice(0, 50000), JSON.stringify({ stage: failed ? "agents_finished_with_errors" : "all_agents_completed", childCount: children.length, verifiedReportCount: aggregate.verifiedReportCount }), Date.now(), parentId);
   }
 
   private async waitForQuota(task: QueueTask, detail: string) {

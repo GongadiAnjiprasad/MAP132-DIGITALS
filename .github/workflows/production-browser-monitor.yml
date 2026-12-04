@@ -1,0 +1,61 @@
+name: MAP132 production browser monitor
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: map132-production-browser-monitor
+  cancel-in-progress: true
+
+jobs:
+  browser-monitor:
+    name: Desktop and mobile production browser checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install project dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run production browser monitor
+        id: monitor
+        env:
+          MAP132_SITE_URL: https://map132-digitals.anji-gongadi.workers.dev/
+        run: node scripts/production-browser-monitor.mjs
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: map132-production-browser-evidence-${{ github.run_id }}
+          path: artifacts/production-browser-monitor/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Add evidence to workflow summary
+        if: always()
+        run: |
+          if [ -f artifacts/production-browser-monitor/report.json ]; then
+            echo '## MAP132 production browser monitor' >> "$GITHUB_STEP_SUMMARY"
+            echo 'The attached JSON report and screenshots are the check evidence.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'No production files or settings were changed by this workflow.' >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/production-browser-monitor/report.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '## MAP132 production browser monitor' >> "$GITHUB_STEP_SUMMARY"
+            echo 'The monitor did not produce a report. Inspect the job logs.' >> "$GITHUB_STEP_SUMMARY"
+          fi

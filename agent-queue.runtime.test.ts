@@ -44,6 +44,7 @@ async function enqueue(cookie: string, prompt = "Check the private workspace tas
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   await reset();
 });
 
@@ -120,8 +121,91 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     const finalData = await finalResponse.json() as { tasks: Array<{ id: string; parentId: string; status: string; output: string }> };
     const completedParent = finalData.tasks.find(item => item.id === parent.id);
     expect(completedParent?.status).toBe("completed");
-    expect(completedParent?.output).toContain("website_qa:");
-    expect(completedParent?.output).toContain("design_research:");
+    const aggregate = JSON.parse(completedParent?.output || "{}");
+    expect(aggregate).toMatchObject({ kind: "coordinator_summary", productionChangesApplied: false, specialistCount: 2 });
+    expect(aggregate.findings.map((item: any) => item.role).sort()).toEqual(["design_research", "website_qa"]);
+    expect(aggregate.findings.every((item: any) => item.autoFixEligible === false)).toBe(true);
+    expect(aggregate.findings.every((item: any) => item.state === "needs_verification" && item.evidence.length === 0)).toBe(true);
+  });
+
+  it("recovers malformed coordinator output into bounded specialist delegation", async () => {
+    const cookie = await loginCookie();
+    const accepted = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "coordinator", prompt: "[TEST:malformed-plan] Run a complete MAP132 DIGITALS website health check." }),
+    });
+    expect(accepted.status).toBe(202);
+    const parent = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const plannedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const planned = await plannedResponse.json() as { tasks: Array<{ id: string; parentId: string; role: string; status: string }> };
+    const children = planned.tasks.filter(item => item.parentId === parent.id);
+    expect(children.map(item => item.role).sort()).toEqual(["quota_guard", "website_qa"]);
+    expect(children.every(item => item.status === "queued")).toBe(true);
+  });
+
+
+
+  it("starts autonomous website monitoring from the existing 30-minute Worker schedule", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/robots.txt")) return new Response("User-agent: *" + "\n" + "Allow: /" + "\n" + "Sitemap: https://map132-digitals.anji-gongadi.workers.dev/sitemap.xml", { status: 200, headers: { "Content-Type": "text/plain" } });
+      if (url.endsWith("/sitemap.xml")) return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://map132-digitals.anji-gongadi.workers.dev/</loc></url></urlset>', { status: 200, headers: { "Content-Type": "application/xml" } });
+      if (url.endsWith("/api/portfolio")) return new Response(JSON.stringify({ content: { items: [] } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      return new Response('<html><head><title>MAP132 DIGITALS</title><meta name="description" content="Cinematic video editing studio"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="canonical" href="https://map132-digitals.anji-gongadi.workers.dev/"></head><body>OK</body></html>', { status: 200, headers: { "Content-Type": "text/html" } });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+    await worker.scheduled({ cron: "*/30 * * * *", scheduledTime: Date.now() }, env);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
+    const stub = queueStub();
+    const queued = await stub.fetch(new Request("https://agent-queue/tasks"));
+    const data = await queued.json() as { tasks: Array<{ role: string; status: string; prompt: string }> };
+    const monitorTask = data.tasks.find(task => task.role === "coordinator" && task.prompt.includes("AUTONOMOUS MAP132 DIGITALS WEBSITE OPERATIONS CHECK"));
+    expect(monitorTask?.status).toBe("queued");
+    expect(monitorTask?.prompt).toContain("homepage");
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    const delegated = await stub.fetch(new Request("https://agent-queue/tasks"));
+    const delegatedData = await delegated.json() as { tasks: Array<{ parentId: string; role: string; status: string }> };
+    expect(delegatedData.tasks.filter(task => task.parentId && ["website_qa", "design_research"].includes(task.role))).toHaveLength(2);
+  });
+
+  it("automatically accepts scheduled website monitoring and deduplicates repeated cron runs", async () => {
+    const stub = queueStub();
+    const payload = { prompt: "AUTONOMOUS MAP132 DIGITALS WEBSITE OPERATIONS CHECK. Verified endpoint: homepage HTTP 200.", checkedAt: new Date().toISOString() };
+    const first = await stub.fetch(new Request("https://agent-queue/scheduled/monitor", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    }));
+    expect(first.status).toBe(202);
+    const firstBody = await first.json() as { accepted: boolean; id: string; source: string };
+    expect(firstBody).toMatchObject({ accepted: true, status: "queued", source: "scheduled_website_monitor" });
+    const second = await stub.fetch(new Request("https://agent-queue/scheduled/monitor", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    }));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toMatchObject({ accepted: false, deduplicated: true, taskId: firstBody.id });
+    const tasks = await stub.fetch(new Request("https://agent-queue/tasks"));
+    const body = await tasks.json() as { tasks: Array<{ id: string; role: string; status: string }> };
+    expect(body.tasks.filter(task => task.id === firstBody.id)).toHaveLength(1);
+  });
+
+
+  it("marks specialist output without evidence as needs-verification and never auto-fixes", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "Run a bounded evidence-backed website check.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+    expect(await runDurableObjectAlarm(queueStub())).toBe(true);
+    const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; output: string; checkpoint: string }> };
+    const task = data.tasks.find(item => item.id === body.id);
+    const report = JSON.parse(task?.output || "{}");
+    expect(report).toMatchObject({ schemaVersion: 1, role: "website_qa", state: "needs_verification", autoFixEligible: false });
+    expect(report.evidence).toEqual([]);
+    expect(report.recommendedChange).toContain("No change proposed");
+    expect(task?.checkpoint).toContain("needs_verification");
   });
 
   it("does not call a second model after a simulated primary-model failure", async () => {

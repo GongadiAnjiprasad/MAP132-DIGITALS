@@ -37,6 +37,22 @@ jobs:
         run: npx playwright install chromium
       - name: Test mobile swipe interactions
         run: set -o pipefail; npm run test:e2e 2>&1 | tee playwright-output.log
+      - name: Install browser for production monitor
+        if: always()
+        run: npx playwright install chromium
+      - name: Run production browser monitor
+        if: always()
+        env:
+          MAP132_SITE_URL: https://map132-digitals.anji-gongadi.workers.dev/
+        run: node scripts/production-browser-monitor.mjs
+      - name: Upload browser monitor evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-browser-evidence-${{ github.run_id }}
+          path: artifacts/production-browser-monitor/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -52,7 +68,7 @@ jobs:
       - name: Validate Cloudflare Worker bundle
         run: npx --yes wrangler@4 deploy --dry-run
       - name: Deploy isolated preview Worker
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && vars.MAP132_ENABLE_PREVIEW_DEPLOY == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -60,7 +76,7 @@ jobs:
           wranglerVersion: "4.160.1"
           command: deploy --config wrangler.preview.toml
       - name: Deploy Worker and static website to production
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.MAP132_ENABLE_PRODUCTION_DEPLOY == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
