@@ -159,7 +159,8 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     vi.useFakeTimers();
     vi.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
     expect(await runDurableObjectAlarm(stub)).toBe(true);
-    const afterReset = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const afterResetCookie = await loginCookie();
+    const afterReset = await request("/api/agent-queue/tasks", { headers: { Cookie: afterResetCookie } });
     const afterResetData = await afterReset.json() as { tasks: Array<{ id: string; status: string; attempts: number }> };
     const unchanged = afterResetData.tasks.find(item => item.id === body.id);
     expect(unchanged?.status).toBe("failed");
