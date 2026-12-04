@@ -102,6 +102,20 @@ export class AgentQueue extends DurableObject<any> {
       return json({ tasks: rows.map(parseTask) });
     }
     if (request.method === "POST" && path === "/tasks") return this.enqueue(request);
+    // Test-only fault injection; unreachable unless the isolated local test flag is enabled.
+    if (request.method === "POST" && path === "/__test/expire-lease") {
+      if (this.env.AGENT_QUEUE_TEST_MODE !== "true") return json({ error: "Not found" }, 404);
+      let body: any;
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+      const id = typeof body?.id === "string" ? body.id : "";
+      const result = this.ctx.storage.sql.exec(
+        "UPDATE agent_tasks SET status = 'running', attempts = ?, lease_until = ?, updated_at = ? WHERE id = ? AND status IN ('queued','running')",
+        MAX_ATTEMPTS, Date.now() - 1, Date.now(), id
+      );
+      return Number((result as any).rowsWritten || 0) > 0
+        ? json({ expired: true })
+        : json({ error: "Task not found or not eligible for test lease expiry." }, 404);
+    }
     const match = path.match(/^\/tasks\/([a-f0-9-]+)\/(retry|checkpoint|cancel)$/);
     if (request.method === "POST" && match) {
       if (match[2] === "retry") return this.retry(match[1]);
