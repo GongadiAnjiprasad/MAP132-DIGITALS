@@ -154,9 +154,9 @@ async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
   const findings:string[]=[];
   if(!home.ok)findings.push('Homepage request failed: HTTP '+home.status+' '+(home.error||''));
   else{
-    if(!/<title[^>]*>[^<]+<\\/title>/i.test(home.body))findings.push('Homepage HTML is missing a non-empty title element.');
-    if(!/<meta[^>]+name=[\\"']description[\\"'][^>]+content=[\\"'][^\\"']+/i.test(home.body))findings.push('Homepage meta description was not detected by the monitor.');
-    if(!/<meta[^>]+name=[\\"']viewport[\\"']/i.test(home.body))findings.push('Homepage viewport meta tag was not detected.');
+    if(!/<title[^>]*>[^<]+<\/title>/i.test(home.body))findings.push('Homepage HTML is missing a non-empty title element.');
+    if(!/<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["'][^"']+/i.test(home.body))findings.push('Homepage meta description was not detected by the monitor.');
+    if(!/<meta\b[^>]*\bname=["']viewport["']/i.test(home.body))findings.push('Homepage viewport meta tag was not detected.');
   }
   if(!robots.ok)findings.push('robots.txt request failed: HTTP '+robots.status);
   else if(!/^sitemap:/im.test(robots.body))findings.push('robots.txt does not advertise a Sitemap directive.');
