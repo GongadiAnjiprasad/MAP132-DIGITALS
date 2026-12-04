@@ -121,8 +121,11 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     const finalData = await finalResponse.json() as { tasks: Array<{ id: string; parentId: string; status: string; output: string }> };
     const completedParent = finalData.tasks.find(item => item.id === parent.id);
     expect(completedParent?.status).toBe("completed");
-    expect(completedParent?.output).toContain("website_qa:");
-    expect(completedParent?.output).toContain("design_research:");
+    const aggregate = JSON.parse(completedParent?.output || "{}");
+    expect(aggregate).toMatchObject({ kind: "coordinator_summary", productionChangesApplied: false, specialistCount: 2 });
+    expect(aggregate.findings.map((item: any) => item.role).sort()).toEqual(["design_research", "website_qa"]);
+    expect(aggregate.findings.every((item: any) => item.autoFixEligible === false)).toBe(true);
+    expect(aggregate.findings.every((item: any) => item.state === "needs_verification" && item.evidence.length === 0)).toBe(true);
   });
 
   it("recovers malformed coordinator output into bounded specialist delegation", async () => {
@@ -185,6 +188,23 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     const tasks = await stub.fetch(new Request("https://agent-queue/tasks"));
     const body = await tasks.json() as { tasks: Array<{ id: string; role: string; status: string }> };
     expect(body.tasks.filter(task => task.id === firstBody.id)).toHaveLength(1);
+  });
+
+
+  it("marks specialist output without evidence as needs-verification and never auto-fixes", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "Run a bounded evidence-backed website check.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+    expect(await runDurableObjectAlarm(queueStub())).toBe(true);
+    const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; output: string; checkpoint: string }> };
+    const task = data.tasks.find(item => item.id === body.id);
+    const report = JSON.parse(task?.output || "{}");
+    expect(report).toMatchObject({ schemaVersion: 1, role: "website_qa", state: "needs_verification", autoFixEligible: false });
+    expect(report.evidence).toEqual([]);
+    expect(report.recommendedChange).toContain("No change proposed");
+    expect(task?.checkpoint).toContain("needs_verification");
   });
 
   it("does not call a second model after a simulated primary-model failure", async () => {
