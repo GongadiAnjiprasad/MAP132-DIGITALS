@@ -252,11 +252,19 @@ export class AgentQueue extends DurableObject<any> {
     const runModel = async () => {
       // Deterministic simulation is confined to the isolated local test runtime.
       if (this.env.AGENT_QUEUE_TEST_MODE === "true") {
-        if (task.role === "coordinator") return { response: JSON.stringify({ tasks: [
-          { role: "website_qa", prompt: "Review the requested work and report verified quality findings." },
-          { role: "design_research", prompt: "Research one relevant design improvement and report evidence." }
-        ] }) };
         const scenario = task.prompt.match(/^\[TEST:([a-z-]+)\]/)?.[1] || "success";
+        if (task.role === "coordinator") {
+          if (scenario === "bad-json") return { response: "{not valid json" };
+          if (scenario === "bad-role") return { response: JSON.stringify({ tasks: [{ role: "coordinator", prompt: "Nested coordinator is forbidden." }] }) };
+          if (scenario === "partial-failure") return { response: JSON.stringify({ tasks: [
+            { role: "website_qa", prompt: "[TEST:quota] Simulate child provider quota rejection." },
+            { role: "design_research", prompt: "Complete this sibling task normally." }
+          ] }) };
+          return { response: JSON.stringify({ tasks: [
+            { role: "website_qa", prompt: "Review the requested work and report verified quality findings." },
+            { role: "design_research", prompt: "Research one relevant design improvement and report evidence." }
+          ] }) };
+        }
         if (scenario === "quota" && task.attempts === 1) throw new Error("Daily Neurons limit exceeded (local test simulation).");
         if (scenario === "fallback") throw new Error("Simulated primary model unavailable.");
         if (scenario === "retry") throw new Error("Simulated provider connection failure.");
