@@ -22,11 +22,20 @@ test("agent execution is limited to verified Workers AI free-compatible models",
   assert.doesNotMatch(source, /OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY/);
 });
 
-test("quota-exhausted tasks are paused until UTC reset and then re-queued", () => {
+test("app-side budget exhaustion pauses without consuming an inference attempt", () => {
   assert.match(source, /waiting_for_free_quota/);
   assert.match(source, /nextUtcReset/);
   assert.match(source, /next_run_at <= \?/);
-  assert.match(source, /setAlarm\(next\)/);
+  assert.match(source, /attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END/);
+  assert.match(source, /scheduleNext\(\)/);
+});
+
+test("provider quota rejection fails closed and is never automatically retried", () => {
+  assert.match(source, /blockProviderQuota/);
+  assert.match(source, /Provider quota rejected the inference/);
+  assert.match(source, /automaticRetry: false/);
+  assert.match(source, /status = 'failed'/);
+  assert.doesNotMatch(source, /private async waitForQuota/);
 });
 
 test("task execution makes one provider attempt, with lease recovery and checkpoints", () => {
