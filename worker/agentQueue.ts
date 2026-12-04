@@ -120,6 +120,16 @@ export class AgentQueue extends DurableObject<any> {
     const budget = this.ctx.storage.sql.exec(
       "SELECT reserved_neurons FROM agent_daily_budget WHERE day = ?", dayKey()
     ).toArray()[0];
+    const lastTaskRow = this.ctx.storage.sql.exec(
+      "SELECT id, role, status, error, updated_at FROM agent_tasks ORDER BY updated_at DESC LIMIT 1"
+    ).toArray()[0] as any;
+    const lastTask = lastTaskRow ? {
+      id: String(lastTaskRow.id),
+      role: String(lastTaskRow.role),
+      status: String(lastTaskRow.status),
+      error: String(lastTaskRow.error || ""),
+      updatedAt: Number(lastTaskRow.updated_at || 0)
+    } : null;
     return json({
       available: this.env.AGENT_QUEUE_TEST_MODE === "true" || (Boolean(this.env.AI) && this.env.AGENT_AI_ENABLED === "true"),
       provider: "Cloudflare Workers AI",
@@ -128,6 +138,12 @@ export class AgentQueue extends DurableObject<any> {
       reservedNeuronsToday: Number(budget?.reserved_neurons || 0),
       budgetBasis: "Application-side reservation estimate; not an account-wide Cloudflare AI usage meter.",
       counts,
+      lastTask,
+      autonomousOperation: {
+        enabled: false,
+        mode: "manual_enqueue_alarm_processing",
+        reason: "Agent work is processed only after an authenticated admin enqueue or explicit retry. Existing site cron jobs do not discover or schedule agent tasks."
+      },
       policy: "₹0 only; no paid providers, paid fallback, or automatic upgrades"
     });
   }
