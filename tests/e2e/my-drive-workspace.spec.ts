@@ -1,82 +1,26 @@
 import { test, expect } from '@playwright/test';
 
-test('Workspace opens as a private multi-page mini-site with Home, My Drive and Agent Health', async ({ page }) => {
+test('Workspace exposes only Home and My Drive; AI agent controls are removed', async ({ page }) => {
   await page.route('**/api/admin/session', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
   }));
   await page.route('**/api/my-drive/session', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ connected: false, expiresAt: null })
-  }));
-  await page.route('**/api/agent-monitor/status', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({
-      lastCheck: { checkedAt: '2026-12-04T08:00:00.000Z', checks: [
-        { path: '/', ok: true }, { path: '/robots.txt', ok: true }, { path: '/sitemap.xml', ok: true }
-      ], findings: [] },
-      lastEnqueue: { status: 'queued' }, lastError: null
-    })
-  }));
-  await page.route('**/api/agent-queue/status', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, dailyAgentNeuronCap: 0, reservedNeuronsToday: 0, counts: {} })
-  }));
-  await page.route('**/api/agent-queue/tasks?**', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] })
   }));
   await page.goto('/workspace.html');
   await expect(page.locator('[data-workspace-page="home"]')).toBeVisible();
   await expect(page.locator('#workspaceHomePage')).toBeVisible();
-  await expect(page.locator('#workspaceHomePage .workspace-home-card')).toHaveCount(0);
-  await expect(page.locator('#workspaceHomePage')).not.toContainText('My Drive');
-  await expect(page.locator('#workspaceHomePage')).not.toContainText('Agent Health');
-  await expect(page.locator('[data-resource-view="my-drive"]')).toBeVisible();
-  await expect(page.locator('[data-resource-view="ai-command-center"]')).toBeVisible();
-  await expect(page.locator('[data-resource-view="sounds"]')).toHaveCount(0);
-  await expect(page.locator('[data-resource-view="fonts"]')).toHaveCount(0);
-  await expect(page.locator('[data-resource-view="audio-stems"]')).toHaveCount(0);
-  await expect(page.locator('[data-resource-panel="my-drive"]')).toBeHidden();
-  await expect(page.locator('[data-resource-panel="ai-command-center"]')).toBeAttached();
-  await expect(page.locator('[data-resource-panel="sounds"]')).toHaveCount(0);
-  await expect(page.locator('[data-resource-panel="fonts"]')).toHaveCount(0);
-  await expect(page.locator('[data-resource-panel="audio-stems"]')).toHaveCount(0);
+  await expect(page.locator('.workspace-page-links [data-workspace-page]')).toHaveCount(2);
+  await expect(page.locator('#aiCommandCenterTab')).toHaveCount(0);
+  await expect(page.locator('#aiCommandCenterPanel')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('Agent Health');
+  await expect(page.locator('body')).not.toContainText('AI Command Center');
 
   await page.locator('.workspace-page-nav [data-workspace-page="my-drive"]').click();
   await expect(page.locator('#myDrivePanel')).toBeVisible();
   await expect(page).toHaveURL(/workspacePage=my-drive/);
-  await page.locator('.workspace-page-nav [data-workspace-page="agent-health"]').click();
-  await expect(page.locator('#aiCommandCenterPanel')).toBeVisible();
-  await expect(page).toHaveURL(/workspacePage=agent-health/);
-  await page.goBack();
-  await expect(page.locator('#myDrivePanel')).toBeVisible();
   await page.goBack();
   await expect(page.locator('#workspaceHomePage')).toBeVisible();
-});
-
-test('Agent Health displays evidence from the autonomous website monitor', async ({ page }) => {
-  await page.route('**/api/admin/session', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true })
-  }));
-  await page.route('**/api/my-drive/session', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ connected: false, expiresAt: null })
-  }));
-  await page.route('**/api/agent-monitor/status', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({
-      lastCheck: { checkedAt: '2026-12-04T08:00:00.000Z', checks: [
-        { path: '/', ok: true }, { path: '/robots.txt', ok: true }, { path: '/sitemap.xml', ok: true }
-      ], findings: ['Sample monitor finding'] },
-      lastEnqueue: { status: 'queued' }, lastError: null
-    })
-  }));
-  await page.route('**/api/agent-queue/status', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, dailyAgentNeuronCap: 0, reservedNeuronsToday: 0, counts: {} })
-  }));
-  await page.route('**/api/agent-queue/tasks?**', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] })
-  }));
-  await page.goto('/workspace.html?workspacePage=agent-health');
-  await expect(page.locator('#agentMonitorTitle')).toHaveText('Autonomous website monitor');
-  await expect(page.locator('#agentMonitorStatus')).toHaveText('CHECKED');
-  await expect(page.locator('#agentMonitorSummary')).toContainText('3/3 endpoints healthy');
-  await expect(page.locator('#agentMonitorSummary')).toContainText('queued');
-  await expect(page.locator('#agentMonitorFindings')).toContainText('Sample monitor finding');
 });
 
 test('Signed-out users see inline Admin login and cannot access My Drive content', async ({ page }) => {
