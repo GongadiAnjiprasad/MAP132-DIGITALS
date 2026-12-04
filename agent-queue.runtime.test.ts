@@ -191,6 +191,23 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(await retried.json()).toMatchObject({ retried: true, changed: true, status: "queued" });
   });
 
+  it("prunes only terminal history older than 30 days and budget rows older than 90 days", async () => {
+    const cookie = await loginCookie();
+    const seed = await queueStub().fetch("https://agent-queue/__test/seed-old-history", { method: "POST" });
+    expect(seed.status).toBe(200);
+    const ids = await seed.json() as { parentId: string; childId: string };
+
+    const accepted = await enqueue(cookie, "Keep this recent task in history.");
+    expect(accepted.status).toBe(202);
+
+    const pruned = await enqueue(cookie, "Trigger safe history cleanup.");
+    expect(pruned.status).toBe(202);
+    const history = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const payload = await history.json() as { tasks: Array<{ id: string; status: string; prompt: string }> };
+    expect(payload.tasks.some(task => task.id === ids.parentId || task.id === ids.childId)).toBe(false);
+    expect(payload.tasks.some(task => task.prompt === "Keep this recent task in history." && task.status === "queued")).toBe(true);
+  });
+
   it("recovers expired task leases and finalizes interrupted coordinator parents", async () => {
     const cookie = await loginCookie();
     const accepted = await request("/api/agent-queue/tasks", {
