@@ -21,7 +21,15 @@ try {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
     const page = await context.newPage();
     const pageErrors = [];
+    const failedRequests = [];
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('requestfailed', request => {
+      failedRequests.push({
+        url: request.url(),
+        resourceType: request.resourceType(),
+        error: request.failure()?.errorText || 'request failed',
+      });
+    });
 
     try {
       const response = await page.goto(target, { waitUntil: 'load', timeout: 45000 });
@@ -29,26 +37,39 @@ try {
       // The site hydrates client-side. Do not inspect the body at DOMContentLoaded:
       // that can observe only the static shell and produce a false empty-page alarm.
       await page.waitForFunction(
-        () => (document.body?.innerText?.trim().length || 0) >= 40,
+        () => {
+          const root = document.querySelector('#root');
+          return Boolean(root?.childElementCount) && (root.innerText?.trim().length || 0) >= 40;
+        },
+        null,
         { timeout: 20000 }
       ).catch(() => {});
-      const details = await page.evaluate(() => ({
-        title: document.title.trim(),
-        description: document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() || '',
-        viewport: document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '',
-        bodyTextLength: document.body?.innerText?.trim().length || 0,
-        documentWidth: document.documentElement.scrollWidth,
-        viewportWidth: window.innerWidth,
-      }));
+      const details = await page.evaluate(() => {
+        const root = document.querySelector('#root');
+        return {
+          title: document.title.trim(),
+          description: document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() || '',
+          viewportMeta: document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '',
+          bodyTextLength: document.body?.innerText?.trim().length || 0,
+          rootChildCount: root?.childElementCount || 0,
+          rootTextLength: root?.innerText?.trim().length || 0,
+          rootTextSample: root?.innerText?.trim().slice(0, 240) || '',
+          rootHtmlSample: root?.innerHTML?.slice(0, 500) || '',
+          documentWidth: document.documentElement.scrollWidth,
+          viewportWidth: window.innerWidth,
+        };
+      });
 
-      const check = { viewport: viewport.name, status, ...details, pageErrors };
+      const check = { viewport: viewport.name, status, ...details, pageErrors, failedRequests };
       report.checks.push(check);
 
       if (status < 200 || status >= 400) report.failures.push(`${viewport.name}: homepage returned HTTP ${status}`);
       if (!details.title) report.failures.push(`${viewport.name}: missing document title`);
       if (!details.description) report.failures.push(`${viewport.name}: missing meta description`);
-      if (!details.viewport) report.failures.push(`${viewport.name}: missing viewport meta`);
-      if (details.bodyTextLength < 40) report.failures.push(`${viewport.name}: page body appears unexpectedly empty`);
+      if (!details.viewportMeta) report.failures.push(`${viewport.name}: missing viewport meta`);
+      if (details.rootChildCount === 0 || details.rootTextLength < 40) {
+        report.failures.push(`${viewport.name}: React app did not render expected page content (root children: ${details.rootChildCount}, root text: ${details.rootTextLength})`);
+      }
       if (details.documentWidth > details.viewportWidth + 2) report.failures.push(`${viewport.name}: horizontal overflow (${details.documentWidth}px > ${details.viewportWidth}px)`);
       if (pageErrors.length) report.failures.push(`${viewport.name}: ${pageErrors.length} uncaught browser error(s)`);
 
