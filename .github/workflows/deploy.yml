@@ -59,6 +59,21 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.160.1"
           command: deploy --config wrangler.preview.toml
+      - name: Smoke-test isolated preview agent safety endpoints
+        if: github.event_name == 'pull_request'
+        env:
+          PREVIEW_BASE_URL: https://map132-digitals-preview.anji-gongadi.workers.dev
+        run: |
+          set -euo pipefail
+          status_code="$(curl -sS -o /tmp/agent-status.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agents/status")"
+          test "$status_code" = "503"
+          node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("/tmp/agent-status.json","utf8")); if(data.enabled!==false || typeof data.reason!=="string" || !data.reason) process.exit(1);'
+          tasks_code="$(curl -sS -o /tmp/agent-tasks.json -w '%{http_code}' "$PREVIEW_BASE_URL/api/agent-queue/tasks")"
+          test "$tasks_code" = "200"
+          node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("/tmp/agent-tasks.json","utf8")); if(!Array.isArray(data.tasks)) process.exit(1);'
+          verify_code="$(curl -sS -o /tmp/agent-verify.json -w '%{http_code}' -X POST "$PREVIEW_BASE_URL/api/agents/verify")"
+          test "$verify_code" = "401"
+          echo "Preview smoke checks passed: AI remains disabled, task history is read-only, and verification POST is token-gated."
       - name: Deploy Worker and static website to production
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: cloudflare/wrangler-action@v3
