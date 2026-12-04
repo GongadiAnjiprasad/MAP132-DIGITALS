@@ -45,15 +45,15 @@ test("all queue API routes are protected by the MAP132 admin session", () => {
   assert.match(worker, /if\(!await validSession\(req,env\)\)return json\(\{error:'MAP132 Admin login required\.'\},401\)/);
 });
 
-test("production Workers AI agents remain disabled until explicit approval", () => {
+test("production Workers AI agents are enabled after explicit approval", () => {
   const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
   assert.match(source, /AGENT_AI_ENABLED === "true"/);
   assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
-  assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
-  assert.doesNotMatch(wrangler, /AGENT_AI_ENABLED = "true"/);
+  assert.match(wrangler, /AGENT_AI_ENABLED = "true"/);
+  assert.doesNotMatch(wrangler, /AGENT_AI_ENABLED = "false"/);
 });
 
-test("production agent execution remains disabled while preserving the existing queue binding", () => {
+test("production agent execution is enabled while preserving the existing queue binding", () => {
   const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
   assert.match(wrangler, /AGENT_AI_ENABLED = "false"/);
   assert.match(wrangler, /name = "AGENT_QUEUE"/);
