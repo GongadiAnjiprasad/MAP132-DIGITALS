@@ -16,7 +16,7 @@ test("agent execution is limited to verified Workers AI free-compatible models",
   assert.match(source, /@cf\/zai-org\/glm-4\.7-flash/);
   assert.match(source, /DAILY_AGENT_NEURONS = 2000/);
   assert.match(source, /RESERVED_NEURONS_PER_TASK = 200/);
-  assert.match(source, /MAX_OUTPUT_TOKENS = 192/);
+  assert.match(source, /MAX_OUTPUT_TOKENS = 512/);
   assert.match(source, /chat_template_kwargs: \{ enable_thinking: false \}/);
   assert.match(source, /₹0 only/);
   assert.doesNotMatch(source, /OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY/);
