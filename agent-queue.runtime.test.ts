@@ -273,6 +273,25 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
   });
 
 
+  it("does not let a late inference response overwrite a task whose lease expired", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:late-response] Simulate a response arriving after lease expiry.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+
+    expect(await runDurableObjectAlarm(queueStub())).toBe(true);
+
+    const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; output: string; error: string; attempts: number }> };
+    const task = data.tasks.find(item => item.id === body.id);
+    expect(task).toMatchObject({
+      status: "failed",
+      output: "",
+      attempts: 1,
+    });
+    expect(task?.error).toContain("Lease expired while inference was pending");
+  });
+
   it("decomposes coordinator work into specialist tasks and aggregates results", async () => {
     const cookie = await loginCookie();
     const accepted = await request("/api/agent-queue/tasks", {
