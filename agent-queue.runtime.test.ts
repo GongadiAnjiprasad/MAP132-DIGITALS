@@ -140,25 +140,33 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(task?.error).toContain("Simulated primary model unavailable");
   });
 
-  it("pauses at quota errors without attempting the fallback model", async () => {
+  it("fails closed on provider quota rejection without automatic retry or fallback", async () => {
     const cookie = await loginCookie();
-    const accepted = await enqueue(cookie, "[TEST:quota] Exercise the quota pause.");
+    const accepted = await enqueue(cookie, "[TEST:quota] Exercise the provider quota block.");
     expect(accepted.status).toBe(202);
     const body = await accepted.json() as { id: string };
-    expect(await runDurableObjectAlarm(queueStub())).toBe(true);
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
 
     const response = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
-    const data = await response.json() as { tasks: Array<{ id: string; status: string; error: string; checkpoint: string; nextRunAt: number }> };
+    const data = await response.json() as { tasks: Array<{ id: string; status: string; error: string; checkpoint: string; attempts: number }> };
     const task = data.tasks.find(item => item.id === body.id);
-    expect(task?.status).toBe("waiting_for_free_quota");
-    const expectedReset = new Date();
-    expectedReset.setUTCHours(24, 0, 0, 0);
-    expect(task?.nextRunAt).toBe(expectedReset.getTime());
-    expect(task?.error).toContain("Daily Neurons limit exceeded");
-    expect(task?.checkpoint).toContain("waiting_for_free_quota");
+    expect(task?.status).toBe("failed");
+    expect(task?.attempts).toBe(1);
+    expect(task?.error).toContain("Automatic retry is disabled");
+    expect(task?.checkpoint).toContain("provider_quota_blocked");
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    const afterReset = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const afterResetData = await afterReset.json() as { tasks: Array<{ id: string; status: string; attempts: number }> };
+    const unchanged = afterResetData.tasks.find(item => item.id === body.id);
+    expect(unchanged?.status).toBe("failed");
+    expect(unchanged?.attempts).toBe(1);
   });
 
-  it("does not allow manual retry to bypass a free-quota pause", async () => {
+  it("keeps provider quota failures blocked until an explicit admin retry", async () => {
     const cookie = await loginCookie();
     const accepted = await enqueue(cookie, "[TEST:quota] Manual retry must not bypass quota wait.");
     expect(accepted.status).toBe(202);
@@ -171,18 +179,18 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
       headers: { Cookie: cookie },
     });
     expect(retryResponse.status).toBe(200);
-    expect(await retryResponse.json()).toMatchObject({ retried: true, changed: false });
+    expect(await retryResponse.json()).toMatchObject({ retried: true, changed: true });
 
     const tasksResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
     const tasks = await tasksResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number }> };
     const paused = tasks.tasks.find(item => item.id === body.id);
-    expect(paused?.status).toBe("waiting_for_free_quota");
-    expect(paused?.attempts).toBe(1);
+    expect(paused?.status).toBe("queued");
+    expect(paused?.attempts).toBe(0);
   });
 
-  it("resumes a quota-paused task after the next UTC reset without fallback", async () => {
+  it("does not automatically resume a provider-quota-blocked task after UTC reset", async () => {
     const cookie = await loginCookie();
-    const accepted = await enqueue(cookie, "[TEST:quota] Pause once, then resume after reset.");
+    const accepted = await enqueue(cookie, "[TEST:quota] Provider quota must not auto-resume.");
     expect(accepted.status).toBe(202);
     const body = await accepted.json() as { id: string };
     const stub = queueStub();
@@ -191,7 +199,7 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     const pausedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
     const pausedData = await pausedResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number }> };
     const paused = pausedData.tasks.find(item => item.id === body.id);
-    expect(paused?.status).toBe("waiting_for_free_quota");
+    expect(paused?.status).toBe("failed");
     expect(paused?.attempts).toBe(1);
 
     vi.useFakeTimers();
@@ -202,9 +210,9 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     const resumedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: resumedCookie } });
     const resumedData = await resumedResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number; output: string }> };
     const resumed = resumedData.tasks.find(item => item.id === body.id);
-    expect(resumed?.status).toBe("completed");
-    expect(resumed?.attempts).toBe(2);
-    expect(resumed?.output).toContain("LOCAL TEST MOCK");
+    expect(resumed?.status).toBe("failed");
+    expect(resumed?.attempts).toBe(1);
+    expect(resumed?.output).toBe("");
   });
 
   it("does not automatically retry a transient provider failure", async () => {
@@ -293,7 +301,7 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
 
     const response = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
     const data = await response.json() as { tasks: Array<{ id: string; status: string; output: string }> };
-    expect(data.tasks.find(item => item.id === pausedBody.id)?.status).toBe("waiting_for_free_quota");
+    expect(data.tasks.find(item => item.id === pausedBody.id)?.status).toBe("failed");
     const unrelated = data.tasks.find(item => item.id === queuedBody.id);
     expect(unrelated?.status).toBe("completed");
     expect(unrelated?.output).toContain("LOCAL TEST MOCK");
