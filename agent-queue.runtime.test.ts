@@ -143,7 +143,7 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     const plannedResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
     const planned = await plannedResponse.json() as { tasks: Array<{ id: string; parentId: string; role: string; status: string }> };
     const children = planned.tasks.filter(item => item.parentId === parent.id);
-    expect(children.map(item => item.role).sort()).toEqual(["quota_guard", "website_qa"]);
+    expect(children.map(item => item.role).sort()).toEqual(["design_research", "quota_guard", "seo_discovery", "website_qa"]);
     expect(children.every(item => item.status === "queued")).toBe(true);
   });
 
