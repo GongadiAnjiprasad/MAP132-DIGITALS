@@ -54,6 +54,67 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
     expect(await response.json()).toMatchObject({ error: "MAP132 Admin login required." });
   });
 
+  it("cancels queued work without invoking inference", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "Cancel this before it starts.");
+    expect(accepted.status).toBe(202);
+    const body = await accepted.json() as { id: string };
+
+    const cancelled = await request("/api/agent-queue/tasks/" + body.id + "/cancel", {
+      method: "POST",
+      headers: { Cookie: cookie },
+    });
+    expect(cancelled.status).toBe(200);
+    expect(await cancelled.json()).toMatchObject({ cancelled: true, changed: true, status: "cancelled" });
+
+    const tasksResponse = await request("/api/agent-queue/tasks", { headers: { Cookie: cookie } });
+    const tasks = await tasksResponse.json() as { tasks: Array<{ id: string; status: string; attempts: number; output: string }> };
+    expect(tasks.tasks.find(item => item.id === body.id)).toMatchObject({
+      status: "cancelled", attempts: 0, output: "",
+    });
+  });
+
+  it("cancels delegated coordinator work and all unstarted children", async () => {
+    const cookie = await loginCookie();
+    const accepted = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "coordinator", prompt: "Create work that can be cancelled before child execution." }),
+    });
+    expect(accepted.status).toBe(202);
+    const parent = await accepted.json() as { id: string };
+    const stub = queueStub();
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const cancelled = await request("/api/agent-queue/tasks/" + parent.id + "/cancel", {
+      method: "POST",
+      headers: { Cookie: cookie },
+    });
+    expect(cancelled.status).toBe(200);
+    expect(await cancelled.json()).toMatchObject({ cancelled: true, changed: true, status: "cancelled" });
+
+    const tasksResponse = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
+    const tasks = await tasksResponse.json() as { tasks: Array<{ id: string; parentId: string; status: string; attempts: number }> };
+    const children = tasks.tasks.filter(item => item.parentId === parent.id);
+    expect(children).toHaveLength(2);
+    expect(children.every(item => item.status === "cancelled" && item.attempts === 0)).toBe(true);
+    expect(tasks.tasks.find(item => item.id === parent.id)?.status).toBe("cancelled");
+  });
+
+  it("keeps terminal tasks idempotent when cancellation is repeated", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "Cancel this exactly once.");
+    const body = await accepted.json() as { id: string };
+    const first = await request("/api/agent-queue/tasks/" + body.id + "/cancel", {
+      method: "POST", headers: { Cookie: cookie },
+    });
+    const second = await request("/api/agent-queue/tasks/" + body.id + "/cancel", {
+      method: "POST", headers: { Cookie: cookie },
+    });
+    expect(await first.json()).toMatchObject({ cancelled: true, changed: true, status: "cancelled" });
+    expect(await second.json()).toMatchObject({ cancelled: false, changed: false, status: "cancelled" });
+  });
+
   it("validates agent roles and prompt length before accepting work", async () => {
     const cookie = await loginCookie();
     const badRole = await request("/api/agent-queue/tasks", {
