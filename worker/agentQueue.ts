@@ -184,7 +184,7 @@ export class AgentQueue extends DurableObject<any> {
           "UPDATE agent_tasks SET status = 'cancelled', lease_until = 0, error = '', output = 'Cancelled by admin before remaining specialist work started.', checkpoint = ?, updated_at = ? WHERE id = ? AND status = 'delegated'",
           JSON.stringify({ stage: "cancelled", childCount: children.length }), now, id
         );
-        return { kind: "cancelled" as const, status: "cancelled" };
+        return { kind: "cancelled" as const, status: "cancelled", parentId: "" };
       }
 
       if (!["queued", "retry_wait", "waiting_for_free_quota"].includes(status)) {
