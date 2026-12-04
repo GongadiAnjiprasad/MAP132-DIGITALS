@@ -75,3 +75,13 @@ test("scheduled website monitoring feeds the existing private coordinator with d
   assert.ok(source.includes("agent_monitor_state"));
   assert.ok(source.includes("6 * 60 * 60 * 1000"));
 });
+
+test("specialists must produce evidence-backed reports and cannot auto-apply changes", () => {
+  assert.match(source, /type SpecialistReport/);
+  assert.match(source, /state: "evidence_backed" \| "needs_verification"/);
+  assert.match(source, /validEvidence/);
+  assert.match(source, /autoFixEligible: false/);
+  assert.match(source, /No change proposed until verifiable evidence is supplied/);
+  assert.match(source, /kind: "coordinator_summary"/);
+  assert.match(source, /productionChangesApplied: false/);
+});
