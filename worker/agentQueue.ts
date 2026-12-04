@@ -325,12 +325,15 @@ export class AgentQueue extends DurableObject<any> {
         now
       ).toArray()[0];
       if (!row) return { task: null, expiredParents: expired };
-      this.ctx.storage.sql.exec(
-        "UPDATE agent_tasks SET status = 'running', attempts = attempts + 1, lease_until = ?, updated_at = ? WHERE id = ?",
-        now + 180000, now, row.id
+      const leaseUntil = now + 180000;
+      const attempt = Number(row.attempts || 0) + 1;
+      const claimed = this.ctx.storage.sql.exec(
+        "UPDATE agent_tasks SET status = 'running', attempts = ?, lease_until = ?, updated_at = ? WHERE id = ? AND status IN ('queued','retry_wait') AND attempts = ?",
+        attempt, leaseUntil, now, row.id, Number(row.attempts || 0)
       );
+      if (Number((claimed as any).rowsWritten || 0) === 0) return { task: null, expiredParents: expired };
       return {
-        task: parseTask({ ...row, status: "running", attempts: Number(row.attempts || 0) + 1 }),
+        task: parseTask({ ...row, status: "running", attempts: attempt, lease_until: leaseUntil }),
         expiredParents: expired
       };
     });
@@ -399,6 +402,13 @@ export class AgentQueue extends DurableObject<any> {
         if (scenario === "quota" && task.attempts === 1) throw new Error("Daily Neurons limit exceeded (local test simulation).");
         if (scenario === "fallback") throw new Error("Simulated primary model unavailable.");
         if (scenario === "retry") throw new Error("Simulated provider connection failure.");
+        if (scenario === "late-response") {
+          this.ctx.storage.sql.exec(
+            "UPDATE agent_tasks SET status = 'failed', lease_until = 0, error = 'Lease expired while inference was pending (test injection).', updated_at = ? WHERE id = ? AND status = 'running' AND attempts = ?",
+            Date.now(), task.id, task.attempts
+          );
+          return { response: "Late test inference response must not overwrite the expired task." };
+        }
         return { response: "LOCAL TEST MOCK PRIMARY — " + task.role + ": " + task.prompt.slice(0, 240) };
       }
       return this.env.AI.run(MODEL_PRIMARY, {
@@ -430,15 +440,21 @@ export class AgentQueue extends DurableObject<any> {
         const children = Array.isArray(plan?.tasks) ? plan.tasks : [];
         if (children.length < 1 || children.length > 4 || children.some((child: any) => !ROLE_GUIDANCE[child?.role] || child.role === "coordinator" || typeof child.prompt !== "string" || !child.prompt.trim() || child.prompt.trim().length > MAX_PROMPT_CHARS)) throw new Error("Coordinator task plan must contain 1–4 valid specialist tasks.");
         const createdAt = Date.now();
-        this.ctx.storage.transactionSync(() => {
+        const delegated = this.ctx.storage.transactionSync(() => {
+          const parentUpdate = this.ctx.storage.sql.exec(
+            "UPDATE agent_tasks SET status = 'delegated', output = ?, checkpoint = ?, lease_until = 0, updated_at = ? WHERE id = ? AND status = 'running' AND attempts = ? AND lease_until = ?",
+            "Assigned " + children.length + " specialist agent task(s).",
+            JSON.stringify({ stage: "delegated", childCount: children.length }),
+            createdAt, task.id, task.attempts, task.leaseUntil
+          );
+          if (Number((parentUpdate as any).rowsWritten || 0) === 0) return false;
           for (const child of children) this.ctx.storage.sql.exec(
             "INSERT INTO agent_tasks (id, parent_id, role, prompt, status, attempts, next_run_at, created_at, updated_at) VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, ?)",
             crypto.randomUUID(), task.id, child.role, child.prompt.trim(), createdAt, createdAt, createdAt
           );
-          this.ctx.storage.sql.exec("UPDATE agent_tasks SET status = 'delegated', output = ?, checkpoint = ?, lease_until = 0, updated_at = ? WHERE id = ?",
-            "Assigned " + children.length + " specialist agent task(s).", JSON.stringify({ stage: "delegated", childCount: children.length }), createdAt, task.id);
+          return true;
         });
-        await this.scheduleNext();
+        if (delegated) await this.scheduleNext();
         return;
       }
     } catch (inferenceError) {
@@ -453,10 +469,15 @@ export class AgentQueue extends DurableObject<any> {
       return;
     }
 
-    this.ctx.storage.sql.exec(
-      "UPDATE agent_tasks SET status = 'completed', output = ?, checkpoint = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ?",
-      output.slice(0, 50000), JSON.stringify({ stage: "completed", model: MODEL_PRIMARY }), Date.now(), task.id
+    const completed = this.ctx.storage.sql.exec(
+      "UPDATE agent_tasks SET status = 'completed', output = ?, checkpoint = ?, lease_until = 0, error = '', updated_at = ? WHERE id = ? AND status = 'running' AND attempts = ? AND lease_until = ?",
+      output.slice(0, 50000), JSON.stringify({ stage: "completed", model: MODEL_PRIMARY }), Date.now(),
+      task.id, task.attempts, task.leaseUntil
     );
+    if (Number((completed as any).rowsWritten || 0) === 0) {
+      await this.scheduleNext();
+      return;
+    }
     if (task.parentId) await this.updateParent(task.parentId);
     await this.scheduleNext();
   }
@@ -479,13 +500,13 @@ export class AgentQueue extends DurableObject<any> {
     // could create unbounded or duplicate usage. An admin must verify quota
     // before explicitly using the existing manual retry action.
     const now = Date.now();
-    this.ctx.storage.sql.exec(
-      "UPDATE agent_tasks SET status = 'failed', lease_until = 0, error = ?, checkpoint = ?, updated_at = ? WHERE id = ?",
+    const blocked = this.ctx.storage.sql.exec(
+      "UPDATE agent_tasks SET status = 'failed', lease_until = 0, error = ?, checkpoint = ?, updated_at = ? WHERE id = ? AND status = 'running' AND attempts = ? AND lease_until = ?",
       ("Provider quota rejected the inference. Automatic retry is disabled; verify free account quota before a manual retry. " + detail).slice(0, 1000),
       JSON.stringify({ stage: "provider_quota_blocked", automaticRetry: false }),
-      now,
-      task.id
+      now, task.id, task.attempts, task.leaseUntil
     );
+    if (Number((blocked as any).rowsWritten || 0) === 0) return;
     if (task.parentId) await this.updateParent(task.parentId);
     await this.scheduleNext();
   }
@@ -494,11 +515,13 @@ export class AgentQueue extends DurableObject<any> {
     const now = Date.now();
     const failed = task.attempts >= MAX_ATTEMPTS;
     const delay = Math.min(60 * 60 * 1000, 30000 * (2 ** Math.max(0, task.attempts - 1)));
-    this.ctx.storage.sql.exec(
-      "UPDATE agent_tasks SET status = ?, next_run_at = ?, lease_until = 0, error = ?, checkpoint = ?, updated_at = ? WHERE id = ?",
+    const finalized = this.ctx.storage.sql.exec(
+      "UPDATE agent_tasks SET status = ?, next_run_at = ?, lease_until = 0, error = ?, checkpoint = ?, updated_at = ? WHERE id = ? AND status = 'running' AND attempts = ? AND lease_until = ?",
       failed ? "failed" : "retry_wait", failed ? now : now + delay, detail.slice(0, 1000),
-      JSON.stringify({ stage: failed ? "failed" : "retry_wait", attempt: task.attempts }), now, task.id
+      JSON.stringify({ stage: failed ? "failed" : "retry_wait", attempt: task.attempts }),
+      now, task.id, task.attempts, task.leaseUntil
     );
+    if (Number((finalized as any).rowsWritten || 0) === 0) return;
     if (task.parentId && failed) await this.updateParent(task.parentId);
     await this.scheduleNext();
   }
