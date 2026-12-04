@@ -37,6 +37,9 @@ jobs:
         run: npx playwright install chromium
       - name: Test mobile swipe interactions
         run: set -o pipefail; npm run test:e2e 2>&1 | tee playwright-output.log
+      - name: Install browser for production monitor
+        if: always()
+        run: npx playwright install chromium
       - name: Run production browser monitor
         if: always()
         env:
