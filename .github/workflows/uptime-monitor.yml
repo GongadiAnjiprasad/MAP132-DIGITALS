@@ -1,0 +1,62 @@
+name: MAP132 free uptime monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: map132-free-uptime-monitor
+  cancel-in-progress: true
+
+jobs:
+  check-public-site:
+    name: Check public website and SEO endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check homepage, robots and sitemap
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          check_url() {
+            local label="$1"
+            local url="$2"
+            local output="$3"
+            local result
+            local status
+            local content_type
+
+            echo "::group::${label}"
+            result="$(curl --silent --show-error --location \
+              --connect-timeout 10 --max-time 30 \
+              --retry 2 --retry-delay 5 --retry-all-errors \
+              --output "${output}" \
+              --write-out '%{http_code}|%{content_type}' \
+              "${url}")"
+            status="${result%%|*}"
+            content_type="${result#*|}"
+
+            if [[ ! "${status}" =~ ^2[0-9][0-9]$ ]]; then
+              echo "::error::${label} returned HTTP ${status}"
+              exit 1
+            fi
+
+            echo "${label}: HTTP ${status}; content-type=${content_type}"
+            echo "::endgroup::"
+          }
+
+          check_url "Homepage" "https://map132-digitals.anji-gongadi.workers.dev/" "/tmp/map132-home.html"
+          if ! grep -Eiq '<title[^>]*>[^<]+' /tmp/map132-home.html; then
+            echo "::error::Homepage response is missing an HTML title element"
+            exit 1
+          fi
+
+          check_url "Robots.txt" "https://map132-digitals.anji-gongadi.workers.dev/robots.txt" "/tmp/map132-robots.txt"
+          check_url "Sitemap.xml" "https://map132-digitals.anji-gongadi.workers.dev/sitemap.xml" "/tmp/map132-sitemap.xml"
+
+          echo "All public availability checks passed."
