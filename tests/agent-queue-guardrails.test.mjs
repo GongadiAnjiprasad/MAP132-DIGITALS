@@ -87,3 +87,22 @@ test("only app-side budget exhaustion auto-resumes; provider quota blocks do not
   assert.match(providerBranch, /automaticRetry: false/);
   assert.doesNotMatch(providerBranch, /setAlarm/);
 });
+
+test("six specialist roles have bounded evidence and uncertainty contracts", () => {
+  const roles = [
+    ["website_qa", /exact route or component/, /expected versus observed behaviour/, /actually tested/],
+    ["design_research", /source URLs/, /unverified/, /testable recommendation/],
+    ["seo_discovery", /measured metrics/, /hypotheses/, /validation method/],
+    ["creative_lab", /timing/, /creative proposals/, /completed edits/],
+    ["asset_licence", /original source URL/, /exact licence evidence/, /I cannot confirm this/],
+    ["quota_guard", /verified account\/provider quota/, /application-side estimates/, /cannot be verified/],
+  ];
+  for (const [role, ...requirements] of roles) {
+    const start = source.indexOf("  " + role + ":");
+    assert.notEqual(start, -1, role + " role must exist");
+    const end = source.indexOf("\\n  ", start + 3);
+    const guidance = source.slice(start, end === -1 ? source.indexOf("\\n};", start) : end);
+    for (const requirement of requirements) assert.match(guidance, requirement, role);
+  }
+  assert.match(source, /Never fabricate test results, citations, licence permissions, quota figures, or completed actions/);
+});
