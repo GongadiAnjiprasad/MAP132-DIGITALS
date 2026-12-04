@@ -68,10 +68,10 @@ test("CI never calls live Workers AI or claims a quota reservation", () => {
 });
 
 test("scheduled website monitoring feeds the existing private coordinator with deduplicated evidence", () => {
-  assert.match(worker, /runAutonomousWebsiteMonitor/);
-  assert.match(worker, /agent-monitor\\/last-check/);
-  assert.match(worker, /controller\\.cron==='\\*\\/30 \\* \\* \\* \\*'/);
-  assert.match(source, /scheduledMonitor/);
-  assert.match(source, /agent_monitor_state/);
-  assert.match(source, /6 \\* 60 \\* 60 \* 1000/);
+  assert.ok(worker.includes("runAutonomousWebsiteMonitor"));
+  assert.ok(worker.includes("agent-monitor/last-check"));
+  assert.ok(worker.includes("controller.cron==='*/30 * * * *'"));
+  assert.ok(source.includes("scheduledMonitor"));
+  assert.ok(source.includes("agent_monitor_state"));
+  assert.ok(source.includes("6 * 60 * 60 * 1000"));
 });
