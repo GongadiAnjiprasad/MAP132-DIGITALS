@@ -126,6 +126,69 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
 
     const longPrompt = await enqueue(cookie, "x".repeat(6001));
     expect(longPrompt.status).toBe(400);
+
+    const objectPrompt = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "website_qa", prompt: { text: "not a string" } }),
+    });
+    expect(objectPrompt.status).toBe(400);
+
+    const numericPrompt = await request("/api/agent-queue/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ role: "website_qa", prompt: 123 }),
+    });
+    expect(numericPrompt.status).toBe(400);
+  });
+
+  it("returns precise errors for missing tasks and invalid retry states", async () => {
+    const cookie = await loginCookie();
+    const missingId = "00000000-0000-4000-8000-000000000000";
+
+    const missingRetry = await request("/api/agent-queue/tasks/" + missingId + "/retry", {
+      method: "POST", headers: { Cookie: cookie },
+    });
+    expect(missingRetry.status).toBe(404);
+    expect(await missingRetry.json()).toMatchObject({ error: "Task not found." });
+
+    const missingCheckpoint = await request("/api/agent-queue/tasks/" + missingId + "/checkpoint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ checkpoint: { stage: "test" } }),
+    });
+    expect(missingCheckpoint.status).toBe(404);
+
+    const accepted = await enqueue(cookie, "Checkpoint and retry state validation.");
+    const task = await accepted.json() as { id: string };
+    const saved = await request("/api/agent-queue/tasks/" + task.id + "/checkpoint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ checkpoint: { stage: "reviewed" } }),
+    });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({ saved: true });
+
+    const retryQueued = await request("/api/agent-queue/tasks/" + task.id + "/retry", {
+      method: "POST", headers: { Cookie: cookie },
+    });
+    expect(retryQueued.status).toBe(409);
+    expect(await retryQueued.json()).toMatchObject({
+      error: "Only failed tasks can be retried. Current status: queued",
+    });
+  });
+
+  it("allows an explicit retry only for a failed leaf task", async () => {
+    const cookie = await loginCookie();
+    const accepted = await enqueue(cookie, "[TEST:fallback] Fail once, then explicitly retry.");
+    const body = await accepted.json() as { id: string };
+    expect(await runDurableObjectAlarm(queueStub())).toBe(true);
+
+    const retried = await request("/api/agent-queue/tasks/" + body.id + "/retry", {
+      method: "POST", headers: { Cookie: cookie },
+    });
+    expect(retried.status).toBe(200);
+    expect(await retried.json()).toMatchObject({ retried: true, changed: true, status: "queued" });
   });
 
   it("processes a task with local mock inference and preserves SQLite state after eviction", async () => {
@@ -252,7 +315,8 @@ describe.sequential("MAP132 private agent queue — local Workers runtime", () =
       method: "POST",
       headers: { Cookie: cookie },
     });
-    expect(await retryParent.json()).toMatchObject({ retried: true, changed: false });
+    expect(retryParent.status).toBe(409);
+    expect(await retryParent.json()).toMatchObject({ error: "Coordinator tasks with delegated children cannot be retried; create a new parent request." });
     const afterRetryResponse = await request("/api/agent-queue/tasks?limit=50", { headers: { Cookie: cookie } });
     const afterRetry = await afterRetryResponse.json() as { tasks: Array<{ id: string; parentId: string }> };
     expect(afterRetry.tasks.filter(item => item.parentId === parent.id)).toHaveLength(2);
