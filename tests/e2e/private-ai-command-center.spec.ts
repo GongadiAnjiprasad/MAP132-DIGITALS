@@ -1,43 +1,17 @@
 import { test, expect } from '@playwright/test';
 
-test('Agent Health tab stays discoverable but private panel stays hidden without an admin session or preview marker', async ({ page }) => {
-  await page.route('**/api/admin/session', route => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ authenticated: false }) }));
-  await page.route('**/api/_workspace-preview', route => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
-  await page.goto('/workspace.html');
-  await expect(page.locator('#aiCommandCenterTab')).toBeVisible();
-  await expect(page.locator('#aiCommandCenterPanel')).toBeHidden();
-  await expect(page.locator('#aiCommandCenterAccess')).toHaveText('ADMIN SESSION REQUIRED');
-});
-
-test('valid admin session reveals the AI Command Center and its setup shell', async ({ page }) => {
-  await page.route('**/api/admin/session', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true }) }));
-  await page.route('**/api/agent-monitor/status', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lastCheck: null, lastEnqueue: null, lastError: null }) }));
-  await page.route('**/api/agent-queue/status', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, counts: {} }) }));
-  await page.route('**/api/agent-queue/tasks**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ tasks: [] }) }));
-  await page.goto('/workspace.html');
-  const tab = page.locator('#aiCommandCenterTab');
-  await expect(tab).toBeVisible();
-  await tab.click();
-  const panel = page.locator('#aiCommandCenterPanel');
-  await expect(panel).toBeVisible();
-  await expect(panel.getByText('ADMIN SESSION VERIFIED')).toBeVisible();
-  await expect(panel.getByText('Private durable task queue connected after deployment. Tasks can pause safely at free limits and resume after reset; daily recurring jobs are not enabled yet.')).toBeVisible();
-  await expect(panel.locator('#aiQueueForm')).toBeHidden();
-  await expect(panel.locator('#aiQueueStatus')).toContainText('paused');
-  await expect(panel.locator('#aiQueueStatus')).toContainText('No paid service will be used.');
-  await expect(panel.locator('.ai-agent-card')).toHaveCount(0);
-  await expect(panel.getByText(/Provider:|Neurons|GLM-4.7-Flash/)).toHaveCount(0);
-});
-
-test('isolated preview marker reveals only the read-only UI review shell', async ({ page }) => {
-  await page.route('**/api/admin/session', route => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ authenticated: false }) }));
-  await page.route('**/api/_workspace-preview', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ preview: true, authenticated: false, readOnly: true }) }));
-  await page.goto('/workspace.html');
-  const tab = page.locator('#aiCommandCenterTab');
-  await expect(tab).toBeVisible();
-  await tab.click();
-  const panel = page.locator('#aiCommandCenterPanel');
-  await expect(panel).toBeVisible();
-  await expect(panel.getByText('ISOLATED PREVIEW · UI REVIEW ONLY')).toBeVisible();
-  await expect(panel.getByText('No production data, admin actions or AI execution are available in this preview.')).toBeVisible();
+test('AI agent navigation and command center are absent from the private workspace', async ({ page }) => {
+  let agentApiRequests = 0;
+  await page.route('**/api/agent-**', async route => {
+    agentApiRequests += 1;
+    await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto('/workspace.html?workspacePage=agent-health');
+  await expect(page.locator('.workspace-page-links [data-workspace-page]')).toHaveCount(2);
+  await expect(page.locator('#aiCommandCenterTab')).toHaveCount(0);
+  await expect(page.locator('#aiCommandCenterPanel')).toHaveCount(0);
+  await expect(page.locator('#workspaceHomePage')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Agent Health');
+  await expect(page.locator('body')).not.toContainText('AI Command Center');
+  expect(agentApiRequests).toBe(0);
 });
