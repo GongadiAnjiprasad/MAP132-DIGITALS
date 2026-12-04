@@ -455,7 +455,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   try{
    const response=await fetch('/api/_workspace-preview',{credentials:'same-origin',cache:'no-store'});
    const data=await response.json();
-   if(response.ok&&data.preview===true){previewReadOnly=true;load();return;}
+   if(response.ok&&data.preview===true){previewReadOnly=true;if(diagnosticsSummary)diagnosticsSummary.textContent='Diagnostics are available only inside an authenticated admin session.';if(diagnosticsRefresh)diagnosticsRefresh.disabled=true;load();return;}
   }catch{}
   setStatus('Admin session required. Preview mode is read-only.');
  });
