@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clearMyDriveSession, handleMyDriveOAuth } from '../src/modules/my-drive-resource-manager/driveOAuth.ts';
+import { clearMyDriveSession, getMyDriveAccessToken, handleMyDriveOAuth } from '../src/modules/my-drive-resource-manager/driveOAuth.ts';
 
 class MemoryKV {
   values = new Map();
@@ -93,4 +93,61 @@ test('Admin logout clears the current Drive session cookie without deleting save
   assert.equal(await e.MAP132_KV.get('my-drive/session/browser-session'), null);
   assert.ok(await e.MAP132_KV.get('my-drive/assets/saved-font'));
   assert.match(headers.get('Set-Cookie'), /map132_drive_session=.*Max-Age=0/);
+});
+
+
+test('OAuth callback refuses a durable connection when Google supplies no refresh token', async () => {
+  const e = env();
+  await e.MAP132_KV.put('my-drive/oauth-state/no-refresh', 'pkce-verifier');
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    access_token: 'short-lived-access-token',
+    expires_in: 3600,
+    scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  try {
+    const response = await handleMyDriveOAuth(new Request('https://example.test/api/my-drive/oauth/callback?code=auth-code&state=no-refresh', {
+      headers: { Cookie: 'map132_drive_oauth_state=no-refresh' },
+    }), e);
+    assert.equal(response.status, 502);
+    assert.match((await response.json()).error, /did not provide a refresh token/i);
+    assert.equal(await e.MAP132_KV.get('my-drive/google-refresh-token'), null);
+    assert.equal([...e.MAP132_KV.values.keys()].some(key => key.startsWith('my-drive/session/')), false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('temporary refresh failure keeps the encrypted browser session for retry', async () => {
+  const e = env();
+  await e.MAP132_KV.put('my-drive/oauth-state/retry-session', 'pkce-verifier');
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    access_token: 'short-lived-access-token',
+    expires_in: 1,
+    scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
+    refresh_token: 'long-lived-refresh-token',
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  let response;
+  try {
+    response = await handleMyDriveOAuth(new Request('https://example.test/api/my-drive/oauth/callback?code=auth-code&state=retry-session', {
+      headers: { Cookie: 'map132_drive_oauth_state=retry-session' },
+    }), e);
+  } finally { globalThis.fetch = originalFetch; }
+  assert.equal(response.status, 302);
+  const cookie = response.headers.get('Set-Cookie').split(';')[0];
+  const sessionId = decodeURIComponent(cookie.slice('map132_drive_session='.length));
+  const sessionKey = 'my-drive/session/' + sessionId;
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: 'temporarily_unavailable' }), {
+    status: 503, headers: { 'Content-Type': 'application/json' },
+  });
+  try {
+    const accessToken = await getMyDriveAccessToken(new Request('https://example.test/api/my-drive/picker-config', {
+      headers: { Cookie: cookie },
+    }), e);
+    assert.equal(accessToken, null);
+    assert.ok(await e.MAP132_KV.get(sessionKey));
+    const status = JSON.parse(await e.MAP132_KV.get('my-drive/oauth-status'));
+    assert.equal(status.state, 'temporary_error');
+    assert.equal(status.code, 'temporarily_unavailable');
+  } finally { globalThis.fetch = originalFetch; }
 });

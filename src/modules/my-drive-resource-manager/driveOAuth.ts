@@ -109,15 +109,25 @@ async function readSession(request: Request, env: DriveEnv): Promise<{ access_to
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
       body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: refresh.refresh_token, grant_type: 'refresh_token' }),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      const failure = await response.json().catch(() => ({})) as { error?: unknown };
+      const providerError = String(failure.error || 'unknown').slice(0, 64);
+      await env.MAP132_KV.put('my-drive/oauth-status', JSON.stringify({
+        state: providerError === 'invalid_grant' ? 'reconnect_required' : 'temporary_error',
+        code: providerError,
+        at: new Date().toISOString(),
+      }), { expirationTtl: 60 * 60 * 24 * 30 });
+      return null;
+    }
     const token = await response.json() as { access_token?: string; expires_in?: number };
     if (!token.access_token) return null;
     const expiresAt = Date.now() + Math.max(60, Number(token.expires_in || SESSION_TTL)) * 1000;
     session = { access_token: token.access_token, expires_at: expiresAt };
     await env.MAP132_KV.put(key, await encrypt(session, env.MY_DRIVE_SESSION_SECRET), { expirationTtl: SESSION_RECORD_TTL });
+    await env.MAP132_KV.delete('my-drive/oauth-status');
     return session;
   } catch {
-    await env.MAP132_KV.delete(key);
+    // A transient provider/network error must not destroy the browser session or refresh credential.
     return null;
   }
 }
@@ -150,7 +160,16 @@ export async function getPublishedDriveAccessToken(env: DriveEnv): Promise<strin
         grant_type: 'refresh_token',
       }),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      const failure = await response.json().catch(() => ({})) as { error?: unknown };
+      const providerError = String(failure.error || 'unknown').slice(0, 64);
+      await env.MAP132_KV.put('my-drive/oauth-status', JSON.stringify({
+        state: providerError === 'invalid_grant' ? 'reconnect_required' : 'temporary_error',
+        code: providerError,
+        at: new Date().toISOString(),
+      }), { expirationTtl: 60 * 60 * 24 * 30 });
+      return null;
+    }
     const token = await response.json() as { access_token?: string; expires_in?: number };
     if (!token.access_token) return null;
     const expiresAt = Date.now() + Math.max(60, Number(token.expires_in || SESSION_TTL)) * 1000;
@@ -278,7 +297,15 @@ export async function handleMyDriveOAuth(request: Request, env: DriveEnv): Promi
     if (!token.access_token || !DRIVE_SCOPES.every(scope => grantedScopes.includes(scope))) {
       return json({ error: 'Google did not grant the required Drive read and app-file permissions. Reconnect and approve both.' }, 403);
     }
-    if (token.refresh_token) await env.MAP132_KV!.put(REFRESH_TOKEN_KEY, await encrypt({ refresh_token: token.refresh_token }, env.MY_DRIVE_SESSION_SECRET!));
+    // Google may omit refresh_token when a grant already exists. Preserve the existing
+    // credential, but never claim a durable connection if no refresh token is available.
+    const existingRefresh = await env.MAP132_KV!.get(REFRESH_TOKEN_KEY);
+    if (token.refresh_token) {
+      await env.MAP132_KV!.put(REFRESH_TOKEN_KEY, await encrypt({ refresh_token: token.refresh_token }, env.MY_DRIVE_SESSION_SECRET!));
+    } else if (!existingRefresh) {
+      return json({ error: 'Google did not provide a refresh token. Remove the existing MAP132 DIGITALS permission from your Google Account, then connect Drive again and approve access.' }, 502, { 'Set-Cookie': clearOAuthStateCookie() });
+    }
+    await env.MAP132_KV!.delete('my-drive/oauth-status');
     const sessionId = randomToken();
     const expiresAt = Date.now() + Math.min(Number(token.expires_in || SESSION_TTL), SESSION_TTL) * 1000;
     const encrypted = await encrypt({ access_token: token.access_token, expires_at: expiresAt }, env.MY_DRIVE_SESSION_SECRET!);
