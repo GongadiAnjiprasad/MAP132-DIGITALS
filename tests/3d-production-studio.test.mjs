@@ -17,7 +17,7 @@ test('workspace source and deployed public mirror remain byte-identical', () => 
 
 test('creator offers both story-source choices and all core video types', () => {
   for (const value of ['3D Animated Film', '3D Advertisement', 'Memorable Moments Film', 'Promotional Video']) assert.ok(creator.includes(value));
-  for (const value of ['Own Script (User)', 'My Selection (AI)', 'trendResearchRequested:!own', 'storyboard is not required']) assert.ok(creator.includes(value));
+  for (const value of ['Own Script (User)', 'My Selection (AI)', 'trendResearchRequested:!own', 'without asking you to create a storyboard']) assert.ok(creator.includes(value));
 });
 
 test('memorable moments flow collects occasion and a person photo with identity-preservation guidance', () => {
