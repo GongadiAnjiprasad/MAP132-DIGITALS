@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090B10">
+<meta name="description" content="MAP132 DIGITALS 3D Production Hub — character creation, rigging, animation, cinematic scene production and local 3D previews.">
+<title>3D Production Hub — MAP132 DIGITALS</title>
+<style>
+:root{color-scheme:dark;--bg:#090B10;--panel:#11151D;--raised:#171D27;--gold:#E8C77A;--gold2:#F5DCA7;--text:#F4F0E8;--muted:#A8A9AD;--line:rgba(232,199,122,.22);font-family:Inter,Manrope,"DM Sans",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 82% -10%,#d7b47720,transparent 38%),var(--bg);color:var(--text);min-height:100vh}a{color:inherit;text-decoration:none}button,input{font:inherit}.shell{max-width:1440px;margin:auto;padding:24px clamp(16px,4vw,56px) 64px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 20px;border-bottom:1px solid var(--line)}.brand{font-size:16px;font-weight:900;letter-spacing:.12em}.brand span{color:var(--gold)}.toplinks{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toplinks a,.pill{border:1px solid var(--line);border-radius:999px;padding:9px 14px;color:var(--gold);font-size:11px;font-weight:750;letter-spacing:.06em}.hero{padding:clamp(36px,7vw,82px) 0 30px;max-width:920px}.kicker{color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.24em;text-transform:uppercase}.hero h1{font-size:clamp(38px,7vw,78px);letter-spacing:-.065em;line-height:.98;margin:14px 0 18px}.hero h1 em{font-family:Georgia,serif;font-weight:500;color:var(--gold2)}.hero p{max-width:760px;color:var(--muted);font-size:14px;line-height:1.8}.statusline{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.statusline span{font-size:10px;color:#c9c2b4;border:1px solid #ffffff16;border-radius:999px;padding:8px 11px;background:#ffffff06}.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:38px 0 16px}.sectionhead h2{font-size:24px;margin:0;letter-spacing:-.04em}.sectionhead p{font-size:11px;color:var(--muted);max-width:460px;line-height:1.6;margin:0}.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tool{position:relative;display:flex;flex-direction:column;min-height:260px;padding:22px;background:linear-gradient(145deg,#171d27,#0f131a);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 1px 0 #ffffff0a,0 14px 34px #0004}.tooltop{display:flex;justify-content:space-between;gap:12px;align-items:center}.number{font-size:10px;color:var(--gold);letter-spacing:.18em}.tag{font-size:9px;border:1px solid #ffffff22;border-radius:999px;padding:6px 9px;color:#d5d0c6}.tool h3{font-size:23px;margin:22px 0 8px;letter-spacing:-.04em}.tool p{font-size:12px;line-height:1.7;color:var(--muted);margin:0 0 15px}.tool ul{margin:0 0 18px;padding-left:18px;color:#d5d1c8;font-size:11px;line-height:1.9}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}.actions a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:10px 14px;border-radius:999px;background:var(--gold);color:#17130d;font-size:11px;font-weight:850}.actions a.secondary{background:#ffffff08;color:var(--gold2);border:1px solid var(--line)}.licence{font-size:9px!important;color:#858991!important;margin:12px 0 0!important}.preview{margin-top:38px;padding:22px;background:linear-gradient(145deg,#151a23,#0d1117);border:1px solid var(--line);border-radius:18px}.previewhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.previewhead h2{margin:0;font-size:23px}.previewhead p{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.6}.dropzone{display:grid;place-items:center;min-height:210px;margin-top:16px;border:1px dashed #d7b47770;border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#d7b47712,transparent 60%),#080b10;text-align:center;padding:18px;overflow:hidden}.dropzone.drag{border-color:var(--gold2);background:#d7b47712}.dropzone model-viewer{width:100%;height:min(56vw,460px);min-height:240px;background:transparent;--poster-color:transparent}.emptyicon{font-size:34px;color:var(--gold);margin-bottom:8px}.dropzone strong{display:block;font-size:14px}.dropzone small{display:block;color:var(--muted);font-size:11px;line-height:1.7;margin-top:7px}.uploadrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.uploadrow label,.uploadrow button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#ffffff08;color:var(--gold2);font-size:11px;font-weight:750;cursor:pointer}.uploadrow input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.filemeta{font-size:10px;color:var(--muted);overflow-wrap:anywhere}.notice{margin-top:12px;color:#a9a7a0;font-size:10px;line-height:1.7}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.step{padding:16px;border:1px solid #ffffff16;border-radius:12px;background:#ffffff05}.step b{display:block;color:var(--gold);font-size:10px;letter-spacing:.1em}.step strong{display:block;font-size:12px;margin:8px 0 5px}.step span{display:block;color:var(--muted);font-size:10px;line-height:1.6}.foot{border-top:1px solid var(--line);margin-top:38px;padding-top:16px;color:#858991;font-size:10px;line-height:1.7}.foot strong{color:#d8c69f}
+@media(max-width:760px){.tools{grid-template-columns:1fr}.tool{min-height:0;padding:18px}.sectionhead{display:block}.sectionhead p{margin-top:8px}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.top{align-items:flex-start}.toplinks{justify-content:flex-end}.hero{padding-top:40px}.preview{padding:16px}}
+@media(max-width:420px){.top{display:block}.toplinks{justify-content:flex-start;margin-top:12px}.steps{grid-template-columns:1fr}.tool h3{font-size:21px}}
+</style>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+<a class="brand" href="/workspace.html">MAP<span>132</span> DIGITALS</a>
+<nav class="toplinks" aria-label="Studio navigation"><a href="/workspace.html">← WORKSPACE</a><a href="/">MAIN WEBSITE</a></nav>
+</header>
+<main>
+<section class="hero">
+<div class="kicker">MAP132 DIGITALS · PRIVATE CREATIVE WORKSPACE</div>
+<h1>3D Production <em>Hub.</em></h1>
+<p>A dedicated starting point for original 3D characters, full-body rigging, animation, cinematic scenes and export. Use the specialist engines below, then bring your GLB work back here for a local preview. No paid AI credits are required for the listed core workflows; optional third-party services may have their own terms.</p>
+<div class="statusline"><span>CHARACTER CREATION</span><span>RIGGING & MOTION</span><span>CINEMATIC FILM</span><span>LOCAL MODEL PREVIEW</span></div>
+</section>
+<section aria-labelledby="engines-title">
+<div class="sectionhead"><div><div class="kicker">01 / PRODUCTION ENGINES</div><h2 id="engines-title">Choose the right tool for the shot.</h2></div><p>These are independent projects, not MAP132-built render engines. Launch them directly; each keeps its own import, export and licence rules.</p></div>
+<div class="tools">
+<article class="tool">
+<div class="tooltop"><span class="number">ENGINE / 01</span><span class="tag">CHARACTERS + FILM</span></div>
+<h3>Ara 3D Gen</h3>
+<p>Create a character, then direct short films with multiple characters, sets, cameras, timeline actions, dialogue, sound and MP4 export.</p>
+<ul><li>Humanoid characters with automatic rigging</li><li>261 animation clips and facial blend shapes</li><li>Studio film export at 720p / 1080p</li></ul>
+<div class="actions"><a href="https://ara3dgen.com/app/" target="_blank" rel="noopener noreferrer">Open character builder ↗</a><a class="secondary" href="https://ara3dgen.com/studio/" target="_blank" rel="noopener noreferrer">Open film studio ↗</a></div>
+<p class="licence">Open source · MIT code / CC0 character data. Ara Studio currently documents a limitation: importing your own models into Studio is not supported.</p>
+</article>
+<article class="tool">
+<div class="tooltop"><span class="number">ENGINE / 02</span><span class="tag">AUTO-RIG + ANIMATION</span></div>
+<h3>Mesh2Motion</h3>
+<p>Import a character or creature model, position the skeleton, bind it, preview motion and export the animated model.</p>
+<ul><li>Humans, animals and monsters</li><li>Browser-based rigging and animation library</li><li>Import → rig → animate → export workflow</li></ul>
+<div class="actions"><a href="https://app.mesh2motion.org/" target="_blank" rel="noopener noreferrer">Launch Mesh2Motion ↗</a><a class="secondary" href="https://mesh2motion.org/" target="_blank" rel="noopener noreferrer">Project details ↗</a></div>
+<p class="licence">Free and open-source project. Check its current export formats and licence notices before commercial delivery.</p>
+</article>
+<article class="tool">
+<div class="tooltop"><span class="number">ENGINE / 03</span><span class="tag">MODEL + RIG + ANIMATE</span></div>
+<h3>Ekza Studio</h3>
+<p>A browser-based GLB / VRM editor with model workspace, rig-and-skin tools, IK controls, keyframes, Dope Sheet and Graph Editor.</p>
+<ul><li>Quick Rig and automatic skin binding for supported humanoid meshes</li><li>Editable animation clips and motion export</li><li>Best treated as an alpha tool; review its known gaps</li></ul>
+<div class="actions"><a href="https://studio.ekza.io/" target="_blank" rel="noopener noreferrer">Open Ekza Studio ↗</a><a class="secondary" href="https://github.com/ekza-space/ekza-studio" target="_blank" rel="noopener noreferrer">Source & roadmap ↗</a></div>
+<p class="licence">MIT core with separately licensed dependencies and fixtures. Alpha project; browser compatibility currently focuses on Chrome and Edge.</p>
+</article>
+<article class="tool">
+<div class="tooltop"><span class="number">ENGINE / 04</span><span class="tag">OPEN-SOURCE ALTERNATIVE</span></div>
+<h3>AnimStudio</h3>
+<p>A browser character-animation editor for GLB assets. Use it as an additional animation path when its current build and setup are suitable.</p>
+<ul><li>Rig characters and add animation packs</li><li>Edit motion and export GLB</li><li>Source repository and setup instructions</li></ul>
+<div class="actions"><a href="https://github.com/Sheggyb/AnimStudio" target="_blank" rel="noopener noreferrer">Open source project ↗</a></div>
+<p class="licence">AGPL-3.0. This is a source-code project link, not a verified hosted public editor URL.</p>
+</article>
+</div>
+</section>
+<section class="preview" aria-labelledby="preview-title">
+<div class="previewhead"><div><div class="kicker">02 / LOCAL ASSET CHECK</div><h2 id="preview-title">Preview a 3D model.</h2><p>Open a GLB or glTF file from this device. The selected file is previewed locally in this browser; it is not uploaded to MAP132 servers.</p></div><span class="tag">LOCAL ONLY</span></div>
+<div class="dropzone" id="dropzone">
+<div id="emptyState"><div class="emptyicon" aria-hidden="true">◇</div><strong>Drop a .GLB or .GLTF file here</strong><small>Or choose a model below. Drag to orbit · scroll or pinch to zoom.</small></div>
+<model-viewer id="modelViewer" hidden camera-controls auto-rotate shadow-intensity="1" exposure="1" interaction-prompt="auto" alt="Local 3D model preview"></model-viewer>
+</div>
+<div class="uploadrow"><label for="modelFile">Choose 3D model</label><input id="modelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"><button id="clearModel" type="button" hidden>Clear preview</button><span class="filemeta" id="fileMeta" aria-live="polite">No model loaded.</span></div>
+<p class="notice">Preview only: this page does not create meshes, rig skeletons, edit keyframes or render a finished film. Use the production engines above for those tasks. GLTF files that reference separate texture or buffer files may need to be packaged as GLB for a single-file preview.</p>
+</section>
+<section aria-labelledby="pipeline-title">
+<div class="sectionhead"><div><div class="kicker">03 / REUSABLE WORKFLOW</div><h2 id="pipeline-title">One pipeline. Multiple productions.</h2></div><p>Keep source assets and project files. Validate the exported model and final video before delivery.</p></div>
+<div class="steps">
+<div class="step"><b>01 · BUILD</b><strong>Character & assets</strong><span>Design characters, props, environments and reference assets.</span></div>
+<div class="step"><b>02 · RIG</b><strong>Skeleton & skin</strong><span>Check joints, deformation, pose and animation compatibility.</span></div>
+<div class="step"><b>03 · DIRECT</b><strong>Animate & shoot</strong><span>Block movement, refine timing, compose shots, light and sound.</span></div>
+<div class="step"><b>04 · DELIVER</b><strong>Render & verify</strong><span>Export the final video and archive editable project files.</span></div>
+</div>
+</section>
+</main>
+<footer class="foot">MAP132 DIGITALS · 3D PRODUCTION HUB<br><strong>Production status:</strong> This is the first website-integrated hub and local model preview. The specialist engines open as separate tools. A unified native MAP132 modeller, rigging editor and cinematic renderer is not yet implemented.</footer>
+</div>
+<script>
+(() => {
+ const input=document.getElementById('modelFile');
+ const viewer=document.getElementById('modelViewer');
+ const empty=document.getElementById('emptyState');
+ const drop=document.getElementById('dropzone');
+ const meta=document.getElementById('fileMeta');
+ const clear=document.getElementById('clearModel');
+ let activeUrl='';
+ function load(file){
+  if(!file)return;
+  const allowed=/\.(glb|gltf)$/i.test(file.name);
+  if(!allowed){meta.textContent='Unsupported file. Choose a .glb or .gltf file.';return;}
+  if(activeUrl)URL.revokeObjectURL(activeUrl);
+  activeUrl=URL.createObjectURL(file);
+  viewer.src=activeUrl;viewer.hidden=false;empty.hidden=true;clear.hidden=false;
+  meta.textContent=file.name+' · '+(file.size/1048576).toFixed(2)+' MB · local preview';
+ }
+ input.addEventListener('change',()=>load(input.files&&input.files[0]));
+ clear.addEventListener('click',()=>{if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl='';viewer.removeAttribute('src');viewer.hidden=true;empty.hidden=false;clear.hidden=true;input.value='';meta.textContent='No model loaded.';});
+ ['dragenter','dragover'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('drag');}));
+ ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('drag');}));
+ drop.addEventListener('drop',e=>load(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]));
+ window.addEventListener('beforeunload',()=>{if(activeUrl)URL.revokeObjectURL(activeUrl);});
+})();
+</script>
+</body>
+</html>
