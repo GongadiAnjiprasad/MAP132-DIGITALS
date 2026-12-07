@@ -34,7 +34,7 @@ test('AI Creative Studio renderer uses browser-native canvas, audio and MediaRec
   assert.match(js, /captureStream\(fps\)/);
   assert.match(js, /decodeAudioData/);
   assert.match(js, /new MediaRecorder/);
-  assert.match(js, /audio\/webm/);
+  assert.match(js, /video\/webm/);
   assert.match(js, /createBufferSource/);
 });
 
