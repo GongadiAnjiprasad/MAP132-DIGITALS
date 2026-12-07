@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('AI Creative Studio creates an editable production storyboard', async ({ page }) => {
-  await page.goto('/ai-studio/');
+  await page.goto('/ai-studio/index.html');
   await expect(page.getByRole('heading', { name: /Every project/i })).toBeVisible();
 
   await page.getByRole('button', { name: /Create project brief/i }).click();
