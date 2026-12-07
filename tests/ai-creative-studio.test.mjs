@@ -26,7 +26,7 @@ test('AI Creative Studio keeps projects local and supports import/export plus ex
   assert.match(js, /\/api\/agent-queue\/tasks/);
   assert.match(js, /role:'coordinator'/);
   assert.match(js, /credentials:'same-origin'/);
-  assert.match(js, /No paid provider fallback/);
+  assert.match(await read('public/ai-studio/README.md'), /No paid provider fallback/);
 });
 
 test('AI Creative Studio renderer uses browser-native canvas, audio and MediaRecorder', async () => {
