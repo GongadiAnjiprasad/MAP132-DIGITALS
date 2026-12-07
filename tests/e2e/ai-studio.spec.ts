@@ -21,5 +21,5 @@ test('AI Creative Studio creates an editable production storyboard', async ({ pa
   await page.locator('#saveScenes').click();
 
   await expect(page.locator('#timeline .clip')).toHaveCount(9);
-  await expect(page.getByText('Voice-over file', { exact: false })).toBeVisible();
+  await expect(page.locator('#voiceFile')).toBeVisible();
 });
