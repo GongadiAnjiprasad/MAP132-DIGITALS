@@ -15,7 +15,7 @@ test('workspace source and deployed public mirror remain byte-identical', () => 
   assert.equal(workspace, publicWorkspace);
 });
 
-test('3D hub provides verified external production engine entry points', () => {
+test('3D hub lists specialist production tool entry points', () => {
   for (const url of [
     'https://ara3dgen.com/app/',
     'https://ara3dgen.com/studio/',
