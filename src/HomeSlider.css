@@ -2049,3 +2049,189 @@
 
 .ms-service-tile[data-service-theme="reels"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=900&q=80");background-position:center;background-size:cover}
 .ms-service-tile[data-service-theme="advertising"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=900&q=80");background-position:center;background-size:cover}
+
+
+/* 2026-12-08 premium visual system — all public pages.
+   Photo layers are decorative only; content, navigation, Drive playback and forms stay intact. */
+.map132-slider-site .ms-page {
+  position: relative;
+  isolation: isolate;
+  background-color: #090b10;
+}
+.map132-slider-site .ms-page > * { position: relative; z-index: 1; }
+.map132-slider-site .ms-home-page {
+  background-image:
+    radial-gradient(ellipse at 18% 38%, rgba(12,15,20,.48), rgba(9,11,16,.92) 58%),
+    linear-gradient(90deg, rgba(7,9,13,.96) 0%, rgba(7,9,13,.72) 48%, rgba(7,9,13,.38) 100%),
+    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=1800&q=82");
+  background-position: center, center, center;
+  background-size: cover;
+}
+.map132-slider-site .ms-work-page {
+  background-image:
+    linear-gradient(180deg, rgba(8,10,14,.92), rgba(8,10,14,.97)),
+    url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=1800&q=80");
+  background-position: center, center;
+  background-size: cover;
+}
+.map132-slider-site .ms-services-page {
+  background-image:
+    linear-gradient(180deg, rgba(8,10,14,.93), rgba(8,10,14,.97)),
+    url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=1800&q=80");
+  background-position: center, center;
+  background-size: cover;
+}
+.map132-slider-site .ms-studio-page {
+  background-image:
+    linear-gradient(180deg, rgba(8,10,14,.9), rgba(8,10,14,.97)),
+    url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=1800&q=80");
+  background-position: center, center;
+  background-size: cover;
+}
+.map132-slider-site .ms-contact-page {
+  background-image:
+    linear-gradient(90deg, rgba(8,10,14,.94), rgba(8,10,14,.82)),
+    url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=1800&q=80");
+  background-position: center, center;
+  background-size: cover;
+}
+
+/* Service gallery: each card gets a relevant photographic cover, not a generic vector. */
+.map132-slider-site .ms-service-detail {
+  overflow: hidden;
+  border: 1px solid rgba(232,199,122,.2);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(24,27,32,.94), rgba(10,13,18,.96));
+  box-shadow: 0 16px 42px rgba(0,0,0,.22);
+  transition: transform .28s ease, border-color .28s ease, box-shadow .28s ease;
+}
+.map132-slider-site .ms-service-detail:hover,
+.map132-slider-site .ms-service-detail:focus-visible {
+  transform: translateY(-4px);
+  border-color: rgba(232,199,122,.58);
+  box-shadow: 0 22px 48px rgba(0,0,0,.34), 0 0 24px rgba(232,199,122,.07);
+}
+.map132-slider-site .ms-service-detail-image {
+  position: relative;
+  height: clamp(132px, 15vw, 205px);
+  margin: 0 -18px 16px;
+  background-position: center;
+  background-size: cover;
+}
+.map132-slider-site .ms-service-detail-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(5,7,10,.04) 35%, rgba(8,10,14,.94) 100%);
+}
+.map132-slider-site .ms-service-detail[data-service-theme="cinematic"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=900&q=80");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="celebrations"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=900&q=80");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="reels"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=900&q=80");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="youtube"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=900&q=80");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=900&q=80");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="ai"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=900&q=80");
+}
+.map132-slider-site .ms-service-detail > span,
+.map132-slider-site .ms-service-detail h3,
+.map132-slider-site .ms-service-detail p { margin-left: 17px; margin-right: 17px; }
+.map132-slider-site .ms-service-detail > span { color: var(--ms-gold); letter-spacing: 1.4px; }
+.map132-slider-site .ms-service-detail h3 { margin-top: 0; }
+.map132-slider-site .ms-service-detail p { padding-bottom: 5px; }
+
+/* Portfolio, studio and enquiry surfaces gain depth while preserving real work as the focal point. */
+.map132-slider-site .ms-project-card,
+.map132-slider-site .ms-process-grid article,
+.map132-slider-site .ms-studio-extra article {
+  border: 1px solid rgba(232,199,122,.17);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(25,29,36,.92), rgba(10,13,18,.96));
+  box-shadow: 0 14px 36px rgba(0,0,0,.2);
+}
+.map132-slider-site .ms-project-frame { border-radius: 8px; overflow: hidden; }
+.map132-slider-site .ms-sample-banner {
+  border-radius: 12px;
+  background:
+    linear-gradient(100deg, rgba(10,13,18,.94), rgba(10,13,18,.78)),
+    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=1400&q=75") center/cover;
+}
+.map132-slider-site .ms-process-grid article { position: relative; overflow: hidden; }
+.map132-slider-site .ms-process-grid article::after {
+  content: "";
+  position: absolute;
+  right: -20px;
+  bottom: -34px;
+  width: 116px;
+  height: 116px;
+  border: 1px solid rgba(232,199,122,.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 16px rgba(232,199,122,.025), 0 0 0 32px rgba(232,199,122,.018);
+  pointer-events: none;
+}
+.map132-slider-site .ms-studio-brief,
+.map132-slider-site .ms-service-includes,
+.map132-slider-site .ms-services-pricing-note {
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(24,27,33,.94), rgba(10,13,18,.94));
+  box-shadow: 0 14px 38px rgba(0,0,0,.18);
+}
+.map132-slider-site .ms-contact-panel {
+  border-radius: 14px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Light theme remains readable over the photo treatment. */
+.map132-slider-site[data-theme="light"] .ms-home-page,
+.map132-slider-site[data-theme="light"] .ms-work-page,
+.map132-slider-site[data-theme="light"] .ms-services-page,
+.map132-slider-site[data-theme="light"] .ms-studio-page,
+.map132-slider-site[data-theme="light"] .ms-contact-page {
+  background-image: linear-gradient(180deg, rgba(248,246,240,.94), rgba(248,246,240,.97));
+  background-color: #f8f6f0;
+}
+.map132-slider-site[data-theme="light"] .ms-service-detail,
+.map132-slider-site[data-theme="light"] .ms-project-card,
+.map132-slider-site[data-theme="light"] .ms-process-grid article,
+.map132-slider-site[data-theme="light"] .ms-studio-extra article,
+.map132-slider-site[data-theme="light"] .ms-studio-brief,
+.map132-slider-site[data-theme="light"] .ms-service-includes,
+.map132-slider-site[data-theme="light"] .ms-services-pricing-note {
+  background: rgba(255,255,255,.88);
+  border-color: rgba(129,101,48,.2);
+  box-shadow: 0 12px 30px rgba(48,39,21,.07);
+}
+.map132-slider-site[data-theme="light"] .ms-service-detail-image::after {
+  background: linear-gradient(180deg, rgba(5,7,10,.02) 35%, rgba(8,10,14,.78) 100%);
+}
+@media (max-width: 760px) {
+  .map132-slider-site .ms-home-page,
+  .map132-slider-site .ms-work-page,
+  .map132-slider-site .ms-services-page,
+  .map132-slider-site .ms-studio-page,
+  .map132-slider-site .ms-contact-page {
+    background-position: center, center;
+  }
+  .map132-slider-site .ms-service-detail-image {
+    height: clamp(112px, 32vw, 158px);
+    margin-bottom: 12px;
+  }
+  .map132-slider-site .ms-service-detail > span,
+  .map132-slider-site .ms-service-detail h3,
+  .map132-slider-site .ms-service-detail p { margin-left: 11px; margin-right: 11px; }
+  .map132-slider-site .ms-service-detail { border-radius: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map132-slider-site .ms-service-detail { transition: none; }
+  .map132-slider-site .ms-service-detail:hover { transform: none; }
+}
