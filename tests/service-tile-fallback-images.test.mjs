@@ -34,7 +34,7 @@ test('all public pages and service cards have meaningful cinematic photo treatme
   const pages = ['ms-home-page', 'ms-work-page', 'ms-services-page', 'ms-studio-page', 'ms-contact-page'];
   for (const page of pages) {
     assert.ok(css.includes(`.map132-slider-site .${page} {`), `missing visual treatment for ${page}`);
-    const start = css.indexOf(`.map132-slider-site .${page} {`);
+    const start = css.lastIndexOf(`.map132-slider-site .${page} {`);
     const block = css.slice(start, css.indexOf('}', start) + 1);
     assert.ok(block.includes('background-image:'), `${page} must use a meaningful image layer`);
     assert.ok(block.includes('images.unsplash.com'), `${page} image must use a sourced photo`);
