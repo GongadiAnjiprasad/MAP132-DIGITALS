@@ -13,11 +13,17 @@ test('empty hero service categories use distinct sourced photography while publi
   const themes = ['cinematic', 'celebrations', 'reels', 'youtube', 'advertising', 'ai'];
   const imageUrls = [];
   for (const theme of themes) {
-    const rule = css.match(new RegExp(String.raw`\\.ms-service-tile\\[data-service-theme="${theme}"\\] \\.ms-service-tile-empty\\{([^}]+)\\}`));
+    const selector = `.ms-service-tile[data-service-theme="${theme}"] .ms-service-tile-empty{`;
+    const rule = css.split('\n').find(line => line.startsWith(selector) && line.includes('background-image:'));
     assert.ok(rule, `missing fallback image rule for ${theme}`);
-    assert.match(rule[1], /images\\.unsplash\\.com\\/photo-/);
-    imageUrls.push(rule[1].match(/https:\\/\\/images\\.unsplash\\.com[^")]+/)?.[0]);
+
+    const urlStart = rule.indexOf('url("https://images.unsplash.com/photo-');
+    assert.notEqual(urlStart, -1, `missing Unsplash photo URL for ${theme}`);
+    const valueStart = urlStart + 'url("'.length;
+    const valueEnd = rule.indexOf('"', valueStart);
+    assert.ok(valueEnd > valueStart, `malformed photo URL for ${theme}`);
+    imageUrls.push(rule.slice(valueStart, valueEnd));
   }
-  assert.equal(imageUrls.filter(Boolean).length, themes.length);
-  assert.equal(new Set(imageUrls).size, themes.length);
+
+  assert.equal(new Set(imageUrls).size, themes.length, 'each empty category must use a distinct photo');
 });
