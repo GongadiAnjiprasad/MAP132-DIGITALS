@@ -36,6 +36,9 @@ test('public pages use distinct, context-appropriate visual treatments', () => {
   assert.ok(css.includes('.map132-slider-site .ms-work-page .work-category-tab:nth-child(2)') && css.includes('photo-1547911139'), 'Wedding category should use wedding imagery');
   assert.ok(css.includes('.map132-slider-site .ms-services-page {') && css.includes('.ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image'), 'Services should use category-specific image cards');
   assert.ok(css.includes('.map132-slider-site .ms-studio-page {') && css.includes('photo-1778052404716'), 'Studio should use an editing-workspace image');
-  assert.ok(css.includes('.map132-slider-site .ms-contact-page {') && css.includes('radial-gradient') && !css.includes('.map132-slider-site .ms-contact-page {\n  background-image:'), 'Contact should keep a calm, non-stock-photo enquiry backdrop');
+  const contactSelector = '.map132-slider-site .ms-contact-page {';
+  const contactStart = css.lastIndexOf(contactSelector);
+  const contactRule = css.slice(contactStart, css.indexOf('}', contactStart));
+  assert.ok(contactStart >= 0 && contactRule.includes('radial-gradient') && !contactRule.includes('images.unsplash.com'), 'Contact should keep a calm, non-stock-photo enquiry backdrop');
   assert.ok(css.includes('prefers-reduced-motion: reduce'));
 });
