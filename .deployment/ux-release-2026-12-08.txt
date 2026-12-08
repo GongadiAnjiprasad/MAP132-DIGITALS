@@ -1,0 +1,3 @@
+User-approved production release record.
+Includes merged PR #361 UI/UX audit updates and PR #362 empty-category cinematic fallback artwork.
+Published Google Drive videos retain priority; fallback artwork applies only when a category has no published video.
