@@ -2241,3 +2241,249 @@
 .map132-slider-site .ms-work-page .ms-work-category-sticky {
   position: sticky !important;
 }
+
+
+/* 2026-12-09 reference-led page identities.
+   Direction: showreel-first cinema home, work-first portfolio, image-led service menu,
+   authentic post-production studio, and quiet conversion-focused contact. */
+.map132-slider-site .ms-home-page {
+  background:
+    linear-gradient(90deg, rgba(7,9,13,.96) 0%, rgba(7,9,13,.82) 43%, rgba(7,9,13,.44) 100%),
+    linear-gradient(0deg, rgba(7,9,13,.42), rgba(7,9,13,.12)),
+    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=1800&q=82") center/cover;
+}
+.map132-slider-site .ms-work-page {
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(190,148,78,.10), transparent 34%),
+    linear-gradient(180deg, #0b0e13 0%, #10141b 100%);
+}
+.map132-slider-site .ms-work-page .ms-work-category-sticky {
+  background: linear-gradient(180deg, rgba(10,13,18,.98), rgba(10,13,18,.94));
+}
+.map132-slider-site .ms-work-page .work-category-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.map132-slider-site .ms-work-page .work-category-tab {
+  position: relative;
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 5px;
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid rgba(232,199,122,.18);
+  border-radius: 8px;
+  color: #fff;
+  text-align: left;
+  background-color: #171b22;
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 -52px 42px rgba(5,7,10,.82);
+  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.map132-slider-site .ms-work-page .work-category-tab:nth-child(1) {
+  background-image: linear-gradient(180deg, transparent 5%, rgba(5,7,10,.9) 100%), url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=520&q=72");
+}
+.map132-slider-site .ms-work-page .work-category-tab:nth-child(2) {
+  background-image: linear-gradient(180deg, transparent 5%, rgba(5,7,10,.9) 100%), url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=520&q=72");
+}
+.map132-slider-site .ms-work-page .work-category-tab:nth-child(3) {
+  background-image: linear-gradient(180deg, transparent 5%, rgba(5,7,10,.9) 100%), url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=520&q=72");
+}
+.map132-slider-site .ms-work-page .work-category-tab:nth-child(4) {
+  background-image: linear-gradient(180deg, transparent 5%, rgba(5,7,10,.9) 100%), url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=520&q=72");
+}
+.map132-slider-site .ms-work-page .work-category-tab:nth-child(5) {
+  background-image: linear-gradient(180deg, transparent 5%, rgba(5,7,10,.9) 100%), url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=520&q=72");
+}
+.map132-slider-site .ms-work-page .work-category-tab:nth-child(6) {
+  background-image: linear-gradient(180deg, transparent 5%, rgba(5,7,10,.9) 100%), url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=520&q=72");
+}
+.map132-slider-site .ms-work-page .work-category-tab span {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.map132-slider-site .ms-work-page .work-category-tab small {
+  position: relative;
+  z-index: 1;
+  color: rgba(255,255,255,.76);
+  font-size: 7px;
+  letter-spacing: 1px;
+}
+.map132-slider-site .ms-work-page .work-category-tab:hover,
+.map132-slider-site .ms-work-page .work-category-tab.active {
+  transform: translateY(-2px);
+  border-color: #e8c77a;
+  box-shadow: inset 0 -58px 46px rgba(5,7,10,.88), 0 8px 22px rgba(0,0,0,.24), 0 0 0 1px rgba(232,199,122,.18);
+}
+.map132-slider-site .ms-work-page .ms-project-card {
+  padding: 9px 9px 13px;
+  border: 1px solid rgba(232,199,122,.16);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #1a1e25, #0d1016);
+  transition: transform .22s ease, border-color .22s ease;
+}
+.map132-slider-site .ms-work-page .ms-project-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(232,199,122,.48);
+}
+.map132-slider-site .ms-work-page .ms-project-frame {
+  height: clamp(150px, 14vw, 205px);
+  border-radius: 5px;
+  background: #05070b;
+}
+.map132-slider-site .ms-services-page {
+  background:
+    radial-gradient(ellipse at 5% 0%, rgba(232,199,122,.08), transparent 32%),
+    linear-gradient(145deg, #10141b, #0b0e13 68%);
+}
+.map132-slider-site .ms-service-detail {
+  padding: 0 0 15px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #1b2028, #0c1016);
+}
+.map132-slider-site .ms-service-detail-image {
+  height: clamp(124px, 13vw, 174px);
+  margin: 0 0 14px;
+  opacity: 1;
+}
+.map132-slider-site .ms-service-detail[data-service-theme="cinematic"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=900&q=78");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="celebrations"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=900&q=78");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="reels"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=900&q=78");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="youtube"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=900&q=78");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=900&q=78");
+}
+.map132-slider-site .ms-service-detail[data-service-theme="ai"] .ms-service-detail-image {
+  background-image: url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=900&q=78");
+}
+.map132-slider-site .ms-service-detail > span { position: static; display: block; margin: 0 15px 9px; }
+.map132-slider-site .ms-service-detail h3,
+.map132-slider-site .ms-service-detail p { margin-left: 15px; margin-right: 15px; }
+.map132-slider-site .ms-studio-page {
+  background:
+    linear-gradient(90deg, rgba(8,11,16,.98) 0%, rgba(8,11,16,.9) 48%, rgba(8,11,16,.54) 100%),
+    url("https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=1600&q=78") center right/cover;
+}
+.map132-slider-site .ms-studio-page .ms-process-grid article {
+  background: linear-gradient(145deg, rgba(25,30,38,.94), rgba(10,13,18,.94));
+  border-color: rgba(232,199,122,.22);
+  border-radius: 8px;
+}
+.map132-slider-site .ms-studio-page .ms-process-grid article > span {
+  display: inline-grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid rgba(232,199,122,.5);
+  border-radius: 50%;
+  background: rgba(232,199,122,.08);
+}
+.map132-slider-site .ms-studio-page .ms-skills,
+.map132-slider-site .ms-studio-page .ms-studio-brief {
+  background: rgba(12,16,22,.88);
+  border-color: rgba(232,199,122,.2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.map132-slider-site .ms-contact-page {
+  background:
+    radial-gradient(ellipse at 12% 16%, rgba(232,199,122,.12), transparent 34%),
+    radial-gradient(ellipse at 100% 100%, rgba(91,110,130,.12), transparent 42%),
+    #0b0e13;
+}
+.map132-slider-site .ms-contact-copy {
+  position: relative;
+  padding: clamp(18px, 3vw, 38px) 0;
+}
+.map132-slider-site .ms-contact-copy::before {
+  content: "MAP132  /  PROJECT DESK";
+  display: block;
+  margin-bottom: 24px;
+  color: rgba(232,199,122,.62);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+}
+.map132-slider-site .ms-contact-panel {
+  border: 1px solid rgba(232,199,122,.28);
+  border-radius: 10px;
+  background: linear-gradient(150deg, rgba(28,32,39,.96), rgba(11,14,19,.96));
+  box-shadow: 0 28px 80px rgba(0,0,0,.42);
+}
+.map132-slider-site .ms-contact-panel input,
+.map132-slider-site .ms-contact-panel select,
+.map132-slider-site .ms-contact-panel textarea {
+  border-radius: 4px;
+}
+.map132-slider-site[data-theme="light"] .ms-home-page {
+  background: linear-gradient(90deg, rgba(18,20,23,.86), rgba(18,20,23,.46)), url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=1500&q=76") center/cover;
+}
+.map132-slider-site[data-theme="light"] .ms-work-page,
+.map132-slider-site[data-theme="light"] .ms-services-page,
+.map132-slider-site[data-theme="light"] .ms-contact-page {
+  background: linear-gradient(145deg, #f8f6f0, #efede7);
+}
+.map132-slider-site[data-theme="light"] .ms-work-page .work-category-tab {
+  border-color: rgba(80,65,43,.24);
+  box-shadow: inset 0 -52px 42px rgba(5,7,10,.82);
+}
+.map132-slider-site[data-theme="light"] .ms-work-page .ms-project-card,
+.map132-slider-site[data-theme="light"] .ms-service-detail {
+  background: rgba(255,255,255,.94);
+  border-color: rgba(129,101,48,.22);
+}
+.map132-slider-site[data-theme="light"] .ms-studio-page {
+  background: linear-gradient(90deg, rgba(248,246,240,.97), rgba(248,246,240,.86)), url("https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=1400&q=72") center right/cover;
+}
+.map132-slider-site[data-theme="light"] .ms-studio-page .ms-process-grid article,
+.map132-slider-site[data-theme="light"] .ms-studio-page .ms-skills,
+.map132-slider-site[data-theme="light"] .ms-studio-page .ms-studio-brief,
+.map132-slider-site[data-theme="light"] .ms-contact-panel {
+  background: rgba(255,255,255,.92);
+  border-color: rgba(129,101,48,.2);
+}
+@media (max-width: 760px) {
+  .map132-slider-site .ms-work-page .work-category-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .map132-slider-site .ms-work-page .work-category-tab {
+    min-height: 66px;
+    padding: 9px;
+  }
+  .map132-slider-site .ms-work-page .work-category-tab span { font-size: 9px; }
+  .map132-slider-site .ms-work-page .ms-project-grid { gap: 11px; }
+  .map132-slider-site .ms-work-page .ms-project-card { padding: 7px 7px 10px; }
+  .map132-slider-site .ms-work-page .ms-project-frame { height: clamp(118px, 34vw, 165px); }
+  .map132-slider-site .ms-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map132-slider-site .ms-service-detail-image { height: clamp(112px, 31vw, 150px); }
+  .map132-slider-site .ms-studio-page {
+    background-position: center, 68% center;
+  }
+}
+@media (max-width: 380px) {
+  .map132-slider-site .ms-services-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map132-slider-site .ms-work-page .work-category-tab,
+  .map132-slider-site .ms-work-page .ms-project-card { transition: none; }
+  .map132-slider-site .ms-work-page .work-category-tab:hover,
+  .map132-slider-site .ms-work-page .ms-project-card:hover { transform: none; }
+}
