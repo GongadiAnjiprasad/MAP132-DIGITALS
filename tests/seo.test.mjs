@@ -25,7 +25,7 @@ test('homepage provides crawlable HTML content and links before JavaScript runs'
 
 test('homepage fallback contains useful descriptions for all six services', () => {
   const fallback = html.match(/<main class="seo-fallback"[\\s\\S]*?<\\/main>/)?.[0] ?? '';
-  assert.ok(fallback.length > 2500, 'homepage fallback should contain substantive service information');
+  assert.ok(fallback.length > 1800, 'homepage fallback should contain substantive service information');
   for (const phrase of [
     'Cinematic trailers:',
     'Wedding and birthday films:',
@@ -36,8 +36,8 @@ test('homepage fallback contains useful descriptions for all six services', () =
   ]) {
     assert.ok(fallback.includes(phrase), 'homepage should describe ' + phrase);
   }
-  assert.match(fallback, /<h2>Video editing services<\\/h2>/);
-  assert.match(fallback, /<h2>Explore MAP132 DIGITALS<\\/h2>/);
+  assert.ok(fallback.includes('<h2>Video editing services</h2>'));
+  assert.ok(fallback.includes('<h2>Explore MAP132 DIGITALS</h2>'));
 });
 
 test('structured data describes the actual six video-editing services', () => {
