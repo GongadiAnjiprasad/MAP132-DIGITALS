@@ -2487,3 +2487,17 @@
   .map132-slider-site .ms-work-page .work-category-tab:hover,
   .map132-slider-site .ms-work-page .ms-project-card:hover { transform: none; }
 }
+
+
+/* Keep the light-theme home hero readable over its cinematic still. */
+.map132-slider-site[data-theme="light"] .ms-home-copy h1,
+.map132-slider-site[data-theme="light"] .ms-home-copy .ms-text-button {
+  color: #fff;
+}
+.map132-slider-site[data-theme="light"] .ms-home-copy .ms-intro,
+.map132-slider-site[data-theme="light"] .ms-home-proof {
+  color: rgba(255,255,255,.82);
+}
+.map132-slider-site[data-theme="light"] .ms-home-proof span:first-child {
+  color: #f0cf91;
+}
