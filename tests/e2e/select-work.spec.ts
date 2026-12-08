@@ -103,3 +103,49 @@ test('main page numbers render as compact circles with a filled active state', a
   const active = await numbers.nth(0).evaluate(element => getComputedStyle(element).backgroundImage);
   expect(active).toContain('linear-gradient');
 });
+
+
+test('Portfolio sticky category surface stays above video cards at grid gutters during scroll-up', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?video-fit-demo=1');
+  await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
+
+  const pageScroller = page.locator('.ms-work-page');
+  const sticky = page.locator('.ms-work-category-sticky');
+  const grid = page.locator('.ms-project-grid');
+  await expect(sticky).toBeVisible();
+  await expect(grid.locator('.ms-project-card')).toHaveCount(10);
+
+  const style = await sticky.evaluate(element => {
+    const computed = getComputedStyle(element);
+    return {
+      zIndex: computed.zIndex,
+      backgroundColor: computed.backgroundColor,
+      backdropFilter: computed.backdropFilter,
+    };
+  });
+  expect(style.zIndex).toBe('1000');
+  expect(style.backgroundColor).toBe('rgb(9, 11, 16)');
+  expect(style.backdropFilter).toBe('none');
+
+  const gutterHit = await pageScroller.evaluate(scroller => {
+    const stickyElement = scroller.querySelector('.ms-work-category-sticky');
+    const gridElement = scroller.querySelector('.ms-project-grid');
+    const cards = gridElement?.querySelectorAll('.ms-project-card');
+    if (!stickyElement || !gridElement || !cards || cards.length < 2) return false;
+
+    const stickyRect = stickyElement.getBoundingClientRect();
+    const gridRect = gridElement.getBoundingClientRect();
+    const targetGridTop = stickyRect.bottom - 32;
+    scroller.scrollTop += gridRect.top - targetGridTop;
+
+    const nextStickyRect = stickyElement.getBoundingClientRect();
+    const first = cards[0].getBoundingClientRect();
+    const second = cards[1].getBoundingClientRect();
+    const x = (first.right + second.left) / 2;
+    const y = nextStickyRect.bottom - 16;
+    const hit = document.elementFromPoint(x, y);
+    return Boolean(hit && (hit === stickyElement || stickyElement.contains(hit)));
+  });
+  expect(gutterHit).toBeTruthy();
+});
