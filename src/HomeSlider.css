@@ -2501,3 +2501,30 @@
 .map132-slider-site[data-theme="light"] .ms-home-proof span:first-child {
   color: #f0cf91;
 }
+
+
+/* Keep all six portfolio categories in a predictable three-column, two-row grid. */
+.map132-slider-site .ms-work-page .work-category-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  overflow-x: visible;
+  overflow-y: visible;
+}
+.map132-slider-site .ms-work-page .work-category-tab {
+  min-width: 0;
+  width: 100%;
+  min-height: 58px;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  white-space: normal;
+}
+.map132-slider-site .ms-work-page .work-category-tab span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.map132-slider-site .ms-work-page .work-category-tab small {
+  white-space: normal;
+  text-align: center;
+}
