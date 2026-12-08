@@ -24,7 +24,9 @@ test('homepage provides crawlable HTML content and links before JavaScript runs'
 });
 
 test('homepage fallback contains useful descriptions for all six services', () => {
-  const fallback = html.match(/<main class="seo-fallback"[\\s\\S]*?<\\/main>/)?.[0] ?? '';
+  const start = html.indexOf('<main class="seo-fallback"');
+  const end = html.indexOf('</main>', start);
+  const fallback = start >= 0 && end >= 0 ? html.slice(start, end + 7) : '';
   assert.ok(fallback.length > 1800, 'homepage fallback should contain substantive service information');
   for (const phrase of [
     'Cinematic trailers:',
