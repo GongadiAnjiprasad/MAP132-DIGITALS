@@ -37,6 +37,10 @@
 .ms-service-tile[data-service-theme="celebrations"] .ms-service-tile-empty{background:radial-gradient(ellipse at 78% 18%,rgba(232,177,132,.3),transparent 42%),radial-gradient(ellipse at 22% 80%,rgba(116,74,94,.34),transparent 52%),linear-gradient(145deg,#34232a,#14131b 72%)}
 .ms-service-tile[data-service-theme="youtube"] .ms-service-tile-empty{background:radial-gradient(ellipse at 78% 22%,rgba(220,64,58,.24),transparent 46%),radial-gradient(ellipse at 20% 85%,rgba(232,199,122,.16),transparent 52%),linear-gradient(145deg,#2b2021,#11141a 72%)}
 .ms-service-tile[data-service-theme="ai"] .ms-service-tile-empty{background:radial-gradient(ellipse at 72% 22%,rgba(0,242,255,.2),transparent 45%),radial-gradient(ellipse at 18% 82%,rgba(188,19,254,.2),transparent 50%),linear-gradient(145deg,#171d2d,#10131b 72%)}
+.ms-service-tile[data-service-theme="cinematic"] .ms-service-tile-empty{background:url('/images/category-cinematic.svg') center/cover no-repeat}
+.ms-service-tile[data-service-theme="celebrations"] .ms-service-tile-empty{background:url('/images/category-wedding.svg') center/cover no-repeat}
+.ms-service-tile[data-service-theme="youtube"] .ms-service-tile-empty{background:url('/images/category-podcast.svg') center/cover no-repeat}
+.ms-service-tile[data-service-theme="ai"] .ms-service-tile-empty{background:url('/images/category-ai.svg') center/cover no-repeat}
 .ms-service-tile-sample{position:absolute!important;top:31px!important;left:10px!important;z-index:2!important;padding:5px 8px;border:1px solid rgba(245,220,167,.45);border-radius:999px;background:rgba(7,10,15,.76);color:#f5dca7!important;font-size:8px!important;font-weight:800;letter-spacing:1px;line-height:1.2;white-space:nowrap}
 .ms-service-tile[aria-disabled="true"]{cursor:default}
 .ms-service-tile::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#090b0e08 5%,#090b0edb 100%);pointer-events:none}
