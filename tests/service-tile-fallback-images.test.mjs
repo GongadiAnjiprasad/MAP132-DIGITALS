@@ -15,7 +15,7 @@ test('empty hero service categories use distinct local artwork while published D
     ['youtube', 'category-podcast.svg'],
     ['ai', 'category-ai.svg']
   ]) {
-    assert.ok(css.includes(`data-service-theme="${theme}" .ms-service-tile-empty{background:url('/images/${asset}')`));
+    assert.ok(css.includes(`data-service-theme="${theme}"] .ms-service-tile-empty{background:url('/images/${asset}')`));
     const artwork = read(`../public/images/${asset}`);
     assert.ok(artwork.includes('<svg'));
     assert.ok(artwork.includes('viewBox="0 0 800 450"'));
