@@ -568,7 +568,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
               <label>Service needed<select name="service" required defaultValue=""><option value="" disabled>Choose a service</option>{serviceCards.map(card=><option key={card.title}>{card.title}</option>)}<option>Motion titles / Logo reveal</option><option>Other project</option></select></label>
               <label>Estimated budget (optional)<input name="budget" maxLength={80} placeholder="Your target budget, e.g. ₹5,000"/></label>
               <label>Preferred delivery timeline<select name="timeline" defaultValue=""><option value="">Choose a preferred timeline</option><option>As soon as possible</option><option>Within 1 week</option><option>Within 2–3 weeks</option><option>Flexible / to be discussed</option></select></label>
-              <label>Project details<textarea name="details" rows={3} required maxLength={4000} placeholder="Tell us about the video, style and deadline…"/></label>
+              <label>Project details<textarea name="details" rows={3} required maxLength={3600} placeholder="Tell us about the video, style and deadline…"/></label>
               {enquiryError&&<p className="ms-enquiry-error" role="alert">{enquiryError}</p>}
               <button className="ms-primary ms-enquiry-submit" type="submit" disabled={enquiryBusy}>{enquiryBusy?'Submitting…':'Submit Enquiry'} <Send size={16}/></button>
             </form>}
