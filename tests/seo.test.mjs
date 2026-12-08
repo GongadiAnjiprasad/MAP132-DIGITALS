@@ -15,6 +15,14 @@ test('homepage exposes accurate, indexable MAP132 studio metadata', () => {
   assert.doesNotMatch(html, /name="twitter:image"/);
 });
 
+test('homepage provides crawlable HTML content and links before JavaScript runs', () => {
+  assert.ok(html.includes('<h1>Cinematic Video Editing for Trailers, Films, Ads &amp; Social Content</h1>'));
+  assert.ok(html.includes('MAP132 DIGITALS is a video-editing studio in India'));
+  for (const path of ['/about/anji-gongadi','/services/cinematic-trailers','/services/wedding-birthday-films','/services/advertisements','/services/ai-services','/services/instagram-reels','/services/youtube-content']) {
+    assert.ok(html.includes('href="' + path + '"'), 'homepage should link to ' + path);
+  }
+});
+
 test('structured data describes the actual six video-editing services', () => {
   const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   assert.ok(match, 'JSON-LD script should exist');

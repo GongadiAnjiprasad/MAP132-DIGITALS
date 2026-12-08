@@ -54,6 +54,11 @@ test('each SEO service page has unique indexable metadata, self-canonical URL an
     assert.equal(service.url, url);
     assert.equal(service.description, description);
     assert.match(html, /View portfolio &amp; contact/);
+    for (const linkedSlug of serviceSlugs) {
+      assert.ok(html.includes('href="/services/' + linkedSlug + '"'), slug + ' should link to ' + linkedSlug);
+    }
+    assert.ok(!html.includes('Logo.webp') && !html.includes('Logo.png'), slug + ' should not use the discontinued logo');
+
     const title = html.match(/<title>(.*?)<\/title>/)?.[1];
     assert.ok(title && !titles.has(title), 'title must be unique');
     titles.add(title);
