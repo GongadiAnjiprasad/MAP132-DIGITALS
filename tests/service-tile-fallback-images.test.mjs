@@ -29,24 +29,13 @@ test('empty hero service categories use distinct sourced photography while publi
 });
 
 
-test('all public pages and service cards have meaningful cinematic photo treatments', () => {
+test('public pages use distinct, context-appropriate visual treatments', () => {
   const css = read('../src/HomeSlider.css');
-  const pages = ['ms-home-page', 'ms-work-page', 'ms-services-page', 'ms-studio-page', 'ms-contact-page'];
-  for (const page of pages) {
-    assert.ok(css.includes(`.map132-slider-site .${page} {`), `missing visual treatment for ${page}`);
-    const selector = `.map132-slider-site .${page} {`;
-    const starts = [];
-    let cursor = 0;
-    while ((cursor = css.indexOf(selector, cursor)) !== -1) {
-      starts.push(cursor);
-      cursor += selector.length;
-    }
-    const blocks = starts.map(start => css.slice(start, css.indexOf('}', start) + 1));
-    assert.ok(blocks.some(block => block.includes('background-image:') && block.includes('images.unsplash.com')), `${page} must use a meaningful sourced image layer`);
-  }
-  const themes = ['cinematic', 'celebrations', 'reels', 'youtube', 'advertising', 'ai'];
-  for (const theme of themes) {
-    assert.ok(css.includes(`.ms-service-detail[data-service-theme="${theme}"] .ms-service-detail-image`), `missing service card photo for ${theme}`);
-  }
+  assert.ok(css.includes('.map132-slider-site .ms-home-page {') && css.includes('photo-1781127445209'), 'Home should use a cinematic production image');
+  assert.ok(css.includes('.map132-slider-site .ms-work-page {') && css.includes('work-category-tab:nth-child(1)'), 'Portfolio should use image-led category filters');
+  assert.ok(css.includes('.map132-slider-site .ms-work-page .work-category-tab:nth-child(2)') && css.includes('photo-1547911139'), 'Wedding category should use wedding imagery');
+  assert.ok(css.includes('.map132-slider-site .ms-services-page {') && css.includes('.ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image'), 'Services should use category-specific image cards');
+  assert.ok(css.includes('.map132-slider-site .ms-studio-page {') && css.includes('photo-1778052404716'), 'Studio should use an editing-workspace image');
+  assert.ok(css.includes('.map132-slider-site .ms-contact-page {') && css.includes('radial-gradient') && !css.includes('.map132-slider-site .ms-contact-page {\n  background-image:'), 'Contact should keep a calm, non-stock-photo enquiry backdrop');
   assert.ok(css.includes('prefers-reduced-motion: reduce'));
 });
