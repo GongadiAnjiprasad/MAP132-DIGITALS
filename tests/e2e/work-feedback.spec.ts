@@ -132,7 +132,7 @@ test('website experience feedback submits separately without a service selection
   });
   await page.goto('/');
   const launcher = page.getByRole('button', { name: 'Give feedback' });
-  await expect(launcher.locator('.feedback-mark')).toHaveText('F');
+  await expect(launcher.locator('.feedback-mark svg.lucide-message-circle')).toBeVisible();
   await launcher.click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: /Website Experience/ }).click();
