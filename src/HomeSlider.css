@@ -2235,3 +2235,9 @@
   .map132-slider-site .ms-service-detail { transition: none; }
   .map132-slider-site .ms-service-detail:hover { transform: none; }
 }
+
+
+/* Keep the portfolio category bar sticky even when page-transition styles set positioning. */
+.map132-slider-site .ms-work-page .ms-work-category-sticky {
+  position: sticky !important;
+}
