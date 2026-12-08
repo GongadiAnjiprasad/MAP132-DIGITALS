@@ -10,3 +10,8 @@ These remote Unsplash photos are used only as fallback artwork when a service ca
 - AI Video Creation — Akif Waseem: https://unsplash.com/photos/abstract-blue-light-glowing-in-darkness-ZrOnxhQK3oU
 
 All six source pages identify the photos as free to use under the Unsplash License. Images are delivered from images.unsplash.com with crop and quality parameters.
+
+
+## Public-page visual system
+
+The December 2026 premium visual refresh reuses the six credited photo sources above as contextual imagery across Home, Portfolio, Services, Studio and Contact. Service cards use the matching category photo. Images remain decorative: published Google Drive portfolio videos keep priority, and the page copy, enquiries, navigation and responsive interactions remain functional.
