@@ -735,8 +735,16 @@ async function removeItem(item:Item){if(!confirm('Delete this portfolio item?'))
 }
 const videoFitDemoEnabled = new URLSearchParams(window.location.search).get('video-fit-demo') === '1';
 const videoFitDemoItems: Item[] = [
-  { id: 'video-fit-landscape-demo', title: 'Temporary landscape player test', category: 'Cinematic Films', description: 'Local 16:9 sample video for checking complete-frame playback.', kind: 'video', mediaUrl: landscapeDemoVideo },
-  { id: 'video-fit-portrait-demo', title: 'Temporary portrait player test', category: 'Reels & Shorts', description: 'Local 9:16 sample video for checking responsive player width.', kind: 'video', mediaUrl: portraitDemoVideo }
+  { id: 'video-fit-landscape-demo', title: 'Temporary landscape test 01', category: 'Cinematic Films', description: 'Local 16:9 sample video for scroll-gutter and player testing.', kind: 'video', mediaUrl: landscapeDemoVideo },
+  { id: 'video-fit-portrait-demo', title: 'Temporary portrait test 02', category: 'Reels & Shorts', description: 'Local 9:16 sample video for responsive player testing.', kind: 'video', mediaUrl: portraitDemoVideo },
+  { id: 'video-fit-landscape-demo-03', title: 'Temporary landscape test 03', category: 'Wedding & Events', description: 'Temporary local sample; not saved to portfolio content.', kind: 'video', mediaUrl: landscapeDemoVideo },
+  { id: 'video-fit-portrait-demo-04', title: 'Temporary portrait test 04', category: 'Birthday Films', description: 'Temporary local sample; not saved to portfolio content.', kind: 'video', mediaUrl: portraitDemoVideo },
+  { id: 'video-fit-landscape-demo-05', title: 'Temporary landscape test 05', category: 'YouTube Videos', description: 'Temporary local sample; not saved to portfolio content.', kind: 'video', mediaUrl: landscapeDemoVideo },
+  { id: 'video-fit-portrait-demo-06', title: 'Temporary portrait test 06', category: 'Brand Promotions', description: 'Temporary local sample; not saved to portfolio content.', kind: 'video', mediaUrl: portraitDemoVideo },
+  { id: 'video-fit-landscape-demo-07', title: 'Temporary landscape test 07', category: 'AI Video Creation', description: 'Temporary local sample; not saved to portfolio content.', kind: 'video', mediaUrl: landscapeDemoVideo },
+  { id: 'video-fit-portrait-demo-08', title: 'Temporary portrait test 08', category: 'Other Projects', description: 'Temporary local sample; not saved to portfolio content.', kind: 'video', mediaUrl: portraitDemoVideo },
+  { id: 'video-fit-landscape-demo-09', title: 'Temporary landscape test 09', category: 'Cinematic Films', description: 'Temporary local sample; not saved to portfolio content.', kind: 'video', mediaUrl: landscapeDemoVideo },
+  { id: 'video-fit-portrait-demo-10', title: 'Temporary portrait test 10', category: 'Reels & Shorts', description: 'Temporary local sample; not saved to portfolio content.', kind: 'video', mediaUrl: portraitDemoVideo }
 ];
 
 export default function App() {

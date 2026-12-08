@@ -2528,3 +2528,38 @@
   white-space: normal;
   text-align: center;
 }
+
+
+/* Portfolio sticky-layer fix:
+   keep the category toolbar above scrolling project cards and make its surface
+   fully opaque. Avoid paint containment on the grid/cards, which can create
+   separate compositing layers at the narrow gutters during touch scrolling. */
+.map132-slider-site .ms-work-page .ms-work-category-sticky {
+  position: sticky !important;
+  z-index: 1000;
+  isolation: isolate;
+  background: #090b10;
+  background-color: #090b10;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.map132-slider-site .ms-work-page .ms-project-grid {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  contain: none;
+}
+.map132-slider-site .ms-work-page .ms-project-card {
+  position: relative;
+  z-index: 0;
+  isolation: auto;
+  contain: none;
+  background-color: #0d1016;
+}
+.map132-slider-site[data-theme="light"] .ms-work-page .ms-work-category-sticky {
+  background: #faf8f3;
+  background-color: #faf8f3;
+}
+.map132-slider-site[data-theme="light"] .ms-work-page .ms-project-card {
+  background-color: #fffdf8;
+}
