@@ -27,3 +27,21 @@ test('empty hero service categories use distinct sourced photography while publi
 
   assert.equal(new Set(imageUrls).size, themes.length, 'each empty category must use a distinct photo');
 });
+
+
+test('all public pages and service cards have meaningful cinematic photo treatments', () => {
+  const css = read('../src/HomeSlider.css');
+  const pages = ['ms-home-page', 'ms-work-page', 'ms-services-page', 'ms-studio-page', 'ms-contact-page'];
+  for (const page of pages) {
+    assert.ok(css.includes(`.map132-slider-site .${page} {`), `missing visual treatment for ${page}`);
+    const start = css.indexOf(`.map132-slider-site .${page} {`);
+    const block = css.slice(start, css.indexOf('}', start) + 1);
+    assert.ok(block.includes('background-image:'), `${page} must use a meaningful image layer`);
+    assert.ok(block.includes('images.unsplash.com'), `${page} image must use a sourced photo`);
+  }
+  const themes = ['cinematic', 'celebrations', 'reels', 'youtube', 'advertising', 'ai'];
+  for (const theme of themes) {
+    assert.ok(css.includes(`.ms-service-detail[data-service-theme="${theme}"] .ms-service-detail-image`), `missing service card photo for ${theme}`);
+  }
+  assert.ok(css.includes('prefers-reduced-motion: reduce'));
+});
