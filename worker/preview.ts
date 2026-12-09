@@ -647,7 +647,7 @@ async function handlePreviewRequest(request: Request, env: Env): Promise<Respons
 
     const assetUrl = new URL(url);
     const isEmbeddedSite = url.pathname === "/__map132_site_preview__/" || url.pathname === "/__map132_site_preview__";
-    if (isEmbeddedSite) assetUrl.pathname = "/index.html";
+    if (isEmbeddedSite) assetUrl.pathname = "/";
     const assetRequest = new Request(assetUrl.toString(), request);
     const response = await env.ASSETS.fetch(assetRequest);
     const contentType = response.headers.get("content-type") || "";
