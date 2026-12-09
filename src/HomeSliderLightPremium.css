@@ -491,23 +491,38 @@
 }
 
 
-
-/* Light-mode text contrast only.
-   Keep all surfaces, imagery, spacing, motion and the dark theme unchanged.
-   Preserve intentional white text over dark media tiles and preview surfaces. */
-.map132-slider-site[data-theme="light"] .ms-page :is(p,li,label,small):not(.ms-service-tile *):not(.ms-project-frame *):not(.ms-preview-modal *) {
-  color: #4B5561;
+/* Whole-site Light Theme text contrast correction.
+   White text on light surfaces becomes ink/charcoal; preserve white only where
+   the existing surface is intentionally dark (media tiles, video preview, modal). */
+.map132-slider-site[data-theme="light"] .ms-page :is(
+  h1,h2,h3,h4,h5,h6,p,li,label,small,strong,b,em,i,span,a,button,
+  figcaption,blockquote,summary,dt,dd,legend,output
+):not(.ms-service-tile *):not(.ms-project-frame *):not(.ms-preview-modal *) {
+  color:#303741 !important;
 }
-.map132-slider-site[data-theme="light"] .ms-page :is(h1,h2,h3,h4) {
-  color: #303741;
+.map132-slider-site[data-theme="light"] .ms-page :is(
+  .ms-kicker,.ms-service-detail>span,.ms-process-grid article>span,
+  .ms-studio-extra article>span,.ms-contact-steps span b,
+  .ms-home-proof span:first-child,.ms-current-label i,
+  .ms-review-stars,.ms-review-by>span
+):not(.ms-service-tile *) {
+  color:#80551F !important;
+}
+.map132-slider-site[data-theme="light"] .ms-page :is(
+  .ms-primary,.ms-primary *, .ms-enquiry-submit,.ms-enquiry-submit *
+) {
+  color:#20242B !important;
+}
+.map132-slider-site[data-theme="light"] .ms-page :is(input,textarea,select) {
+  color:#20242B !important;
 }
 .map132-slider-site[data-theme="light"] .ms-page :is(input,textarea,select)::placeholder {
-  color: #68717D;
-  opacity: 1;
+  color:#68717D !important;
+  opacity:1;
 }
-.map132-slider-site[data-theme="light"] .ms-page :is(.ms-kicker,.ms-page-heading h2 em,.ms-home-copy h1 em,.ms-contact-copy h2 em) {
-  color: #80551F;
-}
-.map132-slider-site[data-theme="light"] .ms-page :is(.ms-service-tile,.ms-project-frame,.ms-preview-modal) {
-  color: #FFFFFF;
+.map132-slider-site[data-theme="light"] .ms-page :is(
+  .ms-service-tile,.ms-service-tile *, .ms-project-frame,.ms-project-frame *,
+  .ms-preview-modal,.ms-preview-modal *
+) {
+  color:#FFFFFF !important;
 }
