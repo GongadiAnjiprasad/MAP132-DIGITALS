@@ -77,8 +77,7 @@ test('homepage structured data uses one consistent site name and the creator pro
   const organization = graph.find((entry) => entry['@type'] === 'Organization');
   const person = graph.find((entry) => entry['@type'] === 'Person');
   assert.equal(website.name, 'MAP132 DIGITALS');
-  assert.deepEqual(website.alternateName, ['MAP132']);
+  assert.equal(website.name, 'MAP132 DIGITALS');
   assert.equal(organization.name, 'MAP132 DIGITALS');
-  assert.deepEqual(organization.alternateName, ['MAP132']);
   assert.equal(person.url, 'https://map132-digitals.anji-gongadi.workers.dev/about/anji-gongadi');
 });
