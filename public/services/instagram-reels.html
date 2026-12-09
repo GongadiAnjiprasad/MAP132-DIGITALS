@@ -22,7 +22,9 @@
 </script>
 <style>
 :root{color-scheme:dark;font-family:Manrope,"DM Sans",system-ui,sans-serif;background:#080b12;color:#f3eee6}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 10%,#302116 0,transparent 48%),#080b12;line-height:1.65}main{width:min(900px,calc(100% - 36px));margin:0 auto;padding:clamp(48px,10vw,110px) 0}a{color:#ffcb78}.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:#fff;font-weight:800;letter-spacing:.08em}.brand img{width:48px;height:48px;object-fit:contain}small{color:#ffcb78;letter-spacing:.16em;text-transform:uppercase;font-weight:700}h1{font-size:clamp(2.2rem,7vw,4.6rem);line-height:1.08;margin:18px 0}p{font-size:clamp(1rem,2vw,1.15rem);color:#c6cbd3;max-width:70ch}.panel{margin-top:32px;border:1px solid #ffcb7830;border-radius:20px;padding:24px;background:#111722cc}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.button{display:inline-block;padding:12px 18px;border-radius:12px;background:#ffcb78;color:#111;font-weight:800;text-decoration:none}.button.secondary{background:transparent;border:1px solid #46505e;color:#f3eee6}.foot{margin-top:48px;border-top:1px solid #27303c;padding-top:20px;color:#8f98a5;font-size:.9rem}
-.service-nav{display:flex;flex-wrap:wrap;gap:10px 18px;margin:22px 0 34px;padding:14px 0;border-top:1px solid #ffffff20;border-bottom:1px solid #ffffff20;font-size:.9rem}.service-nav a{color:#ffcb78;text-decoration:none}.service-nav a:hover{text-decoration:underline}</style>
+.service-nav{display:flex;flex-wrap:wrap;gap:10px 18px;margin:22px 0 34px;padding:14px 0;border-top:1px solid #ffffff20;border-bottom:1px solid #ffffff20;font-size:.9rem}.service-nav a{color:#ffcb78;text-decoration:none}.service-nav a:hover{text-decoration:underline}
+.selected-work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin-top:20px}.selected-work-card{min-width:0;margin:0;padding:12px;border:1px solid #ffffff18;border-radius:16px;background:#080b12}.selected-work-media{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:10px}.selected-work-media.vertical{aspect-ratio:9/16;max-height:520px}.selected-work-card figcaption{display:grid;gap:4px;padding:12px 2px 2px}.selected-work-card figcaption strong{color:#f3eee6}.selected-work-card figcaption span{color:#aeb7c3;font-size:.88rem}
+</style>
 
 </head>
 <body>
@@ -42,6 +44,20 @@
 <p>Reels may be designed for a product, event, personal story, tutorial, highlight or promotional message. Sharing the goal, source clips and any caption wording helps determine the pace and structure rather than applying one style to every video.</p>
 <h3>Details to share before editing</h3>
 <ul><li>Raw clips and the main point the Reel should communicate.</li><li>Caption text, brand assets, music or style references.</li><li>Target duration, aspect ratio, platform and deadline.</li></ul>
+</section>
+<section class="panel selected-work" aria-labelledby="selected-work-title">
+<h2 id="selected-work-title">Published Reels and short-form samples</h2>
+<p>Watch published examples from the MAP132 DIGITALS portfolio. Project titles and categories below match the currently published portfolio records.</p>
+<div class="selected-work-grid">
+<figure class="selected-work-card">
+<video class="selected-work-media vertical" controls playsinline preload="none" aria-label="Watch Saree Tips, a published MAP132 DIGITALS portfolio sample" src="/api/portfolio/video/1A5mbZI7rcmKi9SBSLE_KQxy4ZxCRWydI"></video>
+<figcaption><strong>Saree Tips</strong><span>Vertical short-form edit · MAP132 DIGITALS selected work</span></figcaption>
+</figure>
+<figure class="selected-work-card">
+<video class="selected-work-media vertical" controls playsinline preload="none" aria-label="Watch Instagram Reel 01, a published MAP132 DIGITALS portfolio sample" src="/api/portfolio/video/1ep13po-AA8ZQGjcLmuBXvxfMbSNCVvYD"></video>
+<figcaption><strong>Instagram Reel 01</strong><span>Vertical short-form edit · MAP132 DIGITALS selected work</span></figcaption>
+</figure>
+</div>
 </section>
 <div class="panel"><h2>Tell us about your project</h2><p>Explore our current portfolio, then share the footage, reference, format and deadline so the editing scope can be discussed.</p><div class="actions"><a class="button" href="/">View portfolio &amp; contact</a><a class="button secondary" href="/">Explore MAP132 DIGITALS</a></div></div>
 </section>
