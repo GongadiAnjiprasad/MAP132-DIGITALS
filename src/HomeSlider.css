@@ -2063,35 +2063,35 @@
   background-image:
     radial-gradient(ellipse at 18% 38%, rgba(12,15,20,.48), rgba(9,11,16,.92) 58%),
     linear-gradient(90deg, rgba(7,9,13,.96) 0%, rgba(7,9,13,.72) 48%, rgba(7,9,13,.38) 100%),
-    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=1800&q=82");
+    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=900&q=66");
   background-position: center, center, center;
   background-size: cover;
 }
 .map132-slider-site .ms-work-page {
   background-image:
     linear-gradient(180deg, rgba(8,10,14,.92), rgba(8,10,14,.97)),
-    url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=1800&q=80");
+    url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=900&q=66");
   background-position: center, center;
   background-size: cover;
 }
 .map132-slider-site .ms-services-page {
   background-image:
     linear-gradient(180deg, rgba(8,10,14,.93), rgba(8,10,14,.97)),
-    url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=1800&q=80");
+    url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=900&q=66");
   background-position: center, center;
   background-size: cover;
 }
 .map132-slider-site .ms-studio-page {
   background-image:
     linear-gradient(180deg, rgba(8,10,14,.9), rgba(8,10,14,.97)),
-    url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=1800&q=80");
+    url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=900&q=66");
   background-position: center, center;
   background-size: cover;
 }
 .map132-slider-site .ms-contact-page {
   background-image:
     linear-gradient(90deg, rgba(8,10,14,.94), rgba(8,10,14,.82)),
-    url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=1800&q=80");
+    url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=900&q=66");
   background-position: center, center;
   background-size: cover;
 }
@@ -2163,7 +2163,7 @@
   border-radius: 12px;
   background:
     linear-gradient(100deg, rgba(10,13,18,.94), rgba(10,13,18,.78)),
-    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=1400&q=75") center/cover;
+    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=800&q=66") center/cover;
 }
 .map132-slider-site .ms-process-grid article { position: relative; overflow: hidden; }
 .map132-slider-site .ms-process-grid article::after {
@@ -2250,7 +2250,7 @@
   background:
     linear-gradient(90deg, rgba(7,9,13,.96) 0%, rgba(7,9,13,.82) 43%, rgba(7,9,13,.44) 100%),
     linear-gradient(0deg, rgba(7,9,13,.42), rgba(7,9,13,.12)),
-    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=1800&q=82") center/cover;
+    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=900&q=66") center/cover;
 }
 .map132-slider-site .ms-work-page {
   background:
@@ -2379,7 +2379,7 @@
 .map132-slider-site .ms-studio-page {
   background:
     linear-gradient(90deg, rgba(8,11,16,.98) 0%, rgba(8,11,16,.9) 48%, rgba(8,11,16,.54) 100%),
-    url("https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=1600&q=78") center right/cover;
+    url("https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=900&q=66") center right/cover;
 }
 .map132-slider-site .ms-studio-page .ms-process-grid article {
   background: linear-gradient(145deg, rgba(25,30,38,.94), rgba(10,13,18,.94));
@@ -2433,7 +2433,7 @@
   border-radius: 4px;
 }
 .map132-slider-site[data-theme="light"] .ms-home-page {
-  background: linear-gradient(90deg, rgba(18,20,23,.86), rgba(18,20,23,.46)), url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=1500&q=76") center/cover;
+  background: linear-gradient(90deg, rgba(18,20,23,.86), rgba(18,20,23,.46)), url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=900&q=66") center/cover;
 }
 .map132-slider-site[data-theme="light"] .ms-work-page,
 .map132-slider-site[data-theme="light"] .ms-services-page,
