@@ -31,3 +31,11 @@ test('Home hero is rendered with a local CSS gradient instead of image and overl
 test('first service tile poster does not compete with the LCP image at high priority', () => {
   assert.match(home, /fetchPriority="low"/);
 });
+
+
+test('initial SEO fallback and React app share a stable viewport-sized root', () => {
+  const critical = html.split('<style id="map132-critical-css">')[1]?.split('</style>')[0] ?? '';
+  assert.match(critical, /#root\\{position:relative;height:100svh;min-height:540px;overflow:hidden\\}/);
+  assert.match(html, /\\.seo-fallback\\{position:absolute;inset:0;width:100%;height:100%;max-width:1080px;overflow:auto/);
+  assert.doesNotMatch(critical, /#root\\{min-height:100%/);
+});
