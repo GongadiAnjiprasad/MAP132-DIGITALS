@@ -49,6 +49,7 @@ test('preview public portfolio reads use an explicit service binding and never p
 test('static website routes pass through the Worker so security headers are applied to assets', () => {
   const production = read('../wrangler.toml');
   const preview = read('../wrangler.preview.toml');
-  assert.ok(production.includes('run_worker_first = ["/api/*", "/media/*"]'));
+  // Production intentionally routes all asset requests through its Worker.
+  assert.ok(production.includes('run_worker_first = ["/*"]'));
   assert.ok(preview.includes('run_worker_first = ["/*"]'));
 });
