@@ -27,6 +27,7 @@ test('homepage preserves one canonical MAP132 DIGITALS WebSite identity', () => 
   assert.equal(websiteNodes[0].url, 'https://map132-digitals.anji-gongadi.workers.dev/');
   assert.equal(organizationNodes.length, 1);
   assert.equal(organizationNodes[0].name, 'MAP132 DIGITALS');
+  assert.deepEqual(organizationNodes[0].sameAs, ['https://youtube.com/@map132digitals']);
 });
 
 test('homepage exposes the approved Anji and MAP132 brand aliases', () => {
