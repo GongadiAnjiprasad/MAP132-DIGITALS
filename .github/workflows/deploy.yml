@@ -75,6 +75,11 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.160.1"
           command: deploy --config wrangler.preview.toml
+      - name: Verify isolated preview security headers and browser diagnostics
+        if: github.event_name == 'pull_request'
+        env:
+          MAP132_SITE_URL: https://map132-digitals-preview.anji-gongadi.workers.dev/__map132_site_preview__/
+        run: node scripts/preview-browser-monitor.mjs
       - name: Deploy Worker and static website to production
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (vars.MAP132_ENABLE_PRODUCTION_DEPLOY == 'true' || contains(github.event.head_commit.message, '[deploy-production]'))
         uses: cloudflare/wrangler-action@v3

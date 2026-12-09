@@ -18,3 +18,18 @@ test('Worker applies baseline security headers to both static assets and API/med
   assert.ok(source.includes('secureResponse(await env.ASSETS.fetch(req))'));
   assert.ok(source.includes("url.protocol==='https:'"));
 });
+
+
+test('isolated preview Worker applies the same baseline security headers and serves published hero posters read-only', () => {
+  const source = read('../worker/preview.ts');
+  for (const header of [
+    'X-Content-Type-Options',
+    'X-Frame-Options',
+    'Referrer-Policy',
+    'Permissions-Policy',
+    'Cross-Origin-Opener-Policy',
+    'Strict-Transport-Security'
+  ]) assert.ok(source.includes(header), 'preview missing security header: ' + header);
+  assert.ok(source.includes('applyPreviewSecurityHeaders(response, request.url)'));
+  assert.ok(source.includes('url.pathname.startsWith("/api/portfolio/poster/")'));
+});

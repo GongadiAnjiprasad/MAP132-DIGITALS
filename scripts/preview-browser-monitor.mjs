@@ -1,0 +1,105 @@
+import { chromium } from '@playwright/test';
+
+const target = process.env.MAP132_SITE_URL || 'https://map132-digitals-preview.anji-gongadi.workers.dev/__map132_site_preview__/';
+const requiredHeaders = [
+  'x-content-type-options',
+  'x-frame-options',
+  'referrer-policy',
+  'permissions-policy',
+  'cross-origin-opener-policy',
+  'strict-transport-security',
+];
+const report = { target, checks: [], failures: [] };
+const browser = await chromium.launch({ headless: true });
+
+try {
+  for (const viewport of [
+    { name: 'desktop', width: 1440, height: 900 },
+    { name: 'mobile', width: 390, height: 844 },
+  ]) {
+    const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+    const page = await context.newPage();
+    const pageErrors = [];
+    const consoleErrors = [];
+    const failedRequests = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+    page.on('requestfailed', request => failedRequests.push({
+      url: request.url(),
+      resourceType: request.resourceType(),
+      error: request.failure()?.errorText || 'request failed',
+    }));
+
+    try {
+      const response = await page.goto(target, { waitUntil: 'load', timeout: 45000 });
+      const headers = response?.headers() || {};
+      const missingHeaders = requiredHeaders.filter(name => !headers[name]);
+      await page.waitForFunction(() => {
+        const root = document.querySelector('#root');
+        return Boolean(root?.childElementCount) && (root.innerText?.trim().length || 0) >= 40;
+      }, null, { timeout: 20000 }).catch(() => {});
+      await page.evaluate(() => document.fonts?.ready);
+      const details = await page.evaluate(() => {
+        const root = document.querySelector('#root');
+        const footer = document.querySelector('.ms-footer');
+        const workspace = footer?.querySelector('.ms-studio-link');
+        const parse = value => {
+          const parts = value.match(/[\d.]+/g)?.map(Number) || [];
+          return parts.length >= 3 ? parts.slice(0, 3) : [0, 0, 0];
+        };
+        const luminance = value => {
+          const channels = parse(value).map(channel => {
+            const normalized = channel / 255;
+            return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+          });
+          return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+        };
+        const contrast = (foreground, background) => {
+          const a = luminance(foreground), b = luminance(background);
+          return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+        };
+        const footerStyle = footer ? getComputedStyle(footer) : null;
+        const linkStyle = workspace ? getComputedStyle(workspace) : null;
+        const background = footerStyle?.backgroundColor || 'rgb(7, 9, 13)';
+        return {
+          title: document.title,
+          rootTextLength: root?.innerText?.trim().length || 0,
+          documentWidth: document.documentElement.scrollWidth,
+          viewportWidth: innerWidth,
+          stylesheetLoaded: performance.getEntriesByType('resource').some(item => item.name.endsWith('.css')),
+          footerContrast: footerStyle ? contrast(footerStyle.color, background) : null,
+          workspaceContrast: linkStyle ? contrast(linkStyle.color, background) : null,
+          workspaceOpacity: linkStyle?.opacity || null,
+          workspaceVisible: Boolean(workspace && workspace.getClientRects().length),
+        };
+      });
+      const check = { viewport: viewport.name, status: response?.status() ?? 0, missingHeaders, ...details, pageErrors, consoleErrors, failedRequests };
+      report.checks.push(check);
+      if (check.status !== 200) report.failures.push(viewport.name + ': preview homepage returned HTTP ' + check.status);
+      if (missingHeaders.length) report.failures.push(viewport.name + ': missing security headers: ' + missingHeaders.join(', '));
+      if (details.rootTextLength < 40) report.failures.push(viewport.name + ': React homepage did not render');
+      if (details.documentWidth > details.viewportWidth + 2) report.failures.push(viewport.name + ': horizontal overflow');
+      if (!details.stylesheetLoaded) report.failures.push(viewport.name + ': stylesheet request not observed');
+      if (!details.workspaceVisible || details.footerContrast < 4.5 || details.workspaceContrast < 4.5 || Number(details.workspaceOpacity) < 1) {
+        report.failures.push(viewport.name + ': footer contrast/visibility failed');
+      }
+      if (pageErrors.length) report.failures.push(viewport.name + ': uncaught browser errors: ' + pageErrors.join(' | '));
+      if (consoleErrors.length) report.failures.push(viewport.name + ': browser console errors: ' + consoleErrors.join(' | '));
+      if (failedRequests.length) report.failures.push(viewport.name + ': failed requests: ' + failedRequests.map(item => item.url + ' (' + item.error + ')').join(' | '));
+    } catch (error) {
+      report.failures.push(viewport.name + ': preview navigation/check failed: ' + error.message);
+    } finally {
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
+
+console.log(JSON.stringify(report, null, 2));
+if (report.failures.length) {
+  console.error('Isolated preview quality gate found ' + report.failures.length + ' failure(s).');
+  process.exitCode = 1;
+} else {
+  console.log('Isolated preview browser, security-header and footer checks passed on desktop and mobile.');
+}

@@ -455,8 +455,7 @@ function renderAgentProof(source: string, status: Record<string, unknown>): stri
     .replace('id="agent-proof-meta">This panel does not connect to production data or allow public task submission.</div>', 'id="agent-proof-meta">' + escapeHtml(meta) + ' This panel does not connect to production data or allow public task submission.</div>');
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+async function handlePreviewRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     // Read-only Agent Health endpoints for the isolated preview. These read only
@@ -541,6 +540,7 @@ export default {
       request.method === "GET" &&
       (url.pathname === "/api/portfolio" ||
         url.pathname.startsWith("/api/portfolio/video/") ||
+        url.pathname.startsWith("/api/portfolio/poster/") ||
         url.pathname.startsWith("/media/"))
     ) {
       try {
@@ -681,5 +681,24 @@ export default {
       });
     }
     return rewriter.transform(response);
+}
+
+function applyPreviewSecurityHeaders(response: Response, requestUrl: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "SAMEORIGIN");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  if (new URL(requestUrl).protocol === "https:") {
+    headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const response = await handlePreviewRequest(request, env);
+    return applyPreviewSecurityHeaders(response, request.url);
   },
 };
