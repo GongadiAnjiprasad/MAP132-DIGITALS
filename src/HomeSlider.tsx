@@ -449,7 +449,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
 
     <main ref={stageRef} className="ms-stage" aria-label="Five sections. Use the top menu, arrows or horizontal swipe to change section; scroll vertically within the current section for more content." onPointerDownCapture={onPointerDown} onPointerMoveCapture={onPointerMove} onPointerUpCapture={onPointerUp} onPointerCancelCapture={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
       <div ref={trackRef} className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
-        <section className="ms-page ms-home-page" aria-label="Home">
+        <section className="ms-page ms-home-page" data-active={active === 0} aria-label="Home">
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
             <h1>{p.headline || 'Every frame has a story.'}</h1>
@@ -494,7 +494,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             </section>
         </section>
 
-        <section ref={workPageRef} className="ms-page ms-work-page" aria-label="Portfolio">
+        <section ref={workPageRef} className="ms-page ms-work-page" data-active={active === 1} aria-label="Portfolio">
           <div className="ms-page-heading"><div><p className="ms-kicker">MAP132 DIGITALS / PORTFOLIO</p><h2>Explore our <em>work.</em></h2></div><p>Explore our published videos, creative samples and featured projects. Browse everything or filter by service.</p></div>
           <div className="ms-work-category-sticky">
             <div className="work-category-toolbar">
@@ -524,7 +524,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           </nav>}
         </section>
 
-        <section className="ms-page ms-services-page" aria-label="Services">
+        <section className="ms-page ms-services-page" data-active={active === 2} aria-label="Services">
           <div className="ms-page-heading"><div><p className="ms-kicker">SERVICES / MADE FOR YOUR STORY</p><h2>One studio.<br/><em>Many ways to tell it.</em></h2></div><p>Choose the format that fits your idea. Every project starts with a clear purpose and a simple conversation.</p></div>
           <div className="ms-services-grid">
             {serviceCards.map((card, index) => <article className="ms-service-detail" key={card.title} data-service-theme={card.theme} tabIndex={0} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => ambientTheme.pin(card.theme)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); ambientTheme.pin(card.theme); } }}><span>{card.number} / SERVICE</span><div className="ms-service-detail-image" aria-hidden="true"/><h3>{card.title}</h3><p>{['Story-led teaser cuts, cinematic trailers and mood-driven short films.','Wedding films, birthday invitations, event highlights, couple entries and celebration montages.','Fast hooks, captions, beat cuts and vertical edits for Instagram, YouTube Shorts and social platforms.','YouTube videos, vlogs, tutorials, podcast episodes, interviews, explainers and news packages.','Product showcases, launch promos, service ads and social campaign videos.','AI-assisted concepts, generated visual sequences and creative motion treatments.'][index]}</p></article>)}
@@ -535,7 +535,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <div className="ms-service-bottom"><div><b>Have a specific brief?</b><span>Share your footage, reference style and delivery format.</span></div><button type="button" className="ms-primary" onClick={() => goTo(4)}>Discuss your project <ArrowRight size={16}/></button></div>
         </section>
 
-        <section className="ms-page ms-studio-page" aria-label="Studio">
+        <section className="ms-page ms-studio-page" data-active={active === 3} aria-label="Studio">
           <div className="ms-page-heading"><div><p className="ms-kicker">THE MAP132 APPROACH</p><h2>Story first.<br/><em>Details matter.</em></h2></div><p>{p.about || 'We shape raw footage into purposeful visual stories through editing, rhythm, colour, motion and sound.'}</p></div>
           <div className="ms-process-grid">
             {['Brief & references','Rough cut','Visual polish','Final delivery'].map((step,index)=><article key={step}><span>0{index+1}</span><h3>{step}</h3><p>{['Share your footage, target platform, sample style and delivery date.','Select the strongest moments and shape the story before effects.','Add titles, transitions, colour treatment, captions and motion where useful.','Balance dialogue, music and effects, then export in the agreed format.'][index]}</p></article>)}
@@ -554,7 +554,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <div className="ms-studio-foot"><span><Camera size={15}/> {p.location || 'India'}</span><span>MAP132 DIGITALS · VIDEO EDITING</span></div>
         </section>
 
-        <section className="ms-page ms-contact-page" aria-label="Contact">
+        <section className="ms-page ms-contact-page" data-active={active === 4} aria-label="Contact">
           <div className="ms-contact-copy"><p className="ms-kicker">LET'S CREATE SOMETHING MEMORABLE</p><h2>Your idea.<br/><em>Our next frame.</em></h2><p>Tell us what you want to create. Share a few details and continue through WhatsApp or email.</p>
             <div className="ms-contact-links">{contactLinks.length > 0 ? contactLinks.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer">{link.icon}{link.label}</a>) : <p className="ms-contact-empty">Social and business contact links will appear here after you add them in Admin Dashboard.</p>}</div>
             <div className="ms-contact-steps"><span><b>01</b> Tell us your idea</span><span><b>02</b> Share footage and references</span><span><b>03</b> Confirm scope and timeline</span></div>
