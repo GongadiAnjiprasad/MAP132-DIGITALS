@@ -19,11 +19,10 @@ test('homepage hero image is preloaded and matches the high-priority HTML image'
 });
 
 test('critical inline CSS positions the preloaded Home LCP image before deferred stylesheets load', () => {
-  const critical = html.match(/<style id="map132-critical-css">([\\s\\S]*?)<\\/style>/)?.[1] ?? '';
-  assert.match(critical, /\\.map132-slider-site \\.ms-home-page>\\.ms-home-background[^}]*position:absolute/);
-  assert.match(critical, /\\.map132-slider-site \\.ms-home-page>\\.ms-home-background\\.map132-slider-site/);
-  assert.match(critical, /\\.ms-home-copy,.map132-slider-site \\.ms-home-showcase\\{position:relative;z-index:1\\}/);
-  assert.match(critical, /object-fit:cover;object-position:center/);
+  const critical = html.split('<style id="map132-critical-css">')[1]?.split('</style>')[0] ?? '';
+  assert.ok(critical.includes('.map132-slider-site .ms-home-page>.ms-home-background,.map132-slider-site .ms-home-page>.ms-home-background-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}'));
+  assert.ok(critical.includes('.map132-slider-site .ms-home-page>.ms-home-background{display:block;object-fit:cover;object-position:center}'));
+  assert.ok(critical.includes('.map132-slider-site .ms-home-copy,.map132-slider-site .ms-home-showcase{position:relative;z-index:1}'));
 });
 
 test('homepage hero image is not requested as a CSS background', () => {
