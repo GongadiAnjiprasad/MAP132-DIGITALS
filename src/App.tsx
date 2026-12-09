@@ -101,7 +101,9 @@ export default function App() {
   const [isAdmin,setIsAdmin] = useState(window.location.hash === '#admin');
   const [isWorkspace,setIsWorkspace] = useState(window.location.hash === '#workspace');
   const [content,setContent] = useState<Content>(defaults);
-  const [loading,setLoading] = useState(true);
+  // Render the stable Home shell immediately; portfolio data hydrates after first paint.
+  // Waiting for /api/portfolio here made the API response part of the mobile LCP path.
+  const [loading,setLoading] = useState(false);
   useEffect(()=>{
     const syncRoute = () => {setIsAdmin(window.location.hash === '#admin');setIsWorkspace(window.location.hash === '#workspace');};
     window.addEventListener('hashchange', syncRoute);
