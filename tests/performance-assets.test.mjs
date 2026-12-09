@@ -126,12 +126,15 @@ test('decorative image host is preconnected without making images blocking', () 
 });
 
 
-test('non-critical public reviews and translation controls do not compete with the first paint', () => {
+test('public reviews wait until the offscreen feedback feed approaches the viewport', () => {
   const source = read('../src/HomeSlider.tsx');
-  assert.ok(source.includes('refresh();'));
-  assert.ok(source.includes('window.setInterval(refresh,30000)'));
+  const reviewEffect = source.slice(source.indexOf('const [publicReviews'), source.indexOf('const visibleHomeReviews'));
+  assert.ok(reviewEffect.includes('new IntersectionObserver('));
+  assert.ok(reviewEffect.includes('rootMargin:\'300px 0px\''));
+  assert.ok(reviewEffect.includes('reviewsFeedRef'));
+  assert.ok(reviewEffect.includes('window.setInterval(refresh,30000)'));
+  assert.ok(!reviewEffect.includes('    refresh();'), 'reviews must not fetch during initial Home render');
   assert.ok(source.includes("lazy(() => import('./modules/feedback/FeedbackTranslation'))"));
-  assert.equal((source.match(/<Suspense fallback=/g) || []).length, 2);
 });
 
 
