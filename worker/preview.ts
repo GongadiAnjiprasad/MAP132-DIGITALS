@@ -2,6 +2,8 @@ export { AgentQueue } from './agentQueue';
 
 interface Env {
   ASSETS: Fetcher;
+  // Explicit internal binding for allowlisted, read-only public production content.
+  PRODUCTION_API?: Fetcher;
   AI?: Ai;
   AGENT_QUEUE?: DurableObjectNamespace;
   AGENT_AI_ENABLED?: string;
@@ -43,7 +45,7 @@ const demoContent = {
   },
   skills: ["Cinematic Editing", "Colour Grading", "Motion Graphics", "Sound Design", "Storytelling"],
   logoPath: "",
-  logoUrl: "/resources/Logo.webp",
+  logoUrl: "",
   resources: [],
   items: [
     {
@@ -151,7 +153,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 <header class="top">
   <div class="notice">MAP132 DIGITALS · DEVELOPMENT PREVIEW · NOT THE LIVE WEBSITE</div>
   <div class="head">
-    <div class="brand"><img src="/resources/Logo.webp" alt="MAP132 DIGITALS"><div><b>MAP132 DIGITALS</b><small>YOUR CREATIVITY. OUR IDENTITY.</small></div></div>
+    <div class="brand"><div><b>MAP132 DIGITALS</b><small>YOUR CREATIVITY. OUR IDENTITY.</small></div></div>
     <div class="status"><i class="dot"></i> Isolated · Original public data · Read-only</div>
   </div>
 </header>
@@ -342,8 +344,8 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
         'Comment: '+item.note,'Page: '+item.page,'Element: '+item.selector,
         'Viewport: '+item.viewport,'Position: '+Math.round(item.x*100)+'% × '+Math.round(item.y*100)+'%',
         ''
-      ].join('\n'))
-    ].join('\n');
+      ].join('\\n'))
+    ].join('\\n');
     const title='MAP132 preview bug report ('+annotations.length+' marker'+(annotations.length===1?'':'s')+')';
     const url='https://github.com/GongadiAnjiprasad/MAP132-DIGITALS/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
     if(url.length>7500){say('Report is too large. Remove a few markers and try again.');return;}
@@ -455,9 +457,43 @@ function renderAgentProof(source: string, status: Record<string, unknown>): stri
     .replace('id="agent-proof-meta">This panel does not connect to production data or allow public task submission.</div>', 'id="agent-proof-meta">' + escapeHtml(meta) + ' This panel does not connect to production data or allow public task submission.</div>');
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+async function handlePreviewRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // Resolve public portfolio reads through a Cloudflare Service Binding.
+    // This avoids a public Worker-to-Worker fetch while preserving a strict GET-only allowlist.
+    // No writes, private endpoints, cookies, or admin data are forwarded.
+    if (request.method === "GET" && (
+      url.pathname === "/api/portfolio" ||
+      url.pathname.startsWith("/api/portfolio/video/") ||
+      url.pathname.startsWith("/api/portfolio/poster/") ||
+      url.pathname.startsWith("/media/")
+    )) {
+      if (!env.PRODUCTION_API) {
+        return Response.json(
+          { error: "The read-only public content binding is not configured.", preview: true },
+          { status: 503, headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "original-data-unavailable" } },
+        );
+      }
+      try {
+        const upstreamUrl = new URL(url.pathname + url.search, "https://map132-digitals.anji-gongadi.workers.dev");
+        const headers = new Headers({ Accept: request.headers.get("Accept") || "*/*" });
+        const range = request.headers.get("Range");
+        if (range && url.pathname.startsWith("/api/portfolio/video/")) headers.set("Range", range);
+        const upstreamRequest = new Request(upstreamUrl.toString(), { method: "GET", headers });
+        const upstream = await env.PRODUCTION_API.fetch(upstreamRequest);
+        const responseHeaders = new Headers(upstream.headers);
+        responseHeaders.set("Cache-Control", "no-store");
+        responseHeaders.set("X-MAP132-Preview", "original-public-data-readonly");
+        responseHeaders.delete("Set-Cookie");
+        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+      } catch {
+        return Response.json(
+          { error: "The live public portfolio data is temporarily unavailable.", preview: true },
+          { status: 502, headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "original-data-unavailable" } },
+        );
+      }
+    }
 
     // Read-only Agent Health endpoints for the isolated preview. These read only
     // this preview's Durable Object; POST, retry and production task routes remain blocked.
@@ -533,34 +569,6 @@ export default {
       return new Response(result.body, { status: result.status, headers: result.headers });
     }
 
-    // Read-only proxy to the live site's public portfolio API. This exposes only
-    // content already published publicly; no admin, KV, Drive OAuth, or write routes
-    // are forwarded into the isolated preview.
-    const publicOrigin = "https://map132-digitals.anji-gongadi.workers.dev";
-    if (
-      request.method === "GET" &&
-      (url.pathname === "/api/portfolio" ||
-        url.pathname.startsWith("/api/portfolio/video/") ||
-        url.pathname.startsWith("/media/"))
-    ) {
-      try {
-        const upstreamUrl = new URL(url.pathname + url.search, publicOrigin);
-        const upstreamHeaders = new Headers({ Accept: request.headers.get("Accept") || "*/*" });
-        const range = request.headers.get("Range");
-        if (range && url.pathname.startsWith("/api/portfolio/video/")) upstreamHeaders.set("Range", range);
-        const upstream = await fetch(upstreamUrl, { method: "GET", headers: upstreamHeaders });
-        const headers = new Headers(upstream.headers);
-        headers.set("Cache-Control", "no-store");
-        headers.set("X-MAP132-Preview", "original-public-data-readonly");
-        headers.delete("Set-Cookie");
-        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
-      } catch {
-        return Response.json(
-          { error: "The live public portfolio data is temporarily unavailable.", preview: true },
-          { status: 502, headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "original-data-unavailable" } },
-        );
-      }
-    }
     if (url.pathname === "/api/reviews" && request.method === "GET") {
       // Only read the production endpoint's already-public, consent-approved reviews.
       // The preview has no KV binding and cannot read private feedback or mutate records.
@@ -647,7 +655,7 @@ export default {
 
     const assetUrl = new URL(url);
     const isEmbeddedSite = url.pathname === "/__map132_site_preview__/" || url.pathname === "/__map132_site_preview__";
-    if (isEmbeddedSite) assetUrl.pathname = "/index.html";
+    if (isEmbeddedSite) assetUrl.pathname = "/";
     const assetRequest = new Request(assetUrl.toString(), request);
     const response = await env.ASSETS.fetch(assetRequest);
     const contentType = response.headers.get("content-type") || "";
@@ -681,5 +689,24 @@ export default {
       });
     }
     return rewriter.transform(response);
+}
+
+function applyPreviewSecurityHeaders(response: Response, requestUrl: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "SAMEORIGIN");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  if (new URL(requestUrl).protocol === "https:") {
+    headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const response = await handlePreviewRequest(request, env);
+    return applyPreviewSecurityHeaders(response, request.url);
   },
 };

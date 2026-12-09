@@ -21,7 +21,9 @@ try {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
     const page = await context.newPage();
     const pageErrors = [];
+    const consoleErrors = [];
     const failedRequests = [];
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('pageerror', error => pageErrors.push(error.message));
     page.on('requestfailed', request => {
       failedRequests.push({
@@ -60,7 +62,7 @@ try {
         };
       });
 
-      const check = { viewport: viewport.name, status, ...details, pageErrors, failedRequests };
+      const check = { viewport: viewport.name, status, ...details, pageErrors, consoleErrors, failedRequests };
       report.checks.push(check);
 
       if (status < 200 || status >= 400) report.failures.push(`${viewport.name}: homepage returned HTTP ${status}`);

@@ -469,16 +469,26 @@ return json({error:'Not found'},404);}
 export default {
   async fetch(req:Request,env:Env){
     const url=new URL(req.url);
+    const secureResponse=(response:Response)=>{
+      const headers=new Headers(response.headers);
+      headers.set('X-Content-Type-Options','nosniff');
+      headers.set('X-Frame-Options','SAMEORIGIN');
+      headers.set('Referrer-Policy','strict-origin-when-cross-origin');
+      headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
+      headers.set('Cross-Origin-Opener-Policy','same-origin-allow-popups');
+      if(url.protocol==='https:')headers.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+      return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+    };
     if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/media/')){
-      try{return await api(req,env);}
+      try{return secureResponse(await api(req,env));}
       catch(error){
         const detail=error instanceof Error?error.message:'Unknown worker exception';
         const name=error instanceof Error?error.name:'Error';
-        return json({error:'Worker API exception ('+name+'): '+detail},500,{'Cache-Control':'no-store'});
+        return secureResponse(json({error:'Worker API exception ('+name+'): '+detail},500,{'Cache-Control':'no-store'}));
       }
     }
-    try{return await env.ASSETS.fetch(req);}
-    catch{return new Response('Website asset service unavailable.',{status:502});}
+    try{return secureResponse(await env.ASSETS.fetch(req));}
+    catch{return secureResponse(new Response('Website asset service unavailable.',{status:502}));}
   },
   async scheduled(controller:ScheduledController,env:Env){
     if(controller.cron==='*/30 * * * *'){

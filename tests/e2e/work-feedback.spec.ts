@@ -228,7 +228,7 @@ test('homepage feedback tabs show only matching live reviews and refresh on focu
   let calls = 0;
   await page.route('**/api/reviews', async route => {
     calls += 1;
-    const reviews = calls <= 2 ? [] : [{
+    const reviews = calls <= 1 ? [] : [{
       id: 'live-service-review', kind: 'Work feedback', service: 'Cinematic Trailers',
       rating: 5, message: 'Cinematic editing with smooth transitions and colour grading.',
       response: 'Maa feedback share chesinanduku chala thanks!', createdAt: new Date().toISOString()

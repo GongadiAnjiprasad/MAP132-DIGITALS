@@ -7,14 +7,18 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('hero showcase uses only published Drive videos and never loads stock/demo thumbnails', () => {
   const html = read('../index.html');
   const source = read('../src/HomeSlider.tsx');
-  assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)}"));
+  assert.ok(source.includes("src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)}"));
+  assert.ok(source.includes("loading={index === 0 ? 'eager' : 'lazy'}"));
+  assert.ok(source.includes('decoding="async"'));
+  assert.ok(!source.includes('muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1}'));
   assert.ok(source.includes('ms-service-tile-empty'));
   assert.ok(source.includes('aria-disabled={!driveVideos.length}'));
   assert.ok(!source.includes('demoHeroVideos'));
   assert.ok(!source.includes('heroDemoPreview'));
   assert.ok(!source.includes('DEMO_SHOWCASE'));
   assert.ok(!source.includes('pexels.com'));
-  assert.ok(!html.includes('images.unsplash.com'));
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 2, 'image preconnect and prioritized Home hero preload should appear in HTML');
+  assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
 });
 
 test('font stylesheet is preloaded without a stock image request', () => {
@@ -22,7 +26,8 @@ test('font stylesheet is preloaded without a stock image request', () => {
   const css = read('../src/index.css');
   assert.ok(html.includes('href="https://fonts.googleapis.com"'));
   assert.ok(html.includes('rel="preload" as="style"'));
-  assert.ok(!html.includes('images.unsplash.com'));
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 2, 'image preconnect and prioritized Home hero preload should appear in HTML');
+  assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 
@@ -55,7 +60,8 @@ test('font CSS is non-blocking and LCP stylesheet is preloaded without stock ima
   const css = read('../src/index.css');
   assert.ok(html.includes('href="https://fonts.googleapis.com"'));
   assert.ok(html.includes('rel="preload" as="style"'));
-  assert.ok(!html.includes('images.unsplash.com'));
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 2, 'image preconnect and prioritized Home hero preload should appear in HTML');
+  assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 test('HTML does not link a graphic favicon', () => {
@@ -93,4 +99,94 @@ test('generic Drive reel filenames receive clean public-facing titles', () => {
   const source = read('../src/modules/drive-portfolio/drivePortfolio.ts');
   assert.ok(source.includes("label = category === 'Reels & Shorts' ? 'Instagram Reel'"));
   assert.ok(source.includes('title: titleFromFileName(candidate.fileName, category)'));
+});
+
+
+test('hero showcase uses cached poster images and keeps video streams out of initial tile loading', () => {
+  const source = read('../src/HomeSlider.tsx');
+  const css = read('../src/HomeSlider.css');
+  assert.ok(source.includes("'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)"));
+  assert.ok(!source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)} muted autoPlay"));
+  assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay"));
+  assert.ok(css.includes('w=480&q=50'));
+  assert.ok(css.includes('w=320&q=48'));
+  assert.ok(!css.includes('w=1800&q=82'));
+  assert.ok(source.includes('data-active={active === 0}'));
+  assert.ok(source.includes('data-active={active === 1}'));
+  assert.ok(source.includes('data-active={active === 2}'));
+  assert.ok(source.includes('data-active={active === 3}'));
+  assert.ok(source.includes('data-active={active === 4}'));
+  assert.ok(!css.includes('w=1800&q=80'));
+});
+
+
+test('decorative image host is preconnected without making images blocking', () => {
+  const html = read('../index.html');
+  assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
+});
+
+
+test('public reviews wait until the offscreen feedback feed approaches the viewport', () => {
+  const source = read('../src/HomeSlider.tsx');
+  const reviewEffect = source.slice(source.indexOf('const [publicReviews'), source.indexOf('const visibleHomeReviews'));
+  assert.ok(reviewEffect.includes('new IntersectionObserver('));
+  assert.ok(reviewEffect.includes('rootMargin:\'0px\''));
+  assert.ok(reviewEffect.includes('reviewsFeedRef'));
+  assert.ok(reviewEffect.includes('window.setInterval(refresh,30000)'));
+  assert.ok(!reviewEffect.includes('    refresh();'), 'reviews must not fetch during initial Home render');
+  assert.ok(source.includes("lazy(() => import('./modules/feedback/FeedbackTranslation'))"));
+});
+
+
+test('homepage renders before the portfolio API resolves so API latency cannot gate the LCP shell', () => {
+  const source = read('../src/App.tsx');
+  assert.ok(source.includes('const [loading,setLoading] = useState(false);'));
+  assert.ok(source.includes("api.get('/api/portfolio')"));
+  assert.ok(source.includes('setContent({...defaults'));
+});
+
+
+test('secondary feedback UI and test-only video fixtures are split from the homepage entry bundle', () => {
+  const app = read('../src/App.tsx');
+  const feedback = read('../src/FeedbackWidget.tsx');
+  assert.ok(app.includes("lazy(() => import('./FeedbackWidget'))"));
+  assert.ok(app.includes("import('./videoFitDemoAssets')"));
+  assert.ok(!app.includes("from './videoFitDemoAssets'"));
+  assert.ok(!app.includes('function FeedbackWidget('));
+  assert.ok(feedback.includes("from './api'"));
+  assert.ok(feedback.includes('export default function FeedbackWidget()'));
+});
+
+test('footer text and Editor Workspace link use explicit high-contrast theme colours', () => {
+  const css = read('../src/HomeSlider.css');
+  assert.ok(css.includes('color:#a6a7a5'));
+  assert.ok(css.includes('color:#e4d0a0'));
+  assert.ok(css.includes('opacity:1;transition:border-color .2s,color .2s'));
+  assert.ok(css.includes('color:#514c43'));
+  assert.ok(css.includes('color:#65451d'));
+  assert.ok(css.includes('.ms-studio-link:focus-visible'));
+});
+
+
+test('Home LCP background is preloaded at high priority and matches the CSS asset', () => {
+  const html = read('../index.html');
+  const css = read('../src/HomeSlider.css');
+  const hero = 'photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=480&q=50';
+  assert.ok(html.includes('rel="preload" as="image"'));
+  assert.ok(html.includes('fetchpriority="high"'));
+  assert.ok(html.includes(hero.replaceAll('&', '&amp;')));
+  assert.ok(css.includes(hero));
+});
+
+test('feedback widget waits until page load and browser idle time', () => {
+  const app = read('../src/App.tsx');
+  assert.ok(app.includes('requestIdleCallback'));
+  assert.ok(app.includes('feedbackReady ?'));
+  assert.ok(app.includes("window.addEventListener('load',enableFeedback"));
+});
+
+test('public reviews fetch only when the feedback feed enters the viewport', () => {
+  const source = read('../src/HomeSlider.tsx');
+  const reviewEffect = source.slice(source.indexOf('const [publicReviews'), source.indexOf('const visibleHomeReviews'));
+  assert.ok(reviewEffect.includes("rootMargin:'0px'"));
 });

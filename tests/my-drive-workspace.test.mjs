@@ -7,6 +7,8 @@ const publishedHtml = readFileSync(new URL('../public/workspace.html', import.me
 const source = readFileSync(new URL('../public/my-drive-resource-manager.js', import.meta.url), 'utf8');
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const cssSource = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+const adminSource = readFileSync(new URL('../src/AdminApp.tsx', import.meta.url), 'utf8');
+const homeSource = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
 const assetsSource = readFileSync(new URL('../worker/myDriveAssets.ts', import.meta.url), 'utf8');
 
 test('My Drive is a separate workspace tab and its browser script is loaded', () => {
@@ -20,7 +22,7 @@ test('My Drive is a separate workspace tab and its browser script is loaded', ()
 
 test('The main Editor Workspace route opens the persistent Google Drive workspace', () => {
   assert.ok(appSource.includes("window.location.replace('/workspace.html')"));
-  assert.ok(appSource.includes('href="/workspace.html"><Film size={14}/> Editor Workspace'));
+  assert.ok(homeSource.includes('href="/workspace.html"'), 'public navigation should link to the persistent workspace');
 });
 
 test('My Drive uses the Admin Dashboard session with a simple Login and Logout UI', () => {
@@ -43,9 +45,9 @@ test('My Drive login gate and content are driven by the active admin session', (
 });
 
 test('Admin dashboard password input has a working show/hide control', () => {
-  assert.ok(appSource.includes("type={showPassword?'text':'password'}"));
-  assert.ok(appSource.includes("onClick={()=>setShowPassword(v=>!v)}"));
-  assert.ok(appSource.includes("aria-label={showPassword?'Hide password':'Show password'}"));
+  assert.ok(adminSource.includes("type={showPassword?'text':'password'}"));
+  assert.ok(adminSource.includes("onClick={()=>setShowPassword(v=>!v)}"));
+  assert.ok(adminSource.includes("aria-label={showPassword?'Hide password':'Show password'}"));
   assert.match(cssSource, /\.login-password-field \.password-visibility\{[^}]*border:0!important/);
 });
 

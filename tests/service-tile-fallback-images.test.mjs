@@ -4,10 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('empty hero service categories use distinct sourced photography while published Drive videos keep priority', () => {
+test('empty hero service categories use distinct sourced photography while published Drive videos use lightweight posters', () => {
   const source = read('../src/HomeSlider.tsx');
   const css = read('../src/HomeSlider.css');
-  assert.ok(source.includes("driveVideo?.driveFileId ? <video"));
+  assert.ok(source.includes("driveVideo?.driveFileId ? <img"));
+  assert.ok(source.includes("'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)"));
+  assert.ok(!source.includes("driveVideo?.driveFileId ? <video"));
+  assert.ok(source.includes("'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)"), 'full video should still load in the user-opened preview');
   assert.ok(source.includes('<span className="ms-service-tile-empty" aria-hidden="true" />'));
 
   const themes = ['cinematic', 'celebrations', 'reels', 'youtube', 'advertising', 'ai'];
@@ -31,14 +34,21 @@ test('empty hero service categories use distinct sourced photography while publi
 
 test('public pages use distinct, context-appropriate visual treatments', () => {
   const css = read('../src/HomeSlider.css');
-  assert.ok(css.includes('.map132-slider-site .ms-home-page {') && css.includes('photo-1781127445209'), 'Home should use a cinematic production image');
-  assert.ok(css.includes('.map132-slider-site .ms-work-page {') && css.includes('work-category-tab:nth-child(1)'), 'Portfolio should use image-led category filters');
-  assert.ok(css.includes('.map132-slider-site .ms-work-page .work-category-tab:nth-child(2)') && css.includes('photo-1547911139'), 'Wedding category should use wedding imagery');
-  assert.ok(css.includes('.map132-slider-site .ms-services-page {') && css.includes('.ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image'), 'Services should use category-specific image cards');
-  assert.ok(css.includes('.map132-slider-site .ms-studio-page {') && css.includes('photo-1778052404716'), 'Studio should use an editing-workspace image');
-  const contactSelector = '.map132-slider-site .ms-contact-page {';
+  assert.ok(css.includes('.map132-slider-site .ms-home-page[data-active="true"] {') && css.includes('photo-1781127445209'), 'Home should use a cinematic production image');
+  assert.ok(css.includes('.map132-slider-site .ms-work-page[data-active="true"] {') && css.includes('work-category-tab:nth-child(1)'), 'Portfolio should use image-led category filters');
+  assert.ok(css.includes('.map132-slider-site .ms-work-page[data-active="true"] .work-category-tab:nth-child(2)') && css.includes('photo-1547911139'), 'Wedding category should use wedding imagery');
+  assert.ok(css.includes('.map132-slider-site .ms-services-page[data-active="true"] {') && css.includes('.ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image'), 'Services should use category-specific image cards');
+  assert.ok(css.includes('.map132-slider-site .ms-studio-page[data-active="true"] {') && css.includes('photo-1778052404716'), 'Studio should use an editing-workspace image');
+  const contactSelector = '.map132-slider-site .ms-contact-page[data-active="true"] {';
   const contactStart = css.lastIndexOf(contactSelector);
   const contactRule = css.slice(contactStart, css.indexOf('}', contactStart));
   assert.ok(contactStart >= 0 && contactRule.includes('radial-gradient') && !contactRule.includes('images.unsplash.com'), 'Contact should keep a calm, non-stock-photo enquiry backdrop');
   assert.ok(css.includes('prefers-reduced-motion: reduce'));
+  const component = read('../src/HomeSlider.tsx');
+  for (const [name, index] of [['ms-home-page', 0], ['ms-work-page', 1], ['ms-services-page', 2], ['ms-studio-page', 3], ['ms-contact-page', 4]]) {
+    assert.ok(component.includes(`className=\"ms-page ${name}\" data-active={active === ${index}}`), `${name} should expose the active section for deferred imagery`);
+  }
+  assert.ok(css.includes('.ms-work-page[data-active=\"true\"] .work-category-tab:nth-child(1)'));
+  assert.ok(css.includes('.ms-services-page[data-active=\"true\"] .ms-service-detail[data-service-theme=\"cinematic\"]'));
+
 });

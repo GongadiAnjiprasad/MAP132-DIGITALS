@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type WheelEvent, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent, type WheelEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   ArrowLeft, ArrowRight, Camera, Check, Film, Instagram, Mail, MessageCircle,
   Play, Sparkles, Youtube, Facebook, Linkedin, Send, X, Sun, Moon
@@ -7,8 +7,9 @@ import { api } from './api';
 import { getHorizontalSwipeDirection } from './swipeGesture';
 import { useAmbientServiceTheme, type ServiceThemeKey } from './modules/ambient-service-themes/useAmbientServiceTheme';
 import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
-import FeedbackTranslation from './modules/feedback/FeedbackTranslation';
 import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
+
+const FeedbackTranslation = lazy(() => import('./modules/feedback/FeedbackTranslation'));
 import { sortPortfolioItemsByCategory } from './portfolioOrder';
 
 type PortfolioItem = {
@@ -107,15 +108,29 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const [activeProjectPage, setActiveProjectPage] = useState(1);
   const [publicReviews,setPublicReviews] = useState<PublicReview[]>([]);
   const [reviewCategory,setReviewCategory] = useState<'Website Experience'|'Video Editing Service'>('Video Editing Service');
+  const reviewsFeedRef = useRef<HTMLElement | null>(null);
   useEffect(()=>{
     let active=true;
-    const refresh=()=>{if(document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(active)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
-    refresh();
-    const timer=window.setInterval(refresh,30000);
-    const onFocus=()=>refresh();
+    let started=false;
+    let timer:number|null=null;
+    let observer:IntersectionObserver|null=null;
+    let idleHandle:number|null=null;
+    const refresh=()=>{if(!active||document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(active)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
+    const start=()=>{if(started||!active)return;started=true;refresh();timer=window.setInterval(refresh,30000);};
+    const onFocus=()=>{if(started)refresh();};
+    const feed=reviewsFeedRef.current;
+    const scrollRoot=feed?.closest<HTMLElement>('.ms-page')||null;
+    if(feed&&'IntersectionObserver' in window){
+      observer=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting)){start();observer?.disconnect();observer=null;}
+      },{root:scrollRoot,rootMargin:'0px'});
+      observer.observe(feed);
+    }else{
+      idleHandle=window.setTimeout(start,1500);
+    }
     document.addEventListener('visibilitychange',onFocus);
     window.addEventListener('focus',onFocus);
-    return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
+    return()=>{active=false;observer?.disconnect();if(timer!==null)window.clearInterval(timer);if(idleHandle!==null)window.clearTimeout(idleHandle);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
   },[]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
@@ -449,7 +464,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
 
     <main ref={stageRef} className="ms-stage" aria-label="Five sections. Use the top menu, arrows or horizontal swipe to change section; scroll vertically within the current section for more content." onPointerDownCapture={onPointerDown} onPointerMoveCapture={onPointerMove} onPointerUpCapture={onPointerUp} onPointerCancelCapture={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
       <div ref={trackRef} className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
-        <section className="ms-page ms-home-page" aria-label="Home">
+        <section className="ms-page ms-home-page" data-active={active === 0} aria-label="Home">
+          <img className="ms-home-background" src="https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=480&q=50" alt="" aria-hidden="true" fetchPriority="high" decoding="async" />
+          <div className="ms-home-background-overlay" aria-hidden="true" />
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
             <h1>{p.headline || 'Every frame has a story.'}</h1>
@@ -468,14 +485,14 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
                 const driveVideos = heroDriveVideos[index];
                 const driveVideo = driveVideos[heroTileVideoIndices[index] % Math.max(1, driveVideos.length)];
                 return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerUp={onHeroTilePointerUp} onPointerCancel={event => { if (heroTileGesture.current?.index === index) { event.stopPropagation(); heroTileGesture.current = null; } }} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
-                  {driveVideo?.driveFileId ? <video key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
+                  {driveVideo?.driveFileId ? <img key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchPriority="low" aria-hidden="true" /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
                   <span>{card.number}</span>{driveVideos.length > 1 && <em className="ms-service-tile-count">{String((heroTileVideoIndices[index] % driveVideos.length) + 1).padStart(2, '0')} / {String(driveVideos.length).padStart(2, '0')}</em>}{!driveVideos.length&&<span className="ms-service-tile-sample">SAMPLE ON REQUEST</span>}<b>{card.title}</b><small>{card.note}</small>
                 </button>;
               })}
             </div>
             <p className="ms-showcase-foot">Only published MAP132 Google Drive videos appear here. Unpublished categories use a neutral placeholder.</p>
           </div>
-            <section className="ms-home-review-feed ms-live-feedback-feed" aria-label="Client feedback feed">
+            <section ref={reviewsFeedRef} className="ms-home-review-feed ms-live-feedback-feed" aria-label="Client feedback feed">
               <div className="ms-review-feed-heading"><div><span>CLIENT LOVE / FEEDBACK FEED</span><b>Kind words. Creative stories.</b></div><span className="ms-live-label"><i/> LIVE REVIEWS</span></div>
               <div className="ms-review-tabs" role="group" aria-label="Feedback category">
                 <button type="button" className={reviewCategory==='Video Editing Service'?'active':''} aria-pressed={reviewCategory==='Video Editing Service'} onClick={()=>setReviewCategory('Video Editing Service')}>Video Editing Service</button>
@@ -484,7 +501,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
               {visibleHomeReviews.length>0?<div className="ms-review-feed-grid" aria-live="polite">
                 {visibleHomeReviews.slice(0,3).map(review=><article className="ms-review-card ms-live-review-card" key={review.id}>
                   <div className="ms-review-stars" aria-label={review.rating+' out of 5 stars'}>{'★'.repeat(Math.max(0,Math.min(5,review.rating)))}</div>
-                  <FeedbackTranslation id={review.id} message={review.message}/>
+                  <Suspense fallback={<span className="ms-review-translation-loading">Review</span>}><FeedbackTranslation id={review.id} message={review.message}/></Suspense>
                   {getFeedbackHighlights(review.message,review.kind).length>0&&<div className="feedback-keyword-tags" aria-label="Feedback highlights">{getFeedbackHighlights(review.message,review.kind).map(tag=><span key={tag}>{tag}</span>)}</div>}
                   <div className="ms-review-by"><span>{review.kind==='Website Experience'?'W':'M'}</span><div><b>{review.service || (review.kind==='Website Experience'?'Website Experience':'Video Editing Service')}</b><small>{review.kind==='Website Experience'?'Website Experience':'Video Editing Service'} · {formatFeedbackTimestamp(review.createdAt)}</small></div></div>
                   {review.response&&<div className="ms-review-response"><small>MAP132 DIGITALS RESPONSE</small><p>{review.response}</p></div>}
@@ -494,7 +511,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             </section>
         </section>
 
-        <section ref={workPageRef} className="ms-page ms-work-page" aria-label="Portfolio">
+        <section ref={workPageRef} className="ms-page ms-work-page" data-active={active === 1} aria-label="Portfolio">
           <div className="ms-page-heading"><div><p className="ms-kicker">MAP132 DIGITALS / PORTFOLIO</p><h2>Explore our <em>work.</em></h2></div><p>Explore our published videos, creative samples and featured projects. Browse everything or filter by service.</p></div>
           <div className="ms-work-category-sticky">
             <div className="work-category-toolbar">
@@ -524,7 +541,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           </nav>}
         </section>
 
-        <section className="ms-page ms-services-page" aria-label="Services">
+        <section className="ms-page ms-services-page" data-active={active === 2} aria-label="Services">
           <div className="ms-page-heading"><div><p className="ms-kicker">SERVICES / MADE FOR YOUR STORY</p><h2>One studio.<br/><em>Many ways to tell it.</em></h2></div><p>Choose the format that fits your idea. Every project starts with a clear purpose and a simple conversation.</p></div>
           <div className="ms-services-grid">
             {serviceCards.map((card, index) => <article className="ms-service-detail" key={card.title} data-service-theme={card.theme} tabIndex={0} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => ambientTheme.pin(card.theme)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); ambientTheme.pin(card.theme); } }}><span>{card.number} / SERVICE</span><div className="ms-service-detail-image" aria-hidden="true"/><h3>{card.title}</h3><p>{['Story-led teaser cuts, cinematic trailers and mood-driven short films.','Wedding films, birthday invitations, event highlights, couple entries and celebration montages.','Fast hooks, captions, beat cuts and vertical edits for Instagram, YouTube Shorts and social platforms.','YouTube videos, vlogs, tutorials, podcast episodes, interviews, explainers and news packages.','Product showcases, launch promos, service ads and social campaign videos.','AI-assisted concepts, generated visual sequences and creative motion treatments.'][index]}</p></article>)}
@@ -535,13 +552,13 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <div className="ms-service-bottom"><div><b>Have a specific brief?</b><span>Share your footage, reference style and delivery format.</span></div><button type="button" className="ms-primary" onClick={() => goTo(4)}>Discuss your project <ArrowRight size={16}/></button></div>
         </section>
 
-        <section className="ms-page ms-studio-page" aria-label="Studio">
+        <section className="ms-page ms-studio-page" data-active={active === 3} aria-label="Studio">
           <div className="ms-page-heading"><div><p className="ms-kicker">THE MAP132 APPROACH</p><h2>Story first.<br/><em>Details matter.</em></h2></div><p>{p.about || 'We shape raw footage into purposeful visual stories through editing, rhythm, colour, motion and sound.'}</p></div>
           <div className="ms-process-grid">
             {['Brief & references','Rough cut','Visual polish','Final delivery'].map((step,index)=><article key={step}><span>0{index+1}</span><h3>{step}</h3><p>{['Share your footage, target platform, sample style and delivery date.','Select the strongest moments and shape the story before effects.','Add titles, transitions, colour treatment, captions and motion where useful.','Balance dialogue, music and effects, then export in the agreed format.'][index]}</p></article>)}
           </div>
           <div className="ms-skills"><div><p className="ms-kicker">TOOLS & CREATIVE CRAFT</p><h3>Made frame by frame.</h3></div><div className="ms-skill-list">{content.skills.map((skill,index)=><span key={skill}>{String(index+1).padStart(2,'0')} · {skill}</span>)}</div></div>
-          {publicReviews.length>0&&<section className="ms-public-reviews" aria-label="Client reviews"><div className="ms-review-heading"><div><p className="ms-kicker">CLIENT VOICE</p><h3>Words that <em>stay with us.</em></h3></div><span>{publicReviews.length} PUBLISHED REVIEWS</span></div><div className="ms-review-grid">{publicReviews.map(review=><article className="ms-review-card" key={review.id}><div className="ms-review-stars" aria-label={review.rating+' out of 5 stars'}>{'★'.repeat(Math.max(0,Math.min(5,review.rating)))}</div><FeedbackTranslation id={review.id} message={review.message} />{getFeedbackHighlights(review.message,review.kind).length>0&&<div className="feedback-keyword-tags" aria-label="Feedback highlights">{getFeedbackHighlights(review.message,review.kind).map(tag=><span key={tag}>{tag}</span>)}</div>}{review.response&&<div className="ms-review-response"><small>MAP132 DIGITALS RESPONSE</small><p>{review.response}</p></div>}<span>{review.service}</span></article>)}</div></section>}
+          {publicReviews.length>0&&<section className="ms-public-reviews" aria-label="Client reviews"><div className="ms-review-heading"><div><p className="ms-kicker">CLIENT VOICE</p><h3>Words that <em>stay with us.</em></h3></div><span>{publicReviews.length} PUBLISHED REVIEWS</span></div><div className="ms-review-grid">{publicReviews.map(review=><article className="ms-review-card" key={review.id}><div className="ms-review-stars" aria-label={review.rating+' out of 5 stars'}>{'★'.repeat(Math.max(0,Math.min(5,review.rating)))}</div><Suspense fallback={<span className="ms-review-translation-loading">Review</span>}><FeedbackTranslation id={review.id} message={review.message} /></Suspense>{getFeedbackHighlights(review.message,review.kind).length>0&&<div className="feedback-keyword-tags" aria-label="Feedback highlights">{getFeedbackHighlights(review.message,review.kind).map(tag=><span key={tag}>{tag}</span>)}</div>}{review.response&&<div className="ms-review-response"><small>MAP132 DIGITALS RESPONSE</small><p>{review.response}</p></div>}<span>{review.service}</span></article>)}</div></section>}
           <div className="ms-studio-extra">
             <article><span>DELIVERY / 01</span><h3>Platform-ready exports.</h3><p>Vertical 9:16 reels, square 1:1 posts and widescreen 16:9 videos, prepared for the destination platform.</p></article>
             <article><span>CRAFT / 02</span><h3>More than transitions.</h3><p>Clean cuts, typography, motion accents, colour finishing, captions and sound design chosen to serve the story.</p></article>
@@ -554,7 +571,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <div className="ms-studio-foot"><span><Camera size={15}/> {p.location || 'India'}</span><span>MAP132 DIGITALS · VIDEO EDITING</span></div>
         </section>
 
-        <section className="ms-page ms-contact-page" aria-label="Contact">
+        <section className="ms-page ms-contact-page" data-active={active === 4} aria-label="Contact">
           <div className="ms-contact-copy"><p className="ms-kicker">LET'S CREATE SOMETHING MEMORABLE</p><h2>Your idea.<br/><em>Our next frame.</em></h2><p>Tell us what you want to create. Share a few details and continue through WhatsApp or email.</p>
             <div className="ms-contact-links">{contactLinks.length > 0 ? contactLinks.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer">{link.icon}{link.label}</a>) : <p className="ms-contact-empty">Social and business contact links will appear here after you add them in Admin Dashboard.</p>}</div>
             <div className="ms-contact-steps"><span><b>01</b> Tell us your idea</span><span><b>02</b> Share footage and references</span><span><b>03</b> Confirm scope and timeline</span></div>
