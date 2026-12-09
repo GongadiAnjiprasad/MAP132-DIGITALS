@@ -39,3 +39,14 @@ test('initial SEO fallback and React app share a stable viewport-sized root', ()
   assert.ok(html.includes('.seo-fallback{position:absolute;inset:0;width:100%;height:100%;max-width:1080px;overflow:auto'));
   assert.ok(!critical.includes('#root{min-height:100%'));
 });
+
+
+test('desktop shell uses fixed header, stage flex space, and fixed controls/footer without changing mobile rules', () => {
+  const desktopGuard = css.split('/* Desktop CLS guard:')[1] ?? '';
+  assert.ok(desktopGuard.includes('@media (min-width: 761px)'));
+  assert.match(desktopGuard, /\.map132-slider-site > \.ms-header\s*\{[^}]*flex:\s*0 0 76px;[^}]*height:\s*76px;/s);
+  assert.match(desktopGuard, /\.map132-slider-site > \.ms-stage\s*\{[^}]*flex:\s*1 1 0;[^}]*min-height:\s*0;/s);
+  assert.match(desktopGuard, /\.map132-slider-site > \.ms-controls\s*\{[^}]*flex:\s*0 0 58px;/s);
+  assert.match(desktopGuard, /\.map132-slider-site > \.ms-footer\s*\{[^}]*flex:\s*0 0 34px;/s);
+  assert.ok(!desktopGuard.includes('@media (max-width: 760px)'));
+});
