@@ -37,10 +37,10 @@
 .ms-service-tile[data-service-theme="celebrations"] .ms-service-tile-empty{background:radial-gradient(ellipse at 78% 18%,rgba(232,177,132,.3),transparent 42%),radial-gradient(ellipse at 22% 80%,rgba(116,74,94,.34),transparent 52%),linear-gradient(145deg,#34232a,#14131b 72%)}
 .ms-service-tile[data-service-theme="youtube"] .ms-service-tile-empty{background:radial-gradient(ellipse at 78% 22%,rgba(220,64,58,.24),transparent 46%),radial-gradient(ellipse at 20% 85%,rgba(232,199,122,.16),transparent 52%),linear-gradient(145deg,#2b2021,#11141a 72%)}
 .ms-service-tile[data-service-theme="ai"] .ms-service-tile-empty{background:radial-gradient(ellipse at 72% 22%,rgba(0,242,255,.2),transparent 45%),radial-gradient(ellipse at 18% 82%,rgba(188,19,254,.2),transparent 50%),linear-gradient(145deg,#171d2d,#10131b 72%)}
-.ms-service-tile[data-service-theme="cinematic"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=420&q=55");background-position:center;background-size:cover}
-.ms-service-tile[data-service-theme="celebrations"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=420&q=55");background-position:center;background-size:cover}
-.ms-service-tile[data-service-theme="youtube"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=420&q=55");background-position:center;background-size:cover}
-.ms-service-tile[data-service-theme="ai"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=420&q=55");background-position:center;background-size:cover}
+.ms-service-tile[data-service-theme="cinematic"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
+.ms-service-tile[data-service-theme="celebrations"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
+.ms-service-tile[data-service-theme="youtube"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
+.ms-service-tile[data-service-theme="ai"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
 .ms-service-tile-sample{position:absolute!important;top:31px!important;left:10px!important;z-index:2!important;padding:5px 8px;border:1px solid rgba(245,220,167,.45);border-radius:999px;background:rgba(7,10,15,.76);color:#f5dca7!important;font-size:8px!important;font-weight:800;letter-spacing:1px;line-height:1.2;white-space:nowrap}
 .ms-service-tile[aria-disabled="true"]{cursor:default}
 .ms-service-tile::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#090b0e08 5%,#090b0edb 100%);pointer-events:none}
@@ -2047,8 +2047,8 @@
 .ms-navigation-hint{max-width:300px}
 @media (min-width:761px) and (max-width:1100px){.ms-navigation-hint{display:none}}
 
-.ms-service-tile[data-service-theme="reels"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=420&q=55");background-position:center;background-size:cover}
-.ms-service-tile[data-service-theme="advertising"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=420&q=55");background-position:center;background-size:cover}
+.ms-service-tile[data-service-theme="reels"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
+.ms-service-tile[data-service-theme="advertising"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
 
 
 /* 2026-12-08 premium visual system — all public pages.
@@ -2063,35 +2063,35 @@
   background-image:
     radial-gradient(ellipse at 18% 38%, rgba(12,15,20,.48), rgba(9,11,16,.92) 58%),
     linear-gradient(90deg, rgba(7,9,13,.96) 0%, rgba(7,9,13,.72) 48%, rgba(7,9,13,.38) 100%),
-    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=640&q=55");
+    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=480&q=50");
   background-position: center, center, center;
   background-size: cover;
 }
 .map132-slider-site .ms-work-page[data-active="true"] {
   background-image:
     linear-gradient(180deg, rgba(8,10,14,.92), rgba(8,10,14,.97)),
-    url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=640&q=55");
+    url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=480&q=50");
   background-position: center, center;
   background-size: cover;
 }
 .map132-slider-site .ms-services-page[data-active="true"] {
   background-image:
     linear-gradient(180deg, rgba(8,10,14,.93), rgba(8,10,14,.97)),
-    url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=640&q=55");
+    url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=480&q=50");
   background-position: center, center;
   background-size: cover;
 }
 .map132-slider-site .ms-studio-page[data-active="true"] {
   background-image:
     linear-gradient(180deg, rgba(8,10,14,.9), rgba(8,10,14,.97)),
-    url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=640&q=55");
+    url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=480&q=50");
   background-position: center, center;
   background-size: cover;
 }
 .map132-slider-site .ms-contact-page[data-active="true"] {
   background-image:
     linear-gradient(90deg, rgba(8,10,14,.94), rgba(8,10,14,.82)),
-    url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=640&q=55");
+    url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=480&q=50");
   background-position: center, center;
   background-size: cover;
 }
@@ -2125,22 +2125,22 @@
   background: linear-gradient(180deg, rgba(5,7,10,.04) 35%, rgba(8,10,14,.94) 100%);
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="cinematic"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="celebrations"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="reels"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="youtube"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="ai"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-service-detail > span,
 .map132-slider-site .ms-service-detail h3,
@@ -2250,7 +2250,7 @@
   background:
     linear-gradient(90deg, rgba(7,9,13,.96) 0%, rgba(7,9,13,.82) 43%, rgba(7,9,13,.44) 100%),
     linear-gradient(0deg, rgba(7,9,13,.42), rgba(7,9,13,.12)),
-    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=640&q=55") center/cover;
+    url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=480&q=50") center/cover;
 }
 .map132-slider-site .ms-work-page[data-active="true"] {
   background:
@@ -2356,22 +2356,22 @@
   opacity: 1;
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="cinematic"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="celebrations"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="reels"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="youtube"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1774682060997-f8959850a7d4?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="ai"] .ms-service-detail-image {
-  background-image: url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=420&q=55");
+  background-image: url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=320&q=48");
 }
 .map132-slider-site .ms-service-detail > span { position: static; display: block; margin: 0 15px 9px; }
 .map132-slider-site .ms-service-detail h3,
@@ -2379,7 +2379,7 @@
 .map132-slider-site .ms-studio-page[data-active="true"] {
   background:
     linear-gradient(90deg, rgba(8,11,16,.98) 0%, rgba(8,11,16,.9) 48%, rgba(8,11,16,.54) 100%),
-    url("https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=640&q=55") center right/cover;
+    url("https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=480&q=50") center right/cover;
 }
 .map132-slider-site .ms-studio-page .ms-process-grid article {
   background: linear-gradient(145deg, rgba(25,30,38,.94), rgba(10,13,18,.94));
@@ -2433,7 +2433,7 @@
   border-radius: 4px;
 }
 .map132-slider-site[data-theme="light"] .ms-home-page[data-active="true"] {
-  background: linear-gradient(90deg, rgba(18,20,23,.86), rgba(18,20,23,.46)), url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=640&q=55") center/cover;
+  background: linear-gradient(90deg, rgba(18,20,23,.86), rgba(18,20,23,.46)), url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=480&q=50") center/cover;
 }
 .map132-slider-site[data-theme="light"] .ms-work-page,
 .map132-slider-site[data-theme="light"] .ms-services-page,
@@ -2450,7 +2450,7 @@
   border-color: rgba(129,101,48,.22);
 }
 .map132-slider-site[data-theme="light"] .ms-studio-page[data-active="true"] {
-  background: linear-gradient(90deg, rgba(248,246,240,.97), rgba(248,246,240,.86)), url("https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=720&q=60") center right/cover;
+  background: linear-gradient(90deg, rgba(248,246,240,.97), rgba(248,246,240,.86)), url("https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=560&q=52") center right/cover;
 }
 .map132-slider-site[data-theme="light"] .ms-studio-page .ms-process-grid article,
 .map132-slider-site[data-theme="light"] .ms-studio-page .ms-skills,
