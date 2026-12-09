@@ -65,3 +65,18 @@ test('robots and sitemap point to the canonical production hostname', () => {
   assert.match(robots, /User-agent: \*\s+Allow: \/[\s\S]*Sitemap: https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/sitemap\.xml/);
   assert.match(sitemap, /<loc>https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/<\/loc>/);
 });
+
+
+test('homepage structured data uses one consistent site name and the creator profile URL', () => {
+  const marker = '<script type="application/ld+json">';
+  const start = html.indexOf(marker);
+  const end = html.indexOf('</script>', start + marker.length);
+  assert.ok(start >= 0 && end > start, 'JSON-LD script should exist');
+  const graph = JSON.parse(html.slice(start + marker.length, end))['@graph'];
+  const website = graph.find((entry) => entry['@type'] === 'WebSite');
+  const organization = graph.find((entry) => entry['@type'] === 'Organization');
+  const person = graph.find((entry) => entry['@type'] === 'Person');
+  assert.equal(website.name, 'MAP132 DIGITALS');
+  assert.equal(organization.name, 'MAP132 DIGITALS');
+  assert.equal(person.url, 'https://map132-digitals.anji-gongadi.workers.dev/about/anji-gongadi');
+});

@@ -27,6 +27,7 @@ test('homepage preserves one canonical MAP132 DIGITALS WebSite identity', () => 
   assert.equal(websiteNodes[0].url, 'https://map132-digitals.anji-gongadi.workers.dev/');
   assert.equal(organizationNodes.length, 1);
   assert.equal(organizationNodes[0].name, 'MAP132 DIGITALS');
+  assert.deepEqual(organizationNodes[0].sameAs, ['https://youtube.com/@map132digitals']);
 });
 
 test('homepage exposes the approved Anji and MAP132 brand aliases', () => {
@@ -46,5 +47,5 @@ test('homepage connects Anji Gongadi to MAP132 DIGITALS through Person structure
   assert.equal(personNodes[0].name, 'Anji Gongadi');
   assert.deepEqual(personNodes[0].alternateName, ['Anji.gongadi', 'anji.gongadi']);
   assert.equal(websiteNodes[0].creator['@id'], personNodes[0]['@id']);
-  assert.equal(personNodes[0].url, websiteNodes[0].url);
+  assert.equal(personNodes[0].url, 'https://map132-digitals.anji-gongadi.workers.dev/about/anji-gongadi');
 });
