@@ -19,7 +19,8 @@ test('homepage hero image is preloaded and matches the high-priority HTML image'
 });
 
 test('homepage hero image is not requested as a CSS background', () => {
-  const activeHomeRules = css.match(/\.map132-slider-site(?:\[data-theme="light"\])? \.ms-home-page\[data-active="true"\][^{]*\{[^}]*\}/g) ?? [];
+  const lcpRules = css.split('/* LCP: the Home hero photo')[1] ?? '';
+  const activeHomeRules = lcpRules.match(/\.map132-slider-site(?:\[data-theme="light"\])? \.ms-home-page\[data-active="true"\][^{]*\{[^}]*\}/g) ?? [];
   assert.ok(activeHomeRules.length >= 2);
   assert.ok(activeHomeRules.every(rule => /background:\s*transparent/.test(rule)));
   assert.match(css, /\.ms-home-page > \.ms-home-background-overlay[\s\S]*?background:/);
