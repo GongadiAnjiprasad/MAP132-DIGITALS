@@ -4,10 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('empty hero service categories use distinct sourced photography while published Drive videos keep priority', () => {
+test('empty hero service categories use distinct sourced photography while published Drive videos use lightweight posters', () => {
   const source = read('../src/HomeSlider.tsx');
   const css = read('../src/HomeSlider.css');
-  assert.ok(source.includes("driveVideo?.driveFileId ? <video"));
+  assert.ok(source.includes("driveVideo?.driveFileId ? <img"));
+  assert.ok(source.includes("'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)"));
+  assert.ok(!source.includes("driveVideo?.driveFileId ? <video"));
+  assert.ok(source.includes("'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)"), 'full video should still load in the user-opened preview');
   assert.ok(source.includes('<span className="ms-service-tile-empty" aria-hidden="true" />'));
 
   const themes = ['cinematic', 'celebrations', 'reels', 'youtube', 'advertising', 'ai'];
