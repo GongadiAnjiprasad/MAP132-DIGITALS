@@ -130,7 +130,7 @@ test('public reviews wait until the offscreen feedback feed approaches the viewp
   const source = read('../src/HomeSlider.tsx');
   const reviewEffect = source.slice(source.indexOf('const [publicReviews'), source.indexOf('const visibleHomeReviews'));
   assert.ok(reviewEffect.includes('new IntersectionObserver('));
-  assert.ok(reviewEffect.includes('rootMargin:\'300px 0px\''));
+  assert.ok(reviewEffect.includes('rootMargin:\'0px\''));
   assert.ok(reviewEffect.includes('reviewsFeedRef'));
   assert.ok(reviewEffect.includes('window.setInterval(refresh,30000)'));
   assert.ok(!reviewEffect.includes('    refresh();'), 'reviews must not fetch during initial Home render');
