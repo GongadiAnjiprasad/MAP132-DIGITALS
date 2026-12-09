@@ -75,7 +75,21 @@ try {
           workspaceVisible: Boolean(workspace && workspace.getClientRects().length),
         };
       });
-      const check = { viewport: viewport.name, status: response?.status() ?? 0, missingHeaders, ...details, pageErrors, consoleErrors, failedRequests, httpErrors };
+      const portfolioApi = await page.evaluate(async () => {
+        try {
+          const response = await fetch('/api/portfolio', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+          const body = await response.text();
+          return {
+            status: response.status,
+            previewMarker: response.headers.get('x-map132-preview'),
+            contentType: response.headers.get('content-type'),
+            bodyPrefix: body.slice(0, 180),
+          };
+        } catch (error) {
+          return { error: error instanceof Error ? error.message : String(error) };
+        }
+      });
+      const check = { viewport: viewport.name, status: response?.status() ?? 0, missingHeaders, ...details, portfolioApi, pageErrors, consoleErrors, failedRequests, httpErrors };
       report.checks.push(check);
       if (check.status !== 200) report.failures.push(viewport.name + ': preview homepage returned HTTP ' + check.status);
       if (missingHeaders.length) report.failures.push(viewport.name + ': missing security headers: ' + missingHeaders.join(', '));
