@@ -17,7 +17,8 @@ test('hero showcase uses only published Drive videos and never loads stock/demo 
   assert.ok(!source.includes('heroDemoPreview'));
   assert.ok(!source.includes('DEMO_SHOWCASE'));
   assert.ok(!source.includes('pexels.com'));
-  assert.ok(!html.includes('images.unsplash.com'));
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 1, 'only the image-origin preconnect should appear in HTML');
+  assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
 });
 
 test('font stylesheet is preloaded without a stock image request', () => {
@@ -25,7 +26,8 @@ test('font stylesheet is preloaded without a stock image request', () => {
   const css = read('../src/index.css');
   assert.ok(html.includes('href="https://fonts.googleapis.com"'));
   assert.ok(html.includes('rel="preload" as="style"'));
-  assert.ok(!html.includes('images.unsplash.com'));
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 1, 'only the image-origin preconnect should appear in HTML');
+  assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 
@@ -58,7 +60,8 @@ test('font CSS is non-blocking and LCP stylesheet is preloaded without stock ima
   const css = read('../src/index.css');
   assert.ok(html.includes('href="https://fonts.googleapis.com"'));
   assert.ok(html.includes('rel="preload" as="style"'));
-  assert.ok(!html.includes('images.unsplash.com'));
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 1, 'only the image-origin preconnect should appear in HTML');
+  assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 test('HTML does not link a graphic favicon', () => {
