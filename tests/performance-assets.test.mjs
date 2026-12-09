@@ -133,3 +133,11 @@ test('non-critical public reviews and translation controls do not compete with t
   assert.ok(source.includes("lazy(() => import('./modules/feedback/FeedbackTranslation'))"));
   assert.equal((source.match(/<Suspense fallback=/g) || []).length, 2);
 });
+
+
+test('homepage renders before the portfolio API resolves so API latency cannot gate the LCP shell', () => {
+  const source = read('../src/App.tsx');
+  assert.ok(source.includes('const [loading,setLoading] = useState(false);'));
+  assert.ok(source.includes("api.get('/api/portfolio')"));
+  assert.ok(source.includes('setContent({...defaults'));
+});
