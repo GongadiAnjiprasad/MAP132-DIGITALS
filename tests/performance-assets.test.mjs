@@ -108,7 +108,8 @@ test('hero showcase uses cached poster images and keeps video streams out of ini
   assert.ok(source.includes("'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)"));
   assert.ok(!source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)} muted autoPlay"));
   assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay"));
-  assert.ok(css.includes('w=640&q=55'));
+  assert.ok(css.includes('w=480&q=50'));
+  assert.ok(css.includes('w=320&q=48'));
   assert.ok(!css.includes('w=1800&q=82'));
   assert.ok(source.includes('data-active={active === 0}'));
   assert.ok(source.includes('data-active={active === 1}'));
@@ -122,4 +123,13 @@ test('hero showcase uses cached poster images and keeps video streams out of ini
 test('decorative image host is preconnected without making images blocking', () => {
   const html = read('../index.html');
   assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
+});
+
+
+test('non-critical public reviews and translation controls do not compete with the first paint', () => {
+  const source = read('../src/HomeSlider.tsx');
+  assert.ok(source.includes('const initialRefresh=window.setTimeout(refresh,1800)'));
+  assert.ok(source.includes('window.clearTimeout(initialRefresh)'));
+  assert.ok(source.includes("lazy(() => import('./modules/feedback/FeedbackTranslation'))"));
+  assert.equal((source.match(/<Suspense fallback=/g) || []).length, 2);
 });
