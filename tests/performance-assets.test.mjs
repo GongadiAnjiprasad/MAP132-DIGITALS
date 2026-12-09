@@ -7,7 +7,10 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('hero showcase uses only published Drive videos and never loads stock/demo thumbnails', () => {
   const html = read('../index.html');
   const source = read('../src/HomeSlider.tsx');
-  assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)}"));
+  assert.ok(source.includes("src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)}"));
+  assert.ok(source.includes("loading={index === 0 ? 'eager' : 'lazy'}"));
+  assert.ok(source.includes('decoding="async"'));
+  assert.ok(!source.includes('muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1}'));
   assert.ok(source.includes('ms-service-tile-empty'));
   assert.ok(source.includes('aria-disabled={!driveVideos.length}'));
   assert.ok(!source.includes('demoHeroVideos'));
@@ -93,4 +96,16 @@ test('generic Drive reel filenames receive clean public-facing titles', () => {
   const source = read('../src/modules/drive-portfolio/drivePortfolio.ts');
   assert.ok(source.includes("label = category === 'Reels & Shorts' ? 'Instagram Reel'"));
   assert.ok(source.includes('title: titleFromFileName(candidate.fileName, category)'));
+});
+
+
+test('hero showcase uses cached poster images and keeps video streams out of initial tile loading', () => {
+  const source = read('../src/HomeSlider.tsx');
+  const css = read('../src/HomeSlider.css');
+  assert.ok(source.includes("'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)"));
+  assert.ok(!source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)} muted autoPlay"));
+  assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay"));
+  assert.ok(css.includes('w=900&q=66'));
+  assert.ok(!css.includes('w=1800&q=82'));
+  assert.ok(!css.includes('w=1800&q=80'));
 });
