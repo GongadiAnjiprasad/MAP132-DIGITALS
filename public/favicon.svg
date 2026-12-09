@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">MAP132 DIGITALS</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5dfa9"/>
+      <stop offset=".52" stop-color="#d8ad62"/>
+      <stop offset="1" stop-color="#a97836"/>
+    </linearGradient>
+    <radialGradient id="bg" cx="32%" cy="24%" r="85%">
+      <stop offset="0" stop-color="#202b3b"/>
+      <stop offset="1" stop-color="#080b12"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30.2" fill="url(#bg)"/>
+  <circle cx="32" cy="32" r="29" fill="none" stroke="url(#gold)" stroke-width="1.5"/>
+  <path d="M13 19.5h38" stroke="#f1d49a" stroke-opacity=".48" stroke-width=".7"/>
+  <text x="32" y="34.5" text-anchor="middle" fill="#f3d69b" font-family="Arial, Helvetica, sans-serif" font-size="16.2" font-weight="800" letter-spacing="-.9">MAP132</text>
+  <path d="M17 40.2h30" stroke="url(#gold)" stroke-width=".8"/>
+  <text x="32" y="48.2" text-anchor="middle" fill="#e7c17e" font-family="Arial, Helvetica, sans-serif" font-size="5.4" font-weight="700" letter-spacing="1.65">DIGITALS</text>
+</svg>
