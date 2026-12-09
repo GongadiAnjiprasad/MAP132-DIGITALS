@@ -458,6 +458,34 @@ function renderAgentProof(source: string, status: Record<string, unknown>): stri
 async function handlePreviewRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // Resolve public portfolio reads before any preview UI/API fallback or asset routing.
+    // Only GET requests for public content are proxied; writes and private endpoints stay isolated.
+    const publicOrigin = "https://map132-digitals.anji-gongadi.workers.dev";
+    if (request.method === "GET" && (
+      url.pathname === "/api/portfolio" ||
+      url.pathname.startsWith("/api/portfolio/video/") ||
+      url.pathname.startsWith("/api/portfolio/poster/") ||
+      url.pathname.startsWith("/media/")
+    )) {
+      try {
+        const upstreamUrl = new URL(url.pathname + url.search, publicOrigin);
+        const headers = new Headers({ Accept: request.headers.get("Accept") || "*/*" });
+        const range = request.headers.get("Range");
+        if (range && url.pathname.startsWith("/api/portfolio/video/")) headers.set("Range", range);
+        const upstream = await fetch(upstreamUrl, { method: "GET", headers });
+        const responseHeaders = new Headers(upstream.headers);
+        responseHeaders.set("Cache-Control", "no-store");
+        responseHeaders.set("X-MAP132-Preview", "original-public-data-readonly");
+        responseHeaders.delete("Set-Cookie");
+        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+      } catch {
+        return Response.json(
+          { error: "The live public portfolio data is temporarily unavailable.", preview: true },
+          { status: 502, headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "original-data-unavailable" } },
+        );
+      }
+    }
+
     // Read-only Agent Health endpoints for the isolated preview. These read only
     // this preview's Durable Object; POST, retry and production task routes remain blocked.
     if (url.pathname === "/api/agent-queue/status" && request.method === "GET") {
@@ -532,35 +560,6 @@ async function handlePreviewRequest(request: Request, env: Env): Promise<Respons
       return new Response(result.body, { status: result.status, headers: result.headers });
     }
 
-    // Read-only proxy to the live site's public portfolio API. This exposes only
-    // content already published publicly; no admin, KV, Drive OAuth, or write routes
-    // are forwarded into the isolated preview.
-    const publicOrigin = "https://map132-digitals.anji-gongadi.workers.dev";
-    if (
-      request.method === "GET" &&
-      (url.pathname === "/api/portfolio" ||
-        url.pathname.startsWith("/api/portfolio/video/") ||
-        url.pathname.startsWith("/api/portfolio/poster/") ||
-        url.pathname.startsWith("/media/"))
-    ) {
-      try {
-        const upstreamUrl = new URL(url.pathname + url.search, publicOrigin);
-        const upstreamHeaders = new Headers({ Accept: request.headers.get("Accept") || "*/*" });
-        const range = request.headers.get("Range");
-        if (range && url.pathname.startsWith("/api/portfolio/video/")) upstreamHeaders.set("Range", range);
-        const upstream = await fetch(upstreamUrl, { method: "GET", headers: upstreamHeaders });
-        const headers = new Headers(upstream.headers);
-        headers.set("Cache-Control", "no-store");
-        headers.set("X-MAP132-Preview", "original-public-data-readonly");
-        headers.delete("Set-Cookie");
-        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
-      } catch {
-        return Response.json(
-          { error: "The live public portfolio data is temporarily unavailable.", preview: true },
-          { status: 502, headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "original-data-unavailable" } },
-        );
-      }
-    }
     if (url.pathname === "/api/reviews" && request.method === "GET") {
       // Only read the production endpoint's already-public, consent-approved reviews.
       // The preview has no KV binding and cannot read private feedback or mutate records.
