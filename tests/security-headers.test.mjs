@@ -20,7 +20,7 @@ test('Worker applies baseline security headers to both static assets and API/med
 });
 
 
-test('isolated preview Worker applies the same baseline security headers and serves published hero posters read-only', () => {
+test('isolated preview Worker applies baseline security headers and serves published hero posters read-only', () => {
   const source = read('../worker/preview.ts');
   for (const header of [
     'X-Content-Type-Options',
@@ -35,9 +35,20 @@ test('isolated preview Worker applies the same baseline security headers and ser
 });
 
 
+test('preview public portfolio reads use an explicit service binding and never public-fetch production endpoints', () => {
+  const source = read('../worker/preview.ts');
+  const config = read('../wrangler.preview.toml');
+  assert.ok(config.includes('binding = "PRODUCTION_API"'));
+  assert.ok(config.includes('service = "map132-digitals"'));
+  assert.ok(source.includes('env.PRODUCTION_API.fetch(upstreamRequest)'));
+  assert.ok(!source.includes('await fetch(upstreamUrl, { method: "GET", headers })'));
+  assert.ok(source.includes('request.method === "GET"'));
+});
+
+
 test('static website routes pass through the Worker so security headers are applied to assets', () => {
   const production = read('../wrangler.toml');
   const preview = read('../wrangler.preview.toml');
-  assert.ok(production.includes('run_worker_first = ["/*"]'));
+  assert.ok(production.includes('run_worker_first = ["/api/*", "/media/*"]'));
   assert.ok(preview.includes('run_worker_first = ["/*"]'));
 });
