@@ -465,6 +465,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     <main ref={stageRef} className="ms-stage" aria-label="Five sections. Use the top menu, arrows or horizontal swipe to change section; scroll vertically within the current section for more content." onPointerDownCapture={onPointerDown} onPointerMoveCapture={onPointerMove} onPointerUpCapture={onPointerUp} onPointerCancelCapture={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
       <div ref={trackRef} className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
         <section className="ms-page ms-home-page" data-active={active === 0} aria-label="Home">
+          <img className="ms-home-background" src="https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=480&q=50" alt="" aria-hidden="true" fetchPriority="high" decoding="async" />
+          <div className="ms-home-background-overlay" aria-hidden="true" />
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
             <h1>{p.headline || 'Every frame has a story.'}</h1>
@@ -483,7 +485,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
                 const driveVideos = heroDriveVideos[index];
                 const driveVideo = driveVideos[heroTileVideoIndices[index] % Math.max(1, driveVideos.length)];
                 return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerUp={onHeroTilePointerUp} onPointerCancel={event => { if (heroTileGesture.current?.index === index) { event.stopPropagation(); heroTileGesture.current = null; } }} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
-                  {driveVideo?.driveFileId ? <img key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchPriority={index === 0 ? 'high' : 'low'} aria-hidden="true" /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
+                  {driveVideo?.driveFileId ? <img key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchPriority="low" aria-hidden="true" /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
                   <span>{card.number}</span>{driveVideos.length > 1 && <em className="ms-service-tile-count">{String((heroTileVideoIndices[index] % driveVideos.length) + 1).padStart(2, '0')} / {String(driveVideos.length).padStart(2, '0')}</em>}{!driveVideos.length&&<span className="ms-service-tile-sample">SAMPLE ON REQUEST</span>}<b>{card.title}</b><small>{card.note}</small>
                 </button>;
               })}
