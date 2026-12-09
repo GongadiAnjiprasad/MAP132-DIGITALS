@@ -17,7 +17,7 @@ test('hero showcase uses only published Drive videos and never loads stock/demo 
   assert.ok(!source.includes('heroDemoPreview'));
   assert.ok(!source.includes('DEMO_SHOWCASE'));
   assert.ok(!source.includes('pexels.com'));
-  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 1, 'only the image-origin preconnect should appear in HTML');
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 2, 'image preconnect and prioritized Home hero preload should appear in HTML');
   assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
 });
 
@@ -26,7 +26,7 @@ test('font stylesheet is preloaded without a stock image request', () => {
   const css = read('../src/index.css');
   assert.ok(html.includes('href="https://fonts.googleapis.com"'));
   assert.ok(html.includes('rel="preload" as="style"'));
-  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 1, 'only the image-origin preconnect should appear in HTML');
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 2, 'image preconnect and prioritized Home hero preload should appear in HTML');
   assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
@@ -60,7 +60,7 @@ test('font CSS is non-blocking and LCP stylesheet is preloaded without stock ima
   const css = read('../src/index.css');
   assert.ok(html.includes('href="https://fonts.googleapis.com"'));
   assert.ok(html.includes('rel="preload" as="style"'));
-  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 1, 'only the image-origin preconnect should appear in HTML');
+  assert.equal((html.match(/https:\/\/images\.unsplash\.com/g) || []).length, 2, 'image preconnect and prioritized Home hero preload should appear in HTML');
   assert.ok(html.includes('<link rel="preconnect" href="https://images.unsplash.com" crossorigin />'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
@@ -165,4 +165,28 @@ test('footer text and Editor Workspace link use explicit high-contrast theme col
   assert.ok(css.includes('color:#514c43'));
   assert.ok(css.includes('color:#65451d'));
   assert.ok(css.includes('.ms-studio-link:focus-visible'));
+});
+
+
+test('Home LCP background is preloaded at high priority and matches the CSS asset', () => {
+  const html = read('../index.html');
+  const css = read('../src/HomeSlider.css');
+  const hero = 'photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=480&q=50';
+  assert.ok(html.includes('rel="preload" as="image"'));
+  assert.ok(html.includes('fetchpriority="high"'));
+  assert.ok(html.includes(hero.replaceAll('&', '&amp;')));
+  assert.ok(css.includes(hero));
+});
+
+test('feedback widget waits until page load and browser idle time', () => {
+  const app = read('../src/App.tsx');
+  assert.ok(app.includes('requestIdleCallback'));
+  assert.ok(app.includes('feedbackReady ?'));
+  assert.ok(app.includes("window.addEventListener('load',enableFeedback"));
+});
+
+test('public reviews fetch only when the feedback feed enters the viewport', () => {
+  const source = read('../src/HomeSlider.tsx');
+  const reviewEffect = source.slice(source.indexOf('const [publicReviews'), source.indexOf('const visibleHomeReviews'));
+  assert.ok(reviewEffect.includes("rootMargin:'0px'"));
 });
