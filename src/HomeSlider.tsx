@@ -111,12 +111,12 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   useEffect(()=>{
     let active=true;
     const refresh=()=>{if(document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(active)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
-    const initialRefresh=window.setTimeout(refresh,1800);
+    refresh();
     const timer=window.setInterval(refresh,30000);
     const onFocus=()=>refresh();
     document.addEventListener('visibilitychange',onFocus);
     window.addEventListener('focus',onFocus);
-    return()=>{active=false;window.clearTimeout(initialRefresh);window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
+    return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
   },[]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
