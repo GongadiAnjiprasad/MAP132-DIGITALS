@@ -44,7 +44,6 @@ test('root and deployed workspace documents remain synchronized', () => {
   assert.equal(read('../workspace.html'), read('../public/workspace.html'));
 });
 
-
 test('bottom page indicators are compact circular controls in both themes', () => {
   const homeCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');
   assert.match(homeCss, /\.ms-pagination button\s*\{[^}]*width:28px;[^}]*height:28px;[^}]*border-radius:50%/s);
@@ -66,14 +65,13 @@ test('feedback submit contrast is preserved when disabled in dark and light them
   assert.match(css, /-webkit-text-fill-color:#17130d/);
 });
 
-
-test('light-mode text contrast covers public page copy without overriding dark media text', () => {
+test('light-theme public-page text is dark on light surfaces and white only on dark media surfaces', () => {
   const css = read('../src/HomeSliderLightPremium.css');
-  assert.match(css, /data-theme="light"\] \.ms-page :is\(p,li,label,small\)/);
-  assert.match(css, /color: #4B5561/);
-  assert.match(css, /::placeholder\s*\{\s*color: #68717D/);
-  assert.match(css, /:not\(\.ms-service-tile \*\):not\(\.ms-project-frame \*\):not\(\.ms-preview-modal \*\)/);
-  assert.match(css, /\.ms-service-tile,.ms-project-frame,.ms-preview-modal\)\s*\{\s*color: #FFFFFF/);
-  assert.doesNotMatch(css.slice(css.indexOf('/* Light-mode text contrast only.')), /data-theme="dark"/);
-  assert.match(css, /Keep all surfaces, imagery, spacing, motion and the dark theme unchanged/);
+  assert.match(css, /data-theme="light"\] \.ms-page :is\([\s\S]*h1,h2,h3,h4,h5,h6,p,li,label,small,strong,b,em,i,span,a,button/);
+  assert.match(css, /color:#303741 !important/);
+  assert.match(css, /\.ms-primary[\s\S]*color:#20242B !important/);
+  assert.match(css, /\.ms-service-tile,\.ms-service-tile \*, \.ms-project-frame,\.ms-project-frame \*/);
+  assert.match(css, /\.ms-preview-modal,\.ms-preview-modal \*[\s\S]*color:#FFFFFF !important/);
+  assert.match(css, /::placeholder[\s\S]*color:#68717D !important/);
+  assert.doesNotMatch(css.slice(css.lastIndexOf('/* Whole-site Light Theme text contrast correction.')), /data-theme="dark"/);
 });
