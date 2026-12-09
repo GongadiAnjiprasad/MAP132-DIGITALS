@@ -465,8 +465,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     <main ref={stageRef} className="ms-stage" aria-label="Five sections. Use the top menu, arrows or horizontal swipe to change section; scroll vertically within the current section for more content." onPointerDownCapture={onPointerDown} onPointerMoveCapture={onPointerMove} onPointerUpCapture={onPointerUp} onPointerCancelCapture={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
       <div ref={trackRef} className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
         <section className="ms-page ms-home-page" data-active={active === 0} aria-label="Home">
-          <img className="ms-home-background" src="https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=480&q=50" alt="" aria-hidden="true" fetchPriority="high" decoding="async" />
-          <div className="ms-home-background-overlay" aria-hidden="true" />
+
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
             <h1>{p.headline || 'Every frame has a story.'}</h1>
