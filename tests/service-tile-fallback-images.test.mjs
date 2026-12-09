@@ -35,7 +35,8 @@ test('empty hero service categories use theme-specific treatments while publishe
 
 test('public pages use distinct, context-appropriate visual treatments', () => {
   const css = read('../src/HomeSlider.css');
-  assert.ok(css.includes('.map132-slider-site .ms-home-page[data-active="true"] {') && css.includes('radial-gradient') && !css.includes('photo-1781127445209'), 'Home should use a cinematic gradient without a background photo');
+  const imageFreeHome = css.split('/* Image-free Home hero:')[1] ?? '';
+  assert.ok(imageFreeHome.includes('.map132-slider-site .ms-home-page[data-active="true"] {') && imageFreeHome.includes('radial-gradient') && !imageFreeHome.includes('url('), 'Home should use a cinematic gradient without a background photo');
   assert.ok(css.includes('.map132-slider-site .ms-work-page[data-active="true"] {') && css.includes('work-category-tab:nth-child(1)'), 'Portfolio should use image-led category filters');
   assert.ok(css.includes('.map132-slider-site .ms-work-page[data-active="true"] .work-category-tab:nth-child(2)') && css.includes('photo-1547911139'), 'Wedding category should use wedding imagery');
   assert.ok(css.includes('.map132-slider-site .ms-services-page[data-active="true"] {') && css.includes('.ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image'), 'Services should use category-specific image cards');
