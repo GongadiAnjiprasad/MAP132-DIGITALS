@@ -22,6 +22,8 @@ try {
     const pageErrors = [];
     const consoleErrors = [];
     const failedRequests = [];
+    const httpErrors = [];
+    page.on('response', response => { if (response.status() >= 400) httpErrors.push({ url: response.url(), status: response.status() }); });
     page.on('pageerror', error => pageErrors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('requestfailed', request => failedRequests.push({
@@ -73,7 +75,7 @@ try {
           workspaceVisible: Boolean(workspace && workspace.getClientRects().length),
         };
       });
-      const check = { viewport: viewport.name, status: response?.status() ?? 0, missingHeaders, ...details, pageErrors, consoleErrors, failedRequests };
+      const check = { viewport: viewport.name, status: response?.status() ?? 0, missingHeaders, ...details, pageErrors, consoleErrors, failedRequests, httpErrors };
       report.checks.push(check);
       if (check.status !== 200) report.failures.push(viewport.name + ': preview homepage returned HTTP ' + check.status);
       if (missingHeaders.length) report.failures.push(viewport.name + ': missing security headers: ' + missingHeaders.join(', '));
@@ -86,6 +88,7 @@ try {
       if (pageErrors.length) report.failures.push(viewport.name + ': uncaught browser errors: ' + pageErrors.join(' | '));
       if (consoleErrors.length) report.failures.push(viewport.name + ': browser console errors: ' + consoleErrors.join(' | '));
       if (failedRequests.length) report.failures.push(viewport.name + ': failed requests: ' + failedRequests.map(item => item.url + ' (' + item.error + ')').join(' | '));
+      if (httpErrors.length) report.failures.push(viewport.name + ': HTTP errors: ' + httpErrors.map(item => item.status + ' ' + item.url).join(' | '));
     } catch (error) {
       report.failures.push(viewport.name + ': preview navigation/check failed: ' + error.message);
     } finally {

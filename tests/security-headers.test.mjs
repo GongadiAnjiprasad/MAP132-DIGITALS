@@ -33,3 +33,11 @@ test('isolated preview Worker applies the same baseline security headers and ser
   assert.ok(source.includes('applyPreviewSecurityHeaders(response, request.url)'));
   assert.ok(source.includes('url.pathname.startsWith("/api/portfolio/poster/")'));
 });
+
+
+test('static website routes pass through the Worker so security headers are applied to assets', () => {
+  const production = read('../wrangler.toml');
+  const preview = read('../wrangler.preview.toml');
+  assert.ok(production.includes('run_worker_first = ["/*"]'));
+  assert.ok(preview.includes('run_worker_first = ["/*"]'));
+});

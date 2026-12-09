@@ -19,7 +19,7 @@ crons = ["35 18 * * *", "*/30 * * * *"]
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/media/*"]
+run_worker_first = ["/*"]
 
 # Existing dashboard configuration:
 # KV namespace binding: MAP132_KV
