@@ -2593,3 +2593,51 @@
     radial-gradient(ellipse at 18% 82%, rgba(60,75,98,.28), transparent 52%),
     linear-gradient(145deg, #29251f, #10141b 72%);
 }
+
+
+/* Desktop CLS guard: keep the shell geometry independent of late font/content hydration.
+   Scoped above 760px so the mobile layout and its measured behaviour remain untouched. */
+@media (min-width: 761px) {
+  .map132-slider-site {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  .map132-slider-site > .ms-header {
+    flex: 0 0 76px;
+    height: 76px;
+    min-height: 76px;
+  }
+  .map132-slider-site > .ms-stage {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  .map132-slider-site > .ms-controls {
+    flex: 0 0 58px;
+    height: 58px;
+    min-height: 58px;
+  }
+  .map132-slider-site > .ms-footer {
+    flex: 0 0 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+  .map132-slider-site .ms-track {
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .map132-slider-site .ms-page {
+    height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    align-content: start;
+  }
+}
