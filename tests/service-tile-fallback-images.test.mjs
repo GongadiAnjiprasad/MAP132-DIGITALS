@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('empty hero service categories use distinct sourced photography while published Drive videos use lightweight posters', () => {
+test('empty hero service categories use theme-specific treatments while published Drive videos use lightweight posters', () => {
   const source = read('../src/HomeSlider.tsx');
   const css = read('../src/HomeSlider.css');
   assert.ok(source.includes("driveVideo?.driveFileId ? <img"));
@@ -13,7 +13,7 @@ test('empty hero service categories use distinct sourced photography while publi
   assert.ok(source.includes("'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)"), 'full video should still load in the user-opened preview');
   assert.ok(source.includes('<span className="ms-service-tile-empty" aria-hidden="true" />'));
 
-  const themes = ['cinematic', 'celebrations', 'reels', 'youtube', 'advertising', 'ai'];
+  const themes = ['celebrations', 'reels', 'youtube', 'advertising', 'ai'];
   const imageUrls = [];
   for (const theme of themes) {
     const selector = `.ms-service-tile[data-service-theme="${theme}"] .ms-service-tile-empty{`;
@@ -28,13 +28,15 @@ test('empty hero service categories use distinct sourced photography while publi
     imageUrls.push(rule.slice(valueStart, valueEnd));
   }
 
-  assert.equal(new Set(imageUrls).size, themes.length, 'each empty category must use a distinct photo');
+  assert.equal(new Set(imageUrls).size, themes.length, 'each photo-backed empty category must use a distinct photo');
+  assert.ok(css.includes('.ms-service-tile[data-service-theme="cinematic"] .ms-service-tile-empty {') && css.includes('linear-gradient(145deg, #29251f, #10141b 72%)'), 'cinematic empty category should use a local gradient, not a stock photo');
 });
 
 
 test('public pages use distinct, context-appropriate visual treatments', () => {
   const css = read('../src/HomeSlider.css');
-  assert.ok(css.includes('.map132-slider-site .ms-home-page[data-active="true"] {') && css.includes('photo-1781127445209'), 'Home should use a cinematic production image');
+  const imageFreeHome = css.split('/* Image-free Home hero:')[1] ?? '';
+  assert.ok(imageFreeHome.includes('.map132-slider-site .ms-home-page[data-active="true"] {') && imageFreeHome.includes('radial-gradient') && !imageFreeHome.includes('url('), 'Home should use a cinematic gradient without a background photo');
   assert.ok(css.includes('.map132-slider-site .ms-work-page[data-active="true"] {') && css.includes('work-category-tab:nth-child(1)'), 'Portfolio should use image-led category filters');
   assert.ok(css.includes('.map132-slider-site .ms-work-page[data-active="true"] .work-category-tab:nth-child(2)') && css.includes('photo-1547911139'), 'Wedding category should use wedding imagery');
   assert.ok(css.includes('.map132-slider-site .ms-services-page[data-active="true"] {') && css.includes('.ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image'), 'Services should use category-specific image cards');

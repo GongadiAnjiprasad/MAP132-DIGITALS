@@ -37,7 +37,7 @@
 .ms-service-tile[data-service-theme="celebrations"] .ms-service-tile-empty{background:radial-gradient(ellipse at 78% 18%,rgba(232,177,132,.3),transparent 42%),radial-gradient(ellipse at 22% 80%,rgba(116,74,94,.34),transparent 52%),linear-gradient(145deg,#34232a,#14131b 72%)}
 .ms-service-tile[data-service-theme="youtube"] .ms-service-tile-empty{background:radial-gradient(ellipse at 78% 22%,rgba(220,64,58,.24),transparent 46%),radial-gradient(ellipse at 20% 85%,rgba(232,199,122,.16),transparent 52%),linear-gradient(145deg,#2b2021,#11141a 72%)}
 .ms-service-tile[data-service-theme="ai"] .ms-service-tile-empty{background:radial-gradient(ellipse at 72% 22%,rgba(0,242,255,.2),transparent 45%),radial-gradient(ellipse at 18% 82%,rgba(188,19,254,.2),transparent 50%),linear-gradient(145deg,#171d2d,#10131b 72%)}
-.ms-service-tile[data-service-theme="cinematic"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
+
 .ms-service-tile[data-service-theme="celebrations"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
 .ms-service-tile[data-service-theme="youtube"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
 .ms-service-tile[data-service-theme="ai"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
@@ -2575,34 +2575,21 @@
   color: #ffffff !important;
 }
 
-/* LCP: the Home hero photo is a high-priority HTML image (preloaded in index.html),
-   not a CSS background discovered only after the stylesheet is parsed. */
+/* Image-free Home hero: retain the cinematic atmosphere without an external LCP asset. */
 .map132-slider-site .ms-home-page[data-active="true"] {
-  background: transparent;
-}
-.map132-slider-site .ms-home-page > .ms-home-background,
-.map132-slider-site .ms-home-page > .ms-home-background-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-}
-.map132-slider-site .ms-home-page > .ms-home-background {
-  display: block;
-  object-fit: cover;
-  object-position: center;
-}
-.map132-slider-site .ms-home-page > .ms-home-background-overlay {
   background:
-    radial-gradient(ellipse at 18% 38%, rgba(12,15,20,.48), rgba(9,11,16,.92) 58%),
-    linear-gradient(90deg, rgba(7,9,13,.96) 0%, rgba(7,9,13,.82) 43%, rgba(7,9,13,.44) 100%),
-    linear-gradient(0deg, rgba(7,9,13,.42), rgba(7,9,13,.12));
+    radial-gradient(ellipse at 18% 38%, rgba(232,199,122,.10), transparent 48%),
+    radial-gradient(ellipse at 82% 72%, rgba(35,48,65,.28), transparent 56%),
+    linear-gradient(115deg, #090b10 0%, #11151d 58%, #090b10 100%);
 }
 .map132-slider-site[data-theme="light"] .ms-home-page[data-active="true"] {
-  background: transparent;
+  background:
+    radial-gradient(ellipse at 25% 50%, rgba(177,135,69,.12), transparent 58%),
+    linear-gradient(115deg, #fbfcfd 0%, #f4f6f8 100%);
 }
-.map132-slider-site[data-theme="light"] .ms-home-page > .ms-home-background-overlay {
-  background: linear-gradient(90deg, rgba(18,20,23,.86), rgba(18,20,23,.46));
+.ms-service-tile[data-service-theme="cinematic"] .ms-service-tile-empty {
+  background:
+    radial-gradient(ellipse at 76% 22%, rgba(232,199,122,.22), transparent 46%),
+    radial-gradient(ellipse at 18% 82%, rgba(60,75,98,.28), transparent 52%),
+    linear-gradient(145deg, #29251f, #10141b 72%);
 }
