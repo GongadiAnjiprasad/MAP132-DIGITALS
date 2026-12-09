@@ -493,6 +493,7 @@
 
 
 /* Light-mode text contrast only.
+   Keep all surfaces, imagery, spacing, motion and the dark theme unchanged.
    Preserve intentional white text over dark media tiles and preview surfaces. */
 .map132-slider-site[data-theme="light"] .ms-page :is(p,li,label,small):not(.ms-service-tile *):not(.ms-project-frame *):not(.ms-preview-modal *) {
   color: #4B5561;
