@@ -67,11 +67,13 @@ test('feedback submit contrast is preserved when disabled in dark and light them
 });
 
 
-test('light-mode text contrast overrides are scoped to the light public theme', () => {
+test('light-mode text contrast covers public page copy without overriding dark media text', () => {
   const css = read('../src/HomeSliderLightPremium.css');
   assert.match(css, /data-theme="light"\] \.ms-page :is\(p,li,label,small\)/);
   assert.match(css, /color: #4B5561/);
   assert.match(css, /::placeholder\s*\{\s*color: #68717D/);
+  assert.match(css, /:not\(\.ms-service-tile \*\):not\(\.ms-project-frame \*\):not\(\.ms-preview-modal \*\)/);
+  assert.match(css, /\.ms-service-tile,.ms-project-frame,.ms-preview-modal\)\s*\{\s*color: #FFFFFF/);
   assert.doesNotMatch(css.slice(css.indexOf('/* Light-mode text contrast only.')), /data-theme="dark"/);
   assert.match(css, /Keep all surfaces, imagery, spacing, motion and the dark theme unchanged/);
 });
