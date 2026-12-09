@@ -43,7 +43,7 @@ const demoContent = {
   },
   skills: ["Cinematic Editing", "Colour Grading", "Motion Graphics", "Sound Design", "Storytelling"],
   logoPath: "",
-  logoUrl: "/resources/Logo.webp",
+  logoUrl: "",
   resources: [],
   items: [
     {
@@ -151,7 +151,7 @@ main{max-width:1500px;margin:auto;padding:22px 24px 26px}.intro{display:flex;ali
 <header class="top">
   <div class="notice">MAP132 DIGITALS · DEVELOPMENT PREVIEW · NOT THE LIVE WEBSITE</div>
   <div class="head">
-    <div class="brand"><img src="/resources/Logo.webp" alt="MAP132 DIGITALS"><div><b>MAP132 DIGITALS</b><small>YOUR CREATIVITY. OUR IDENTITY.</small></div></div>
+    <div class="brand"><div><b>MAP132 DIGITALS</b><small>YOUR CREATIVITY. OUR IDENTITY.</small></div></div>
     <div class="status"><i class="dot"></i> Isolated · Original public data · Read-only</div>
   </div>
 </header>
@@ -342,8 +342,8 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
         'Comment: '+item.note,'Page: '+item.page,'Element: '+item.selector,
         'Viewport: '+item.viewport,'Position: '+Math.round(item.x*100)+'% × '+Math.round(item.y*100)+'%',
         ''
-      ].join('\n'))
-    ].join('\n');
+      ].join('\\n'))
+    ].join('\\n');
     const title='MAP132 preview bug report ('+annotations.length+' marker'+(annotations.length===1?'':'s')+')';
     const url='https://github.com/GongadiAnjiprasad/MAP132-DIGITALS/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
     if(url.length>7500){say('Report is too large. Remove a few markers and try again.');return;}
