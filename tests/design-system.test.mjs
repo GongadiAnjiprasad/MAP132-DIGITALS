@@ -65,3 +65,13 @@ test('feedback submit contrast is preserved when disabled in dark and light them
   assert.match(css, /data-theme="light"\] \.feedback-drawer \.feedback-submit:disabled/);
   assert.match(css, /-webkit-text-fill-color:#17130d/);
 });
+
+
+test('light-mode text contrast overrides are scoped to the light public theme', () => {
+  const css = read('../src/HomeSliderLightPremium.css');
+  assert.match(css, /data-theme="light"\] \.ms-page :is\(p,li,label,small\)/);
+  assert.match(css, /color: #4B5561/);
+  assert.match(css, /::placeholder\s*\{\s*color: #68717D/);
+  assert.doesNotMatch(css.slice(css.indexOf('/* Light-mode text contrast only.')), /data-theme="dark"/);
+  assert.match(css, /Keep all surfaces, imagery, spacing, motion and the dark theme unchanged/);
+});
