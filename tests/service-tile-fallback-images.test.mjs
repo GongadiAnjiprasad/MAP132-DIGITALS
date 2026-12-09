@@ -29,7 +29,7 @@ test('empty hero service categories use theme-specific treatments while publishe
   }
 
   assert.equal(new Set(imageUrls).size, themes.length, 'each photo-backed empty category must use a distinct photo');
-  assert.ok(css.includes('.ms-service-tile[data-service-theme="cinematic"] .ms-service-tile-empty{background:'), 'cinematic empty category should use a local gradient, not a stock photo');
+  assert.ok(css.includes('.ms-service-tile[data-service-theme="cinematic"] .ms-service-tile-empty {') && css.includes('linear-gradient(145deg, #29251f, #10141b 72%)'), 'cinematic empty category should use a local gradient, not a stock photo');
 });
 
 
