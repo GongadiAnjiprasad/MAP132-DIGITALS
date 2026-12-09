@@ -89,3 +89,5 @@ jobs:
           wranglerVersion: "4.160.1"
           command: deploy
           workingDirectory: .
+
+# Production deployment approved for the merged homepage LCP optimization.
