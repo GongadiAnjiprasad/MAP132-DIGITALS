@@ -613,7 +613,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       <span className="ms-navigation-hint">Menu / arrows / swipe ↔ to change section · scroll within this section</span>
       <button type="button" className="ms-arrow ms-next" aria-label="Next page" onClick={() => goTo(active + 1)} disabled={active === pages.length - 1}><ArrowRight size={19}/></button>
     </div>
-    <footer className="ms-footer"><span>© {new Date().getFullYear()} MAP132 DIGITALS</span><a className="ms-studio-link" href="/workspace.html" aria-label="Open Editor Workspace" title="Editor Workspace">EDITOR WORKSPACE <span aria-hidden="true">↗</span></a></footer>
+    <footer className="ms-footer"><span>© {new Date().getFullYear()} MAP132 DIGITALS</span><a className="ms-studio-link" style={{ color: 'var(--ms-gold)' }} href="/workspace.html" aria-label="Open Editor Workspace" title="Editor Workspace">EDITOR WORKSPACE <span aria-hidden="true">↗</span></a></footer>
     {feedbackWidget}
   </div>;
 }
