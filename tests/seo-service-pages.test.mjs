@@ -66,3 +66,36 @@ test('each SEO service page has unique indexable metadata, self-canonical URL an
     assert.ok(main.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length >= 140, 'service page should contain useful descriptive copy: ' + slug);
   }
 });
+
+test('service pages embed only matching published portfolio examples with accessible native video controls', () => {
+  const examples = [
+    {
+      slug: 'cinematic-trailers',
+      records: [
+        ['Magadheera ReCreate (2)', '1XuMy3ptXNMaeH3f9B5YtWa2PqOGGlvEx'],
+        ['Magadheera ReCreate', '1JuptcLjoVDy6vnjtVmg9IkKPk8x2ryxW']
+      ]
+    },
+    {
+      slug: 'advertisements',
+      records: [['Brand Promotion', '1cZpaYwko-CHgjYOYgxg2dGgJ1uHP2CB6']]
+    },
+    {
+      slug: 'instagram-reels',
+      records: [
+        ['Saree Tips', '1A5mbZI7rcmKi9SBSLE_KQxy4ZxCRWydI'],
+        ['Instagram Reel 01', '1ep13po-AA8ZQGjcLmuBXvxfMbSNCVvYD']
+      ]
+    }
+  ];
+  for (const example of examples) {
+    const html = readFileSync(new URL('../public/services/' + example.slug + '.html', import.meta.url), 'utf8');
+    assert.match(html, /<section class="panel selected-work"/, example.slug + ' should have a published-work section');
+    for (const [title, id] of example.records) {
+      assert.ok(html.includes('src="/api/portfolio/video/' + id + '"'), 'missing published video: ' + title);
+      assert.ok(html.includes('aria-label="Watch ' + title), 'video should have an accessible name: ' + title);
+      assert.ok(html.includes('<strong>' + title + '</strong>'), 'visible project title should match the portfolio: ' + title);
+    }
+    assert.match(html, /controls playsinline preload="none"/, example.slug + ' videos should be user-controlled and not eager-loaded');
+  }
+});
