@@ -123,7 +123,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     if(feed&&'IntersectionObserver' in window){
       observer=new IntersectionObserver(entries=>{
         if(entries.some(entry=>entry.isIntersecting)){start();observer?.disconnect();observer=null;}
-      },{root:scrollRoot,rootMargin:'300px 0px'});
+      },{root:scrollRoot,rootMargin:'0px'});
       observer.observe(feed);
     }else{
       idleHandle=window.setTimeout(start,1500);
