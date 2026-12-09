@@ -2564,3 +2564,13 @@
 .map132-slider-site[data-theme="light"] .ms-work-page .ms-project-card {
   background-color: #fffdf8;
 }
+
+/* Keep the footer workspace action readable against both themes and the dark footer surface. */
+.map132-slider-site .ms-footer .ms-studio-link,
+.map132-slider-site[data-theme="dark"] .ms-footer .ms-studio-link {
+  color: #fff0c4 !important;
+}
+.map132-slider-site .ms-footer .ms-studio-link:hover,
+.map132-slider-site .ms-footer .ms-studio-link:focus-visible {
+  color: #ffffff !important;
+}
