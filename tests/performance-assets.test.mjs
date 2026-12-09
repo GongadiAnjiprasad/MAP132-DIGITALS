@@ -105,7 +105,12 @@ test('hero showcase uses cached poster images and keeps video streams out of ini
   assert.ok(source.includes("'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)"));
   assert.ok(!source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)} muted autoPlay"));
   assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay"));
-  assert.ok(css.includes('w=900&q=66'));
+  assert.ok(css.includes('w=720&q=60'));
   assert.ok(!css.includes('w=1800&q=82'));
+  assert.ok(source.includes('data-active={active === 0}'));
+  assert.ok(source.includes('data-active={active === 1}'));
+  assert.ok(source.includes('data-active={active === 2}'));
+  assert.ok(source.includes('data-active={active === 3}'));
+  assert.ok(source.includes('data-active={active === 4}'));
   assert.ok(!css.includes('w=1800&q=80'));
 });
