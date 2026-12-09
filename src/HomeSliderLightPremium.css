@@ -489,3 +489,28 @@
     transition-duration:.01ms!important;
   }
 }
+
+
+/* Light-mode text contrast only.
+   Keep all surfaces, imagery, spacing, motion and the dark theme unchanged. */
+.map132-slider-site[data-theme="light"] .ms-page :is(p,li,label,small),
+.map132-slider-site[data-theme="light"] .ms-page :is(h1,h2,h3,h4),
+.map132-slider-site[data-theme="light"] .ms-home-review-feed :is(p,small),
+.map132-slider-site[data-theme="light"] .ms-contact-panel :is(p,small,label),
+.map132-slider-site[data-theme="light"] .ms-film-enquiry :is(p,small,label) {
+  color: #303741;
+}
+.map132-slider-site[data-theme="light"] .ms-page :is(p,li,small),
+.map132-slider-site[data-theme="light"] .ms-home-review-feed :is(p,small) {
+  color: #4B5561;
+}
+.map132-slider-site[data-theme="light"] .ms-page :is(input,textarea,select)::placeholder {
+  color: #68717D;
+  opacity: 1;
+}
+.map132-slider-site[data-theme="light"] .ms-page :is(.ms-kicker,.ms-page-heading h2 em,.ms-home-copy h1 em,.ms-contact-copy h2 em) {
+  color: #80551F;
+}
+.map132-slider-site[data-theme="light"] .ms-page :is(.ms-service-tile,.ms-project-frame,.ms-preview-modal) {
+  color: #FFFFFF;
+}
