@@ -2,6 +2,8 @@ export { AgentQueue } from './agentQueue';
 
 interface Env {
   ASSETS: Fetcher;
+  // Explicit internal binding for allowlisted, read-only public production content.
+  PRODUCTION_API?: Fetcher;
   AI?: Ai;
   AGENT_QUEUE?: DurableObjectNamespace;
   AGENT_AI_ENABLED?: string;
@@ -458,21 +460,28 @@ function renderAgentProof(source: string, status: Record<string, unknown>): stri
 async function handlePreviewRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // Resolve public portfolio reads before any preview UI/API fallback or asset routing.
-    // Only GET requests for public content are proxied; writes and private endpoints stay isolated.
-    const publicOrigin = "https://map132-digitals.anji-gongadi.workers.dev";
+    // Resolve public portfolio reads through a Cloudflare Service Binding.
+    // This avoids a public Worker-to-Worker fetch while preserving a strict GET-only allowlist.
+    // No writes, private endpoints, cookies, or admin data are forwarded.
     if (request.method === "GET" && (
       url.pathname === "/api/portfolio" ||
       url.pathname.startsWith("/api/portfolio/video/") ||
       url.pathname.startsWith("/api/portfolio/poster/") ||
       url.pathname.startsWith("/media/")
     )) {
+      if (!env.PRODUCTION_API) {
+        return Response.json(
+          { error: "The read-only public content binding is not configured.", preview: true },
+          { status: 503, headers: { "Cache-Control": "no-store", "X-MAP132-Preview": "original-data-unavailable" } },
+        );
+      }
       try {
-        const upstreamUrl = new URL(url.pathname + url.search, publicOrigin);
+        const upstreamUrl = new URL(url.pathname + url.search, "https://map132-digitals.anji-gongadi.workers.dev");
         const headers = new Headers({ Accept: request.headers.get("Accept") || "*/*" });
         const range = request.headers.get("Range");
         if (range && url.pathname.startsWith("/api/portfolio/video/")) headers.set("Range", range);
-        const upstream = await fetch(upstreamUrl, { method: "GET", headers });
+        const upstreamRequest = new Request(upstreamUrl.toString(), { method: "GET", headers });
+        const upstream = await env.PRODUCTION_API.fetch(upstreamRequest);
         const responseHeaders = new Headers(upstream.headers);
         responseHeaders.set("Cache-Control", "no-store");
         responseHeaders.set("X-MAP132-Preview", "original-public-data-readonly");
