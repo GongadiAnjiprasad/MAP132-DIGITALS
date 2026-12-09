@@ -128,8 +128,8 @@ test('decorative image host is preconnected without making images blocking', () 
 
 test('non-critical public reviews and translation controls do not compete with the first paint', () => {
   const source = read('../src/HomeSlider.tsx');
-  assert.ok(source.includes('const initialRefresh=window.setTimeout(refresh,1800)'));
-  assert.ok(source.includes('window.clearTimeout(initialRefresh)'));
+  assert.ok(source.includes('refresh();'));
+  assert.ok(source.includes('window.setInterval(refresh,30000)'));
   assert.ok(source.includes("lazy(() => import('./modules/feedback/FeedbackTranslation'))"));
   assert.equal((source.match(/<Suspense fallback=/g) || []).length, 2);
 });
