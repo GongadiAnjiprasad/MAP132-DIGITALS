@@ -68,7 +68,7 @@ test('robots and sitemap point to the canonical production hostname', () => {
 
 
 test('homepage structured data uses one consistent site name and the creator profile URL', () => {
-  const marker = '<script type="application/ld+json>';
+  const marker = '<script type="application/ld+json">';
   const start = html.indexOf(marker);
   const end = html.indexOf('</script>', start + marker.length);
   assert.ok(start >= 0 && end > start, 'JSON-LD script should exist');
