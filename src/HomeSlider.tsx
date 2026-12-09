@@ -108,15 +108,29 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const [activeProjectPage, setActiveProjectPage] = useState(1);
   const [publicReviews,setPublicReviews] = useState<PublicReview[]>([]);
   const [reviewCategory,setReviewCategory] = useState<'Website Experience'|'Video Editing Service'>('Video Editing Service');
+  const reviewsFeedRef = useRef<HTMLElement | null>(null);
   useEffect(()=>{
     let active=true;
-    const refresh=()=>{if(document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(active)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
-    refresh();
-    const timer=window.setInterval(refresh,30000);
-    const onFocus=()=>refresh();
+    let started=false;
+    let timer:number|null=null;
+    let observer:IntersectionObserver|null=null;
+    let idleHandle:number|null=null;
+    const refresh=()=>{if(!active||document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(active)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
+    const start=()=>{if(started||!active)return;started=true;refresh();timer=window.setInterval(refresh,30000);};
+    const onFocus=()=>{if(started)refresh();};
+    const feed=reviewsFeedRef.current;
+    const scrollRoot=feed?.closest<HTMLElement>('.ms-page')||null;
+    if(feed&&'IntersectionObserver' in window){
+      observer=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting)){start();observer?.disconnect();observer=null;}
+      },{root:scrollRoot,rootMargin:'300px 0px'});
+      observer.observe(feed);
+    }else{
+      idleHandle=window.setTimeout(start,1500);
+    }
     document.addEventListener('visibilitychange',onFocus);
     window.addEventListener('focus',onFocus);
-    return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
+    return()=>{active=false;observer?.disconnect();if(timer!==null)window.clearInterval(timer);if(idleHandle!==null)window.clearTimeout(idleHandle);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
   },[]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
@@ -476,7 +490,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             </div>
             <p className="ms-showcase-foot">Only published MAP132 Google Drive videos appear here. Unpublished categories use a neutral placeholder.</p>
           </div>
-            <section className="ms-home-review-feed ms-live-feedback-feed" aria-label="Client feedback feed">
+            <section ref={reviewsFeedRef} className="ms-home-review-feed ms-live-feedback-feed" aria-label="Client feedback feed">
               <div className="ms-review-feed-heading"><div><span>CLIENT LOVE / FEEDBACK FEED</span><b>Kind words. Creative stories.</b></div><span className="ms-live-label"><i/> LIVE REVIEWS</span></div>
               <div className="ms-review-tabs" role="group" aria-label="Feedback category">
                 <button type="button" className={reviewCategory==='Video Editing Service'?'active':''} aria-pressed={reviewCategory==='Video Editing Service'} onClick={()=>setReviewCategory('Video Editing Service')}>Video Editing Service</button>
