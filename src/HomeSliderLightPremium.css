@@ -491,18 +491,14 @@
 }
 
 
+
 /* Light-mode text contrast only.
-   Keep all surfaces, imagery, spacing, motion and the dark theme unchanged. */
-.map132-slider-site[data-theme="light"] .ms-page :is(p,li,label,small),
-.map132-slider-site[data-theme="light"] .ms-page :is(h1,h2,h3,h4),
-.map132-slider-site[data-theme="light"] .ms-home-review-feed :is(p,small),
-.map132-slider-site[data-theme="light"] .ms-contact-panel :is(p,small,label),
-.map132-slider-site[data-theme="light"] .ms-film-enquiry :is(p,small,label) {
-  color: #303741;
-}
-.map132-slider-site[data-theme="light"] .ms-page :is(p,li,small),
-.map132-slider-site[data-theme="light"] .ms-home-review-feed :is(p,small) {
+   Preserve intentional white text over dark media tiles and preview surfaces. */
+.map132-slider-site[data-theme="light"] .ms-page :is(p,li,label,small):not(.ms-service-tile *):not(.ms-project-frame *):not(.ms-preview-modal *) {
   color: #4B5561;
+}
+.map132-slider-site[data-theme="light"] .ms-page :is(h1,h2,h3,h4) {
+  color: #303741;
 }
 .map132-slider-site[data-theme="light"] .ms-page :is(input,textarea,select)::placeholder {
   color: #68717D;
