@@ -141,3 +141,25 @@ test('homepage renders before the portfolio API resolves so API latency cannot g
   assert.ok(source.includes("api.get('/api/portfolio')"));
   assert.ok(source.includes('setContent({...defaults'));
 });
+
+
+test('secondary feedback UI and test-only video fixtures are split from the homepage entry bundle', () => {
+  const app = read('../src/App.tsx');
+  const feedback = read('../src/FeedbackWidget.tsx');
+  assert.ok(app.includes("lazy(() => import('./FeedbackWidget'))"));
+  assert.ok(app.includes("import('./videoFitDemoAssets')"));
+  assert.ok(!app.includes("from './videoFitDemoAssets'"));
+  assert.ok(!app.includes('function FeedbackWidget('));
+  assert.ok(feedback.includes("from './api'"));
+  assert.ok(feedback.includes('export default function FeedbackWidget()'));
+});
+
+test('footer text and Editor Workspace link use explicit high-contrast theme colours', () => {
+  const css = read('../src/HomeSlider.css');
+  assert.ok(css.includes('color:#a6a7a5'));
+  assert.ok(css.includes('color:#e4d0a0'));
+  assert.ok(css.includes('opacity:1;transition:border-color .2s,color .2s'));
+  assert.ok(css.includes('color:#514c43'));
+  assert.ok(css.includes('color:#65451d'));
+  assert.ok(css.includes('.ms-studio-link:focus-visible'));
+});
