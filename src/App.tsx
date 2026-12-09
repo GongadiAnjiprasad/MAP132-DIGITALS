@@ -52,12 +52,36 @@ export default function App() {
   // Render the stable Home shell immediately; portfolio data hydrates after first paint.
   // Waiting for /api/portfolio here made the API response part of the mobile LCP path.
   const [loading,setLoading] = useState(false);
+  const [feedbackReady,setFeedbackReady] = useState(false);
   useEffect(()=>{
     const syncRoute = () => {setIsAdmin(window.location.hash === '#admin');setIsWorkspace(window.location.hash === '#workspace');};
     window.addEventListener('hashchange', syncRoute);
     return () => window.removeEventListener('hashchange', syncRoute);
   },[]);
   useEffect(()=>{if(isWorkspace)window.location.replace('/workspace.html');},[isWorkspace]);
+  useEffect(()=>{
+    if(isAdmin||isWorkspace)return;
+    let cancelled=false;
+    let idleId:number|undefined;
+    let timeoutId:number|undefined;
+    const win=window as Window & {requestIdleCallback?:(callback:()=>void,options?:{timeout:number})=>number;cancelIdleCallback?:(id:number)=>void};
+    const enableFeedback=()=>{
+      if(win.requestIdleCallback){
+        idleId=win.requestIdleCallback(()=>{if(!cancelled)setFeedbackReady(true);},{timeout:5000});
+      }else{
+        timeoutId=window.setTimeout(()=>{if(!cancelled)setFeedbackReady(true);},2500);
+      }
+    };
+    if(document.readyState==='complete')enableFeedback();
+    else window.addEventListener('load',enableFeedback,{once:true});
+    return()=>{
+      cancelled=true;
+      window.removeEventListener('load',enableFeedback);
+      if(idleId!==undefined)win.cancelIdleCallback?.(idleId);
+      if(timeoutId!==undefined)window.clearTimeout(timeoutId);
+    };
+  },[isAdmin,isWorkspace]);
+
   useEffect(()=>{
     if(isAdmin||isWorkspace)return;
     let cancelled=false;
@@ -92,5 +116,5 @@ export default function App() {
   useEffect(()=>{if(isAdmin||isWorkspace)return;document.querySelector('link[rel="icon"]')?.remove();document.querySelector('link[rel="apple-touch-icon"]')?.remove();},[isAdmin,isWorkspace]);
   if(isWorkspace)return <div className="site-loading">Opening Editor Workspace…</div>;
   if(isAdmin)return <Suspense fallback={<div className="admin-loading">Loading secure dashboard…</div>}><LazyAdminApp/></Suspense>;
-  return loading?<div className="site-loading">Preparing the next frame…</div>:<><HomeSlider content={{...content,logoUrl:''}} feedbackWidget={<Suspense fallback={null}><LazyFeedbackWidget/></Suspense>}/></>;
+  return loading?<div className="site-loading">Preparing the next frame…</div>:<><HomeSlider content={{...content,logoUrl:''}} feedbackWidget={feedbackReady ? <Suspense fallback={null}><LazyFeedbackWidget/></Suspense> : null}/></>;
 }
