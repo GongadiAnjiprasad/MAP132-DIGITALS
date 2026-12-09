@@ -46,5 +46,5 @@ test('homepage connects Anji Gongadi to MAP132 DIGITALS through Person structure
   assert.equal(personNodes[0].name, 'Anji Gongadi');
   assert.deepEqual(personNodes[0].alternateName, ['Anji.gongadi', 'anji.gongadi']);
   assert.equal(websiteNodes[0].creator['@id'], personNodes[0]['@id']);
-  assert.equal(personNodes[0].url, websiteNodes[0].url);
+  assert.equal(personNodes[0].url, 'https://map132-digitals.anji-gongadi.workers.dev/about/anji-gongadi');
 });
