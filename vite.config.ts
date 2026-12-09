@@ -7,7 +7,7 @@ const nonBlockingStyles = {
     order: 'post' as const,
     handler(html: string) {
       return html.replace(
-        /<link rel="stylesheet" crossorigin href="([^"]+\\.css)">/g,
+        /<link rel="stylesheet" crossorigin href="([^"]+\.css)">/g,
         (_match, href: string) =>
           `<link rel="preload" as="style" href="${href}" crossorigin onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="${href}" crossorigin></noscript>`,
       );
