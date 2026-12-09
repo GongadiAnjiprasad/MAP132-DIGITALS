@@ -18,6 +18,14 @@ test('homepage hero image is preloaded and matches the high-priority HTML image'
   assert.doesNotMatch(home.match(/className="ms-home-background"[^>]*>/)?.[0] ?? '', /loading="lazy"/);
 });
 
+test('critical inline CSS positions the preloaded Home LCP image before deferred stylesheets load', () => {
+  const critical = html.match(/<style id="map132-critical-css">([\\s\\S]*?)<\\/style>/)?.[1] ?? '';
+  assert.match(critical, /\\.map132-slider-site \\.ms-home-page>\\.ms-home-background[^}]*position:absolute/);
+  assert.match(critical, /\\.map132-slider-site \\.ms-home-page>\\.ms-home-background\\.map132-slider-site/);
+  assert.match(critical, /\\.ms-home-copy,.map132-slider-site \\.ms-home-showcase\\{position:relative;z-index:1\\}/);
+  assert.match(critical, /object-fit:cover;object-position:center/);
+});
+
 test('homepage hero image is not requested as a CSS background', () => {
   const lcpRules = css.split('/* LCP: the Home hero photo')[1] ?? '';
   const activeHomeRules = lcpRules.match(/\.map132-slider-site(?:\[data-theme="light"\])? \.ms-home-page\[data-active="true"\][^{]*\{[^}]*\}/g) ?? [];
