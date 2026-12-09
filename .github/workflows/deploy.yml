@@ -91,3 +91,5 @@ jobs:
           workingDirectory: .
 
 # Production deployment approved for the merged homepage LCP optimization.
+
+# Approved production deployment trigger for the merged homepage hero LCP change.
