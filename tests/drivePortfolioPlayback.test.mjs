@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const worker = readFileSync(new URL('../worker/index.ts', import.meta.url), 'utf8');
 const oauth = readFileSync(new URL('../src/modules/my-drive-resource-manager/driveOAuth.ts', import.meta.url), 'utf8');
 const home = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
-const admin = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const admin = readFileSync(new URL('../src/AdminApp.tsx', import.meta.url), 'utf8');
 const moduleUi = readFileSync(new URL('../src/modules/drive-portfolio/DrivePortfolioSync.tsx', import.meta.url), 'utf8');
 const wrangler = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
 
