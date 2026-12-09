@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type WheelEvent, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent, type WheelEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   ArrowLeft, ArrowRight, Camera, Check, Film, Instagram, Mail, MessageCircle,
   Play, Sparkles, Youtube, Facebook, Linkedin, Send, X, Sun, Moon
@@ -7,7 +7,7 @@ import { api } from './api';
 import { getHorizontalSwipeDirection } from './swipeGesture';
 import { useAmbientServiceTheme, type ServiceThemeKey } from './modules/ambient-service-themes/useAmbientServiceTheme';
 import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
-import FeedbackTranslation from './modules/feedback/FeedbackTranslation';
+const FeedbackTranslation = lazy(() => import('./modules/feedback/FeedbackTranslation'));
 import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
 import { sortPortfolioItemsByCategory } from './portfolioOrder';
 
@@ -110,12 +110,12 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   useEffect(()=>{
     let active=true;
     const refresh=()=>{if(document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(active)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
-    refresh();
+    const initialRefresh=window.setTimeout(refresh,1800);
     const timer=window.setInterval(refresh,30000);
     const onFocus=()=>refresh();
     document.addEventListener('visibilitychange',onFocus);
     window.addEventListener('focus',onFocus);
-    return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
+    return()=>{active=false;window.clearTimeout(initialRefresh);window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
   },[]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
