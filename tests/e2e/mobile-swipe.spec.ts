@@ -366,6 +366,7 @@ test('hero tile swipe cycles published videos within the same service without ch
   await expect(tile.locator('.ms-service-tile-count')).toHaveText('01 / 02');
 
   await dispatchTouchSwipe(page, '.ms-service-tile[data-service-theme="cinematic"]', 'left');
+  console.log('HERO_TILE_SWIPE_DEBUG', await tile.getAttribute('data-hero-swipe-debug'));
 
   await expect(tile.locator('img')).toHaveAttribute('src', '/api/portfolio/poster/drive-trailer-two');
   await expect(tile.locator('.ms-service-tile-count')).toHaveText('02 / 02');
