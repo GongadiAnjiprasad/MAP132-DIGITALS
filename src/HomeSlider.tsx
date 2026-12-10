@@ -204,6 +204,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const heroTileGesture = useRef<{ index: number; x: number; y: number; lastX: number; lastY: number; pointerId: number } | null>(null);
   const suppressHeroTileClick = useRef(false);
   const onHeroTilePointerDown = (index: number, event: PointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.dataset.heroSwipeDebug = 'down:' + event.pointerType + ':' + window.innerWidth;
     if (heroDriveVideos[index].length < 2 || (window.innerWidth > 760 && event.pointerType === 'mouse')) return;
     event.stopPropagation();
     const start = { index, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, pointerId: event.pointerId };
@@ -215,6 +216,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       const dy = moveEvent.clientY - start.y;
       start.lastX = moveEvent.clientX;
       start.lastY = moveEvent.clientY;
+      document.querySelectorAll<HTMLButtonElement>('.ms-service-tile')[index].dataset.heroSwipeDebug = 'move';
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) moveEvent.preventDefault();
     };
     const onUp = (upEvent: globalThis.PointerEvent) => {
@@ -223,6 +225,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
       heroTileGesture.current = null;
+      document.querySelectorAll<HTMLButtonElement>('.ms-service-tile')[index].dataset.heroSwipeDebug = 'up';
       const endX = upEvent.clientX !== start.x ? upEvent.clientX : start.lastX;
       const endY = upEvent.clientY !== start.y ? upEvent.clientY : start.lastY;
       const direction = getHorizontalSwipeDirection(endX - start.x, endY - start.y, 42, 1.15);
