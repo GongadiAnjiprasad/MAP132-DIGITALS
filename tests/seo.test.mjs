@@ -17,7 +17,7 @@ test('homepage exposes accurate, indexable MAP132 studio metadata', () => {
 
 test('homepage provides crawlable HTML content and links before JavaScript runs', () => {
   assert.ok(html.includes('<h1>MAP132 DIGITALS – Cinematic Video Editing for Trailers, Films, Ads &amp; Social Media</h1>'));
-  assert.ok(html.includes('MAP132 DIGITALS is a cinematic video-editing studio founded by Anji Gongadi, serving clients across Andhra Pradesh and Telangana, including Hyderabad.'));
+  assert.ok(html.includes('MAP132 DIGITALS is a cinematic video-editing studio founded by Anji Prasad Gongadi, serving clients across Andhra Pradesh and Telangana, including Hyderabad.'));
   for (const path of ['/about/anji-gongadi','/services/cinematic-trailers','/services/wedding-birthday-films','/services/advertisements','/services/ai-services','/services/instagram-reels','/services/youtube-content']) {
     assert.ok(html.includes('href="' + path + '"'), 'homepage should link to ' + path);
   }
