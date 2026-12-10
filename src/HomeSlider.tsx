@@ -204,36 +204,46 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const heroTileGesture = useRef<{ index: number; x: number; y: number; lastX: number; lastY: number; pointerId: number } | null>(null);
   const suppressHeroTileClick = useRef(false);
   const onHeroTilePointerDown = (index: number, event: PointerEvent<HTMLButtonElement>) => {
-    // Only multi-video tiles claim horizontal touch/pen swipes. Do not capture
-    // the pointer: capture can suppress the browser's final coordinates on touch.
-    if (heroDriveVideos[index].length < 2 || (event.pointerType !== 'touch' && event.pointerType !== 'pen')) return;
+    if (heroDriveVideos[index].length < 2 || (window.innerWidth > 760 && event.pointerType === 'mouse')) return;
     event.stopPropagation();
-    heroTileGesture.current = { index, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, pointerId: event.pointerId };
-  };
-  const onHeroTilePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
-    const start = heroTileGesture.current;
-    if (!start || start.pointerId !== event.pointerId) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    start.lastX = event.clientX;
-    start.lastY = event.clientY;
-    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) event.preventDefault();
-  };
-  const onHeroTilePointerUp = (event: PointerEvent<HTMLButtonElement>) => {
-    const start = heroTileGesture.current;
-    if (!start || start.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-    heroTileGesture.current = null;
-    const endX = event.clientX !== start.x ? event.clientX : start.lastX;
-    const endY = event.clientY !== start.y ? event.clientY : start.lastY;
-    const direction = getHorizontalSwipeDirection(endX - start.x, endY - start.y, 42, 1.15);
-    if (direction === 0) return;
-    suppressHeroTileClick.current = true;
-    window.setTimeout(() => { suppressHeroTileClick.current = false; }, 350);
-    const videoCount = heroDriveVideos[start.index].length;
-    setHeroTileVideoIndices(current => current.map((value, index) =>
-      index === start.index ? (value + direction + videoCount) % videoCount : value
-    ));
+    const start = { index, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, pointerId: event.pointerId };
+    heroTileGesture.current = start;
+    // Listen on window so a finger leaving the tile cannot lose the final move/up.
+    const onMove = (moveEvent: globalThis.PointerEvent) => {
+      if (moveEvent.pointerId !== start.pointerId || heroTileGesture.current !== start) return;
+      const dx = moveEvent.clientX - start.x;
+      const dy = moveEvent.clientY - start.y;
+      start.lastX = moveEvent.clientX;
+      start.lastY = moveEvent.clientY;
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) moveEvent.preventDefault();
+    };
+    const onUp = (upEvent: globalThis.PointerEvent) => {
+      if (upEvent.pointerId !== start.pointerId || heroTileGesture.current !== start) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      heroTileGesture.current = null;
+      const endX = upEvent.clientX !== start.x ? upEvent.clientX : start.lastX;
+      const endY = upEvent.clientY !== start.y ? upEvent.clientY : start.lastY;
+      const direction = getHorizontalSwipeDirection(endX - start.x, endY - start.y, 42, 1.15);
+      if (direction === 0) return;
+      suppressHeroTileClick.current = true;
+      window.setTimeout(() => { suppressHeroTileClick.current = false; }, 350);
+      const videoCount = heroDriveVideos[index].length;
+      setHeroTileVideoIndices(current => current.map((value, tileIndex) =>
+        tileIndex === index ? (value + direction + videoCount) % videoCount : value
+      ));
+    };
+    const onCancel = (cancelEvent: globalThis.PointerEvent) => {
+      if (cancelEvent.pointerId !== start.pointerId || heroTileGesture.current !== start) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      heroTileGesture.current = null;
+    };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
   };
   const onHeroTileClick = (index: number, cardTheme: string) => {
     if (suppressHeroTileClick.current || heroDriveVideos[index].length === 0) return;
@@ -493,7 +503,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
               {serviceCards.map((card, index) => {
                 const driveVideos = heroDriveVideos[index];
                 const driveVideo = driveVideos[heroTileVideoIndices[index] % Math.max(1, driveVideos.length)];
-                return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerMove={onHeroTilePointerMove} onPointerUp={onHeroTilePointerUp} onPointerCancel={event => { if (heroTileGesture.current?.index === index) { event.stopPropagation(); heroTileGesture.current = null; } }} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
+                return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
                   {driveVideo?.driveFileId ? <img key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchPriority="low" aria-hidden="true" /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
                   <span>{card.number}</span>{driveVideos.length > 1 && <em className="ms-service-tile-count">{String((heroTileVideoIndices[index] % driveVideos.length) + 1).padStart(2, '0')} / {String(driveVideos.length).padStart(2, '0')}</em>}{!driveVideos.length&&<span className="ms-service-tile-sample">SAMPLE ON REQUEST</span>}<b>{card.title}</b><small>{card.note}</small>
                 </button>;
