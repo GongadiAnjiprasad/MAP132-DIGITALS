@@ -111,16 +111,30 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const reviewsFeedRef = useRef<HTMLElement | null>(null);
   useEffect(()=>{
     let mounted=true;
+    let started=false;
+    let timer:number|null=null;
+    let observer:IntersectionObserver|null=null;
+    let idleHandle:number|null=null;
     const refresh=()=>{if(!mounted||document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(mounted)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
-    // Load the public feed immediately on Home and Studio. The small reviews
-    // response is required by both surfaces and must not depend on scrolling.
-    refresh();
-    const timer=window.setInterval(refresh,30000);
-    const onFocus=()=>refresh();
+    const start=()=>{if(started||!mounted)return;started=true;refresh();timer=window.setInterval(refresh,30000);};
+    const onFocus=()=>{if(started)refresh();};
+    const feed=reviewsFeedRef.current;
+    const scrollRoot=feed?.closest<HTMLElement>('.ms-page')||null;
+    // Keep Home reviews lazy-loaded for performance; Studio loads immediately
+    // when opened so its review panel never waits for the Home feed.
+    if(active===3)start();
+    else if(feed&&'IntersectionObserver' in window){
+      observer=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting)){start();observer?.disconnect();observer=null;}
+      },{root:scrollRoot,rootMargin:'0px'});
+      observer.observe(feed);
+    }else{
+      idleHandle=window.setTimeout(start,1500);
+    }
     document.addEventListener('visibilitychange',onFocus);
     window.addEventListener('focus',onFocus);
-    return()=>{mounted=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
-  },[]);
+    return()=>{mounted=false;observer?.disconnect();if(timer!==null)window.clearInterval(timer);if(idleHandle!==null)window.clearTimeout(idleHandle);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
+  },[active]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
