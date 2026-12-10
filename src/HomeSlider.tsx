@@ -110,17 +110,20 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const [reviewCategory,setReviewCategory] = useState<'Website Experience'|'Video Editing Service'>('Video Editing Service');
   const reviewsFeedRef = useRef<HTMLElement | null>(null);
   useEffect(()=>{
-    let active=true;
+    let mounted=true;
     let started=false;
     let timer:number|null=null;
     let observer:IntersectionObserver|null=null;
     let idleHandle:number|null=null;
-    const refresh=()=>{if(!active||document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(active)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
-    const start=()=>{if(started||!active)return;started=true;refresh();timer=window.setInterval(refresh,30000);};
+    const refresh=()=>{if(!mounted||document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(mounted)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
+    const start=()=>{if(started||!mounted)return;started=true;refresh();timer=window.setInterval(refresh,30000);};
     const onFocus=()=>{if(started)refresh();};
     const feed=reviewsFeedRef.current;
     const scrollRoot=feed?.closest<HTMLElement>('.ms-page')||null;
-    if(feed&&'IntersectionObserver' in window){
+    // Studio must load its reviews as soon as the user opens it; do not depend on
+    // the Home-only feedback feed becoming visible first.
+    if(active===3)start();
+    else if(feed&&'IntersectionObserver' in window){
       observer=new IntersectionObserver(entries=>{
         if(entries.some(entry=>entry.isIntersecting)){start();observer?.disconnect();observer=null;}
       },{root:scrollRoot,rootMargin:'0px'});
@@ -130,8 +133,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     }
     document.addEventListener('visibilitychange',onFocus);
     window.addEventListener('focus',onFocus);
-    return()=>{active=false;observer?.disconnect();if(timer!==null)window.clearInterval(timer);if(idleHandle!==null)window.clearTimeout(idleHandle);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
-  },[]);
+    return()=>{mounted=false;observer?.disconnect();if(timer!==null)window.clearInterval(timer);if(idleHandle!==null)window.clearTimeout(idleHandle);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
+  },[active]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -198,7 +201,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     servicePortfolioPatterns[index].test(item.category)
   ));
   const [heroTileVideoIndices, setHeroTileVideoIndices] = useState<number[]>(() => serviceCards.map(() => 0));
-  const heroTileGesture = useRef<{ index: number; x: number; y: number; pointerId: number } | null>(null);
+  const heroTileGesture = useRef<{ index: number; x: number; y: number; lastX: number; lastY: number; pointerId: number } | null>(null);
   const suppressHeroTileClick = useRef(false);
   const onHeroTilePointerDown = (index: number, event: PointerEvent<HTMLButtonElement>) => {
     // Single-video tiles keep the existing page-swipe gesture; only multi-video
@@ -206,7 +209,16 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     if (heroDriveVideos[index].length < 2 || (event.pointerType !== 'touch' && event.pointerType !== 'pen')) return;
     event.stopPropagation();
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* capture may be unavailable */ }
-    heroTileGesture.current = { index, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    heroTileGesture.current = { index, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, pointerId: event.pointerId };
+  };
+  const onHeroTilePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const start = heroTileGesture.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    start.lastX = event.clientX;
+    start.lastY = event.clientY;
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) event.preventDefault();
   };
   const onHeroTilePointerUp = (event: PointerEvent<HTMLButtonElement>) => {
     const start = heroTileGesture.current;
@@ -216,7 +228,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     } catch { /* capture may already be released */ }
-    const direction = getHorizontalSwipeDirection(event.clientX - start.x, event.clientY - start.y, 42, 1.15);
+    const endX = Number.isFinite(event.clientX) && event.clientX !== start.x ? event.clientX : start.lastX;
+    const endY = Number.isFinite(event.clientY) && event.clientY !== start.y ? event.clientY : start.lastY;
+    const direction = getHorizontalSwipeDirection(endX - start.x, endY - start.y, 42, 1.15);
     if (direction === 0) return;
     suppressHeroTileClick.current = true;
     window.setTimeout(() => { suppressHeroTileClick.current = false; }, 350);
@@ -483,7 +497,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
               {serviceCards.map((card, index) => {
                 const driveVideos = heroDriveVideos[index];
                 const driveVideo = driveVideos[heroTileVideoIndices[index] % Math.max(1, driveVideos.length)];
-                return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerUp={onHeroTilePointerUp} onPointerCancel={event => { if (heroTileGesture.current?.index === index) { event.stopPropagation(); heroTileGesture.current = null; } }} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
+                return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerMove={onHeroTilePointerMove} onPointerUp={onHeroTilePointerUp} onPointerCancel={event => { if (heroTileGesture.current?.index === index) { event.stopPropagation(); heroTileGesture.current = null; } }} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
                   {driveVideo?.driveFileId ? <img key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchPriority="low" aria-hidden="true" /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
                   <span>{card.number}</span>{driveVideos.length > 1 && <em className="ms-service-tile-count">{String((heroTileVideoIndices[index] % driveVideos.length) + 1).padStart(2, '0')} / {String(driveVideos.length).padStart(2, '0')}</em>}{!driveVideos.length&&<span className="ms-service-tile-sample">SAMPLE ON REQUEST</span>}<b>{card.title}</b><small>{card.note}</small>
                 </button>;
