@@ -111,30 +111,16 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const reviewsFeedRef = useRef<HTMLElement | null>(null);
   useEffect(()=>{
     let mounted=true;
-    let started=false;
-    let timer:number|null=null;
-    let observer:IntersectionObserver|null=null;
-    let idleHandle:number|null=null;
     const refresh=()=>{if(!mounted||document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(mounted)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
-    const start=()=>{if(started||!mounted)return;started=true;refresh();timer=window.setInterval(refresh,30000);};
-    const onFocus=()=>{if(started)refresh();};
-    const feed=reviewsFeedRef.current;
-    const scrollRoot=feed?.closest<HTMLElement>('.ms-page')||null;
-    // Studio must load its reviews as soon as the user opens it; do not depend on
-    // the Home-only feedback feed becoming visible first.
-    if(active===3)start();
-    else if(feed&&'IntersectionObserver' in window){
-      observer=new IntersectionObserver(entries=>{
-        if(entries.some(entry=>entry.isIntersecting)){start();observer?.disconnect();observer=null;}
-      },{root:scrollRoot,rootMargin:'0px'});
-      observer.observe(feed);
-    }else{
-      idleHandle=window.setTimeout(start,1500);
-    }
+    // Load the public feed immediately on Home and Studio. The small reviews
+    // response is required by both surfaces and must not depend on scrolling.
+    refresh();
+    const timer=window.setInterval(refresh,30000);
+    const onFocus=()=>refresh();
     document.addEventListener('visibilitychange',onFocus);
     window.addEventListener('focus',onFocus);
-    return()=>{mounted=false;observer?.disconnect();if(timer!==null)window.clearInterval(timer);if(idleHandle!==null)window.clearTimeout(idleHandle);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
-  },[active]);
+    return()=>{mounted=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
+  },[]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -202,42 +188,53 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   ));
   const [heroTileVideoIndices, setHeroTileVideoIndices] = useState<number[]>(() => serviceCards.map(() => 0));
   const heroTileGesture = useRef<{ index: number; x: number; y: number; lastX: number; lastY: number; pointerId: number } | null>(null);
+  const heroTileTouchGesture = useRef<{ index: number; x: number; y: number; lastX: number; lastY: number } | null>(null);
   const suppressHeroTileClick = useRef(false);
   const onHeroTilePointerDown = (index: number, event: PointerEvent<HTMLButtonElement>) => {
-    // Single-video tiles keep the existing page-swipe gesture; only multi-video
-    // tiles claim a horizontal swipe for their own thumbnail carousel.
+    // Keep multi-video tile gestures out of the page-level pointer swipe handler.
     if (heroDriveVideos[index].length < 2 || (event.pointerType !== 'touch' && event.pointerType !== 'pen')) return;
     event.stopPropagation();
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* capture may be unavailable */ }
     heroTileGesture.current = { index, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, pointerId: event.pointerId };
   };
-  const onHeroTilePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
-    const start = heroTileGesture.current;
-    if (!start || start.pointerId !== event.pointerId) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    start.lastX = event.clientX;
-    start.lastY = event.clientY;
+  const onHeroTileTouchStart = (index: number, event: React.TouchEvent<HTMLButtonElement>) => {
+    if (heroDriveVideos[index].length < 2 || event.touches.length !== 1) return;
+    event.stopPropagation();
+    const touch = event.touches[0];
+    heroTileTouchGesture.current = { index, x: touch.clientX, y: touch.clientY, lastX: touch.clientX, lastY: touch.clientY };
+  };
+  const onHeroTileTouchMove = (event: React.TouchEvent<HTMLButtonElement>) => {
+    const start = heroTileTouchGesture.current;
+    if (!start || event.touches.length !== 1) return;
+    event.stopPropagation();
+    const touch = event.touches[0];
+    start.lastX = touch.clientX;
+    start.lastY = touch.clientY;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
     if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) event.preventDefault();
   };
-  const onHeroTilePointerUp = (event: PointerEvent<HTMLButtonElement>) => {
-    const start = heroTileGesture.current;
-    if (!start || start.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-    heroTileGesture.current = null;
-    try {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch { /* capture may already be released */ }
-    const endX = Number.isFinite(event.clientX) && event.clientX !== start.x ? event.clientX : start.lastX;
-    const endY = Number.isFinite(event.clientY) && event.clientY !== start.y ? event.clientY : start.lastY;
+  const finishHeroTileSwipe = (index: number, start: { index: number; x: number; y: number; lastX: number; lastY: number }, endX: number, endY: number) => {
     const direction = getHorizontalSwipeDirection(endX - start.x, endY - start.y, 42, 1.15);
     if (direction === 0) return;
     suppressHeroTileClick.current = true;
     window.setTimeout(() => { suppressHeroTileClick.current = false; }, 350);
-    const videoCount = heroDriveVideos[start.index].length;
-    setHeroTileVideoIndices(current => current.map((value, index) =>
-      index === start.index ? (value + direction + videoCount) % videoCount : value
+    const videoCount = heroDriveVideos[index].length;
+    setHeroTileVideoIndices(current => current.map((value, tileIndex) =>
+      tileIndex === index ? (value + direction + videoCount) % videoCount : value
     ));
+  };
+  const onHeroTileTouchEnd = (event: React.TouchEvent<HTMLButtonElement>) => {
+    const start = heroTileTouchGesture.current;
+    if (!start) return;
+    event.stopPropagation();
+    const touch = event.changedTouches[0];
+    heroTileTouchGesture.current = null;
+    finishHeroTileSwipe(start.index, start, touch?.clientX ?? start.lastX, touch?.clientY ?? start.lastY);
+  };
+  const onHeroTileTouchCancel = (event: React.TouchEvent<HTMLButtonElement>) => {
+    if (!heroTileTouchGesture.current) return;
+    event.stopPropagation();
+    heroTileTouchGesture.current = null;
   };
   const onHeroTileClick = (index: number, cardTheme: string) => {
     if (suppressHeroTileClick.current || heroDriveVideos[index].length === 0) return;
@@ -497,7 +494,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
               {serviceCards.map((card, index) => {
                 const driveVideos = heroDriveVideos[index];
                 const driveVideo = driveVideos[heroTileVideoIndices[index] % Math.max(1, driveVideos.length)];
-                return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerMove={onHeroTilePointerMove} onPointerUp={onHeroTilePointerUp} onPointerCancel={event => { if (heroTileGesture.current?.index === index) { event.stopPropagation(); heroTileGesture.current = null; } }} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
+                return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onTouchStart={event => onHeroTileTouchStart(index, event)} onTouchMove={onHeroTileTouchMove} onTouchEnd={onHeroTileTouchEnd} onTouchCancel={onHeroTileTouchCancel} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
                   {driveVideo?.driveFileId ? <img key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchPriority="low" aria-hidden="true" /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
                   <span>{card.number}</span>{driveVideos.length > 1 && <em className="ms-service-tile-count">{String((heroTileVideoIndices[index] % driveVideos.length) + 1).padStart(2, '0')} / {String(driveVideos.length).padStart(2, '0')}</em>}{!driveVideos.length&&<span className="ms-service-tile-sample">SAMPLE ON REQUEST</span>}<b>{card.title}</b><small>{card.note}</small>
                 </button>;
