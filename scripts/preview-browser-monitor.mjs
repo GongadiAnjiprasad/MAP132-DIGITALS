@@ -33,13 +33,33 @@ try {
     }));
 
     try {
-      const response = await page.goto(target, { waitUntil: 'load', timeout: 45000 });
+      let response;
+      // Cloudflare deployments can briefly serve HTML and its hashed chunks from
+      // different versions while the new deployment propagates. Retry the full
+      // navigation only when the app did not render or a local /assets file 404s.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) {
+          pageErrors.length = 0;
+          consoleErrors.length = 0;
+          failedRequests.length = 0;
+          httpErrors.length = 0;
+          await page.waitForTimeout(3000);
+        }
+        response = await page.goto(target, { waitUntil: 'load', timeout: 45000 });
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#root');
+          return Boolean(root?.childElementCount) && (root.innerText?.trim().length || 0) >= 40;
+        }, null, { timeout: 10000 }).catch(() => {});
+        const rootRendered = await page.evaluate(() => {
+          const root = document.querySelector('#root');
+          return Boolean(root?.childElementCount) && (root.innerText?.trim().length || 0) >= 40;
+        });
+        const asset404 = httpErrors.some(item => item.status === 404 && new URL(item.url).pathname.startsWith('/assets/'));
+        const assetRequestFailed = failedRequests.some(item => new URL(item.url).pathname.startsWith('/assets/'));
+        if (rootRendered && !asset404 && !assetRequestFailed) break;
+      }
       const headers = response?.headers() || {};
       const missingHeaders = requiredHeaders.filter(name => !headers[name]);
-      await page.waitForFunction(() => {
-        const root = document.querySelector('#root');
-        return Boolean(root?.childElementCount) && (root.innerText?.trim().length || 0) >= 40;
-      }, null, { timeout: 20000 }).catch(() => {});
       await page.evaluate(() => document.fonts?.ready);
       const details = await page.evaluate(() => {
         const root = document.querySelector('#root');

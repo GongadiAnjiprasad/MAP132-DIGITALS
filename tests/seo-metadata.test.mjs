@@ -6,7 +6,7 @@ test('homepage exposes MAP132 brand SEO metadata without hosting-provider brandi
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(html, /<title>MAP132 DIGITALS \| Cinematic Video Editing Studio<\/title>/);
-  assert.match(html, /name="description" content="MAP132 DIGITALS — cinematic video editing for trailers, wedding and birthday films, advertisements, AI services, Instagram Reels and YouTube content\."\s*\/>/);
+  assert.match(html, /name="description" content="MAP132 DIGITALS, founded by Anji Prasad Gongadi, edits trailers, films, ads and social videos across Andhra Pradesh, Telangana and Hyderabad\."\s*\/>/);
   assert.match(html, /property="og:title" content="MAP132 DIGITALS \| Cinematic Video Editing Studio"/);
   assert.match(html, /name="twitter:title" content="MAP132 DIGITALS \| Cinematic Video Editing Studio"/);
   assert.match(html, /name="application-name" content="MAP132 DIGITALS"/);
@@ -26,6 +26,15 @@ test('homepage structured data describes the website and its publisher organizat
   const organization = data['@graph'].find((entry) => entry['@type'] === 'Organization');
   const website = data['@graph'].find((entry) => entry['@type'] === 'WebSite');
   assert.equal(website.name, 'MAP132 DIGITALS');
+  assert.equal(organization.founder['@id'], 'https://map132-digitals.anji-gongadi.workers.dev/#anji-gongadi');
+  assert.deepEqual(organization.areaServed.map((area) => area.name), [
+    'Andhra Pradesh, India',
+    'Telangana, India',
+    'Hyderabad, Telangana, India'
+  ]);
+  const founder = data['@graph'].find((entry) => entry['@type'] === 'Person');
+  assert.equal(founder.name, 'Anji Prasad Gongadi');
+  assert.equal(founder.jobTitle, 'Founder');
   for (const alias of ['MAP 132 DIGITALS', 'MAP132 DIGITALS', 'MAP132', 'MAP 132', 'map132 digitals', 'map132digitals', 'MAP132-DIGITALS']) {
     assert.ok(organization.alternateName.includes(alias), `Organization alias should include ${alias}`);
     assert.ok(website.alternateName.includes(alias), `Website alias should include ${alias}`);

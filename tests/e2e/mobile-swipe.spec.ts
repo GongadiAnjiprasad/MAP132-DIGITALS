@@ -362,6 +362,7 @@ test('hero tile swipe cycles published videos within the same service without ch
   await page.goto('/');
   const track = page.locator('.ms-track');
   const tile = page.locator('.ms-service-tile[data-service-theme="cinematic"]');
+  await tile.scrollIntoViewIfNeeded();
   await expect(tile.locator('img')).toHaveAttribute('src', '/api/portfolio/poster/drive-trailer-one');
   await expect(tile.locator('.ms-service-tile-count')).toHaveText('01 / 02');
 

@@ -41,11 +41,11 @@ test('homepage keeps its existing production canonical URL and Google indexing d
   assert.match(html, /<meta name="robots" content="index, follow, max-image-preview:large"/);
 });
 
-test('homepage connects Anji Gongadi to MAP132 DIGITALS through Person structured data', () => {
+test('homepage connects Anji Prasad Gongadi to MAP132 DIGITALS through Person structured data', () => {
   const personNodes = graph['@graph'].filter((node) => node['@type'] === 'Person');
   assert.equal(personNodes.length, 1);
-  assert.equal(personNodes[0].name, 'Anji Gongadi');
-  assert.deepEqual(personNodes[0].alternateName, ['Anji.gongadi', 'anji.gongadi']);
+  assert.equal(personNodes[0].name, 'Anji Prasad Gongadi');
+  assert.deepEqual(personNodes[0].alternateName, ['Anji Gongadi', 'Anji.gongadi', 'anji.gongadi']);
   assert.equal(websiteNodes[0].creator['@id'], personNodes[0]['@id']);
   assert.equal(personNodes[0].url, 'https://map132-digitals.anji-gongadi.workers.dev/about/anji-gongadi');
 });

@@ -110,17 +110,20 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const [reviewCategory,setReviewCategory] = useState<'Website Experience'|'Video Editing Service'>('Video Editing Service');
   const reviewsFeedRef = useRef<HTMLElement | null>(null);
   useEffect(()=>{
-    let active=true;
+    let mounted=true;
     let started=false;
     let timer:number|null=null;
     let observer:IntersectionObserver|null=null;
     let idleHandle:number|null=null;
-    const refresh=()=>{if(!active||document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(active)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
-    const start=()=>{if(started||!active)return;started=true;refresh();timer=window.setInterval(refresh,30000);};
+    const refresh=()=>{if(!mounted||document.visibilityState==='hidden')return;api.get('/api/reviews').then(r=>{if(mounted)setPublicReviews(Array.isArray(r.data.reviews)?r.data.reviews:[]);}).catch(()=>{});};
+    const start=()=>{if(started||!mounted)return;started=true;refresh();timer=window.setInterval(refresh,30000);};
     const onFocus=()=>{if(started)refresh();};
     const feed=reviewsFeedRef.current;
     const scrollRoot=feed?.closest<HTMLElement>('.ms-page')||null;
-    if(feed&&'IntersectionObserver' in window){
+    // Keep Home reviews lazy-loaded for performance; Studio loads immediately
+    // when opened so its review panel never waits for the Home feed.
+    if(active===3)start();
+    else if(feed&&'IntersectionObserver' in window){
       observer=new IntersectionObserver(entries=>{
         if(entries.some(entry=>entry.isIntersecting)){start();observer?.disconnect();observer=null;}
       },{root:scrollRoot,rootMargin:'0px'});
@@ -130,8 +133,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     }
     document.addEventListener('visibilitychange',onFocus);
     window.addEventListener('focus',onFocus);
-    return()=>{active=false;observer?.disconnect();if(timer!==null)window.clearInterval(timer);if(idleHandle!==null)window.clearTimeout(idleHandle);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
-  },[]);
+    return()=>{mounted=false;observer?.disconnect();if(timer!==null)window.clearInterval(timer);if(idleHandle!==null)window.clearTimeout(idleHandle);document.removeEventListener('visibilitychange',onFocus);window.removeEventListener('focus',onFocus);};
+  },[active]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -468,8 +471,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
 
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
-            <h1>{p.headline || 'Every frame has a story.'}</h1>
-            <p className="ms-intro">{p.intro || 'Cinematic edits. Powerful stories. Visuals that stay with you.'}</p>
+            <h1>MAP132 DIGITALS – Cinematic Video Editing for Trailers, Films, Ads &amp; Social Media</h1>
+            <p className="ms-intro">MAP132 DIGITALS is a cinematic video-editing studio founded by Anji Prasad Gongadi, serving clients across Andhra Pradesh and Telangana, including Hyderabad. We create professional cinematic videos for trailers, films, advertisements, weddings and social media. {p.intro || 'Cinematic edits. Powerful stories. Visuals that stay with you.'}</p>
             <div className="ms-home-actions">
               <button type="button" className="ms-primary" onClick={() => goTo(1)}>Explore our work <ArrowRight size={16}/></button>
               <button type="button" className="ms-text-button" onClick={() => goTo(4)}>Start a project <ArrowRight size={15}/></button>
