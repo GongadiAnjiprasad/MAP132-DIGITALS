@@ -412,6 +412,7 @@ test('homepage live feedback cards include translation controls and the MAP132 r
   });
   await page.goto('/');
   const feed = page.getByRole('region', { name: 'Client feedback feed' });
+  await feed.scrollIntoViewIfNeeded();
   await expect(feed.getByText('Excellent video editing and storytelling.')).toBeVisible();
   await expect(feed.getByText('MAP132 DIGITALS RESPONSE')).toBeVisible();
   await expect(feed.getByText('We appreciate your feedback about the editing and storytelling.')).toBeVisible();
@@ -442,6 +443,7 @@ test('feedback translation shows the actual service error instead of a generic u
   }));
   await page.goto('/');
   const feed = page.getByRole('region', { name: 'Client feedback feed' });
+  await feed.scrollIntoViewIfNeeded();
   await feed.getByRole('button', { name: 'Translate to Telugu' }).click();
   await expect(feed.getByRole('status').getByText('Translation service is not available right now. Please try again later.')).toBeVisible();
 });
