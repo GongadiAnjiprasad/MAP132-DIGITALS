@@ -469,7 +469,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
             <h1>MAP132 DIGITALS – Cinematic Video Editing for Trailers, Films, Ads &amp; Social Media</h1>
-            <p className="ms-intro">MAP132 DIGITALS is a cinematic video-editing studio founded by Anji Gongadi, serving clients across Andhra Pradesh and Telangana, including Hyderabad. We create professional cinematic videos for trailers, films, advertisements, weddings and social media. {p.intro || 'Cinematic edits. Powerful stories. Visuals that stay with you.'}</p>
+            <p className="ms-intro">MAP132 DIGITALS is a cinematic video-editing studio founded by Anji Prasad Gongadi, serving clients across Andhra Pradesh and Telangana, including Hyderabad. We create professional cinematic videos for trailers, films, advertisements, weddings and social media. {p.intro || 'Cinematic edits. Powerful stories. Visuals that stay with you.'}</p>
             <div className="ms-home-actions">
               <button type="button" className="ms-primary" onClick={() => goTo(1)}>Explore our work <ArrowRight size={16}/></button>
               <button type="button" className="ms-text-button" onClick={() => goTo(4)}>Start a project <ArrowRight size={15}/></button>
