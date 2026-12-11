@@ -28,6 +28,7 @@
 | M17 | Routing / Application Bootstrap | `src/main.tsx`, `src/App.tsx`, `index.html`, hash routes `#admin` / `#workspace` | Load app; route between public site, protected admin and workspace; maintain route synchronisation |
 | M18 | QA / Build / Deployment | `tests/*`, `playwright.config.ts`, `package.json`, `.github/workflows/*`, `wrangler.toml` | Run unit/E2E tests; build; deploy Worker/assets; verify health and route behaviour; preserve release checkpoints |
 | M19 | Google Drive → Selected Work video sync | `src/modules/drive-portfolio/*`, existing My Drive OAuth/client, `worker/index.ts`, `src/HomeSlider.tsx` | Select one Drive folder; recursively sync supported videos; map categories; publish folder-owned records; sync on Admin Portfolio Manager open or on demand (no additional Cron); stream only published files with Range support |
+| M20 | 3D Production Hub | `public/3d-studio.html`, workspace navigation in `workspace.html` and its public mirror | Launch specialist character, rigging and animation tools; preview local GLB/glTF files without uploading; preserve external tool licence and capability boundaries; future native MAP132 modelling/rigging/rendering remains a separate build scope |
 
 ## 2. Current route map
 
