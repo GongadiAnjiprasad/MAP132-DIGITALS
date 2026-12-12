@@ -10,7 +10,7 @@ test('homepage exposes MAP132 brand SEO metadata without hosting-provider brandi
   assert.match(html, /property="og:title" content="MAP132 DIGITALS \| Cinematic Video Editing Studio"/);
   assert.match(html, /name="twitter:title" content="MAP132 DIGITALS \| Cinematic Video Editing Studio"/);
   assert.match(html, /name="application-name" content="MAP132 DIGITALS"/);
-  assert.doesNotMatch(html, /rel="icon"/);
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/);
   assert.doesNotMatch(app, /map132-favicon\.svg/);
   assert.match(html, /name="robots" content="index, follow/);
   assert.match(html, /rel="canonical" href="https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/"\s*\/>/);

@@ -31,11 +31,11 @@ test('font stylesheet is preloaded without a stock image request', () => {
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 
-test('website does not include a graphic logo or favicon', () => {
+test('website keeps graphic logos out of the page while providing the favicon', () => {
   const app=read('../src/App.tsx');
   const html=read('../index.html');
   assert.ok(!app.includes('map132-favicon.svg'));
-  assert.ok(!html.includes('rel="icon"'));
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/);
   assert.ok(!app.includes('<BrandLogo'));
 });
 
@@ -64,10 +64,10 @@ test('font CSS is non-blocking and LCP stylesheet is preloaded without stock ima
   assert.ok(!html.includes('https://images.unsplash.com'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
-test('HTML does not link a graphic favicon', () => {
+test('HTML links the standalone SVG favicon', () => {
   const html=read('../index.html');
   assert.ok(!html.includes('map132-favicon.svg'));
-  assert.ok(!html.includes('rel="icon"'));
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/);
 });
 
 test('Drive portfolio descriptions never expose raw folder paths', () => {
