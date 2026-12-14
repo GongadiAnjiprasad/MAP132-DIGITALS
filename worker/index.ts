@@ -3,7 +3,7 @@ import { FESTIVAL_CALENDAR, getIndiaDateKey } from '../src/modules/seasonal/fest
 import { createFeedbackResponse } from './feedback';
 import { clearMyDriveSession, getPublishedDriveAccessToken, handleMyDriveOAuth } from '../src/modules/my-drive-resource-manager/driveOAuth';
 import { handleMyDriveAssets } from './myDriveAssets';
-interface Env { AGENT_AI_ENABLED?: string; ASSETS: Fetcher; AGENT_QUEUE?: DurableObjectNamespace; MAP132_KV?: KVNamespace; MAP132_MEDIA?: R2Bucket; ADMIN_PASSWORD?: string; FREESOUND_API_KEY?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; GOOGLE_PICKER_API_KEY?: string; MY_DRIVE_SESSION_SECRET?: string; AI?: { run(model: string, inputs: Record<string, unknown>): Promise<{ image?: string; translated_text?: string; translations?: string[] }> }; }
+interface Env { THREE_D_BACKEND_URL?: string; THREE_D_ACCESS_CLIENT_ID?: string; THREE_D_ACCESS_CLIENT_SECRET?: string; AGENT_AI_ENABLED?: string; ASSETS: Fetcher; AGENT_QUEUE?: DurableObjectNamespace; MAP132_KV?: KVNamespace; MAP132_MEDIA?: R2Bucket; ADMIN_PASSWORD?: string; FREESOUND_API_KEY?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; GOOGLE_PICKER_API_KEY?: string; MY_DRIVE_SESSION_SECRET?: string; AI?: { run(model: string, inputs: Record<string, unknown>): Promise<{ image?: string; translated_text?: string; translations?: string[] }> }; }
 const DEFAULTS={profile:{name:'MAP132 DIGITALS',headline:'Every frame has a story.',intro:'Cinematic edits. Powerful stories. Visuals that stay with you.',about:'I turn raw footage into purposeful visual stories through thoughtful editing, rhythm, colour, motion and sound.',location:'India',seasonalEffect:'none',whatsapp:'',instagram:'',youtube:'',email:'',facebook:'',telegram:'',linkedin:''},skills:['Adobe Premiere Pro','After Effects','DaVinci Resolve','Cinematic Editing','Colour Grading','Motion Graphics','Sound Design','Storytelling'],items:[]};
 const json=(body:unknown,status=200,headers:HeadersInit={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...Object.fromEntries(new Headers(headers))}});
 const COOKIE='map132_admin';
@@ -202,7 +202,64 @@ async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
   return {status:queued.ok?'queued':'queue_error',evidence,queue:result};
 }
 
-async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;if(path.startsWith('/api/portfolio/poster/')&&method==='GET'){
+
+async function proxyThreeD(req:Request,env:Env,url:URL){
+  if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);
+  if(!env.THREE_D_BACKEND_URL||!env.THREE_D_ACCESS_CLIENT_ID||!env.THREE_D_ACCESS_CLIENT_SECRET){
+    return json({error:'3D production backend is not configured. Connect the Blender AI Agent service and Cloudflare Access service token first.'},503);
+  }
+  let base:URL;
+  try{base=new URL(env.THREE_D_BACKEND_URL);}catch{return json({error:'3D backend URL is invalid.'},503);}
+  if(base.protocol!=='https:'||base.username||base.password||base.search||base.hash||base.pathname!=='/'){
+    return json({error:'3D backend must be an HTTPS origin protected by Cloudflare Access.'},503);
+  }
+  const route=url.pathname.slice('/api/admin/3d'.length);
+  let upstreamPath='',expectedMethod='GET';
+  if(route==='/health'){upstreamPath='/health';}
+  else if(route==='/projects'){upstreamPath='/api/v1/projects';expectedMethod='POST';}
+  else if(route==='/jobs'){upstreamPath='/api/v1/jobs';expectedMethod='POST';}
+  else{
+    let match=route.match(/^\/jobs\/([a-zA-Z0-9_-]{1,128})$/);
+    if(match)upstreamPath='/api/v1/jobs/'+match[1];
+    else if((match=route.match(/^\/jobs\/([a-zA-Z0-9_-]{1,128})\/(artifacts|stream)$/)))upstreamPath='/api/v1/jobs/'+match[1]+'/'+match[2];
+    else if((match=route.match(/^\/jobs\/([a-zA-Z0-9_-]{1,128})\/(confirm|cancel)$/))){upstreamPath='/api/v1/jobs/'+match[1]+'/'+match[2];expectedMethod='POST';}
+    else if((match=route.match(/^\/artifacts\/([a-zA-Z0-9_-]{1,128})\/download$/)))upstreamPath='/api/v1/artifacts/'+match[1]+'/download';
+    else return json({error:'Unsupported 3D backend operation.'},404);
+  }
+  if(req.method!==expectedMethod)return json({error:'Method not allowed.'},405);
+  const headers=new Headers({
+    'Accept':req.headers.get('Accept')||'application/json',
+    'CF-Access-Client-Id':env.THREE_D_ACCESS_CLIENT_ID,
+    'CF-Access-Client-Secret':env.THREE_D_ACCESS_CLIENT_SECRET
+  });
+  for(const name of ['Range','If-None-Match','If-Range']){
+    const value=req.headers.get(name);if(value)headers.set(name,value);
+  }
+  let body:string|undefined;
+  if(expectedMethod==='POST'){
+    if(!(req.headers.get('Content-Type')||'').toLowerCase().includes('application/json'))return json({error:'JSON request body required.'},415);
+    body=await req.text();
+    if(body.length>16000)return json({error:'3D job request is too large.'},413);
+    try{JSON.parse(body);}catch{return json({error:'Invalid JSON request.'},400);}
+    headers.set('Content-Type','application/json');
+  }
+  const target=new URL(upstreamPath,base.origin);
+  target.search=url.search;
+  try{
+    const upstream=await fetch(target.toString(),{method:expectedMethod,headers,body,redirect:'manual'});
+    if(upstream.status>=300&&upstream.status<400)return json({error:'3D backend redirected unexpectedly; check its Cloudflare Access policy.'},502);
+    const responseHeaders=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    for(const name of ['Content-Type','Content-Length','Content-Disposition','ETag','Accept-Ranges','Content-Range']){
+      const value=upstream.headers.get(name);if(value)responseHeaders.set(name,value);
+    }
+    return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
+  }catch(error){
+    const message=error instanceof Error?error.message:'Network error';
+    return json({error:'Could not reach the protected 3D backend: '+message},502);
+  }
+}
+
+async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;if(path.startsWith('/api/admin/3d/'))return proxyThreeD(req,env,url);if(path.startsWith('/api/portfolio/poster/')&&method==='GET'){
  const fileId=path.slice('/api/portfolio/poster/'.length);
  if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
  const content=await read(env);
