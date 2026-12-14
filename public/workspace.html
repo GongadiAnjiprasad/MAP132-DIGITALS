@@ -368,11 +368,52 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </script>
 
 <script>
-(()=>{const button=document.getElementById('cineGenerate');if(!button)return;const status=document.getElementById('cineStatus'),meta=document.getElementById('cineJobMeta'),file=document.getElementById('cineReference'),prompt=document.getElementById('cinePrompt'),video=document.getElementById('cineOutput'),download=document.getElementById('cineDownload');let busy=false;
+(()=>{const button=document.getElementById('cineGenerate');if(!button)return;
+const status=document.getElementById('cineStatus'),meta=document.getElementById('cineJobMeta'),file=document.getElementById('cineReference'),prompt=document.getElementById('cinePrompt'),video=document.getElementById('cineOutput'),download=document.getElementById('cineDownload');let busy=false;
+const SPACE='https://lightricks-ltx-2-5.hf.space';
 const message=(text,error=false)=>{status.textContent=text;status.style.borderColor=error?'#b75b55':'#b58d4a55';};
-button.addEventListener('click',async()=>{if(busy)return;const image=file.files&&file.files[0],direction=prompt.value.trim();if(!image){message('Upload a character reference image first.',true);return;}if(!direction){message('Describe the action, setting and cinematic direction first.',true);return;}if(!['image/jpeg','image/png','image/webp'].includes(image.type)){message('Use a JPG, PNG or WebP image.',true);return;}busy=true;button.disabled=true;video.hidden=true;download.hidden=true;message('Uploading reference image to the free LTX-2.5 queue…');try{const form=new FormData();form.append('image',image,image.name);form.append('prompt',direction);const start=await fetch('/api/cinematic/jobs',{method:'POST',body:form,credentials:'same-origin'}),created=await start.json();if(!start.ok)throw new Error(created.error||'Could not submit generation.');meta.textContent='Job '+created.jobId+' · LTX-2.5 · 5 seconds';message('Request accepted. Waiting for free GPU queue…');let finished=false;for(let i=0;i<90&&!finished;i++){await new Promise(resolve=>setTimeout(resolve,5000));const response=await fetch('/api/cinematic/jobs/'+encodeURIComponent(created.jobId),{credentials:'same-origin'}),state=await response.json();if(!response.ok)throw new Error(state.error||'Could not check generation status.');if(state.status==='complete'){video.src=state.videoUrl;video.hidden=false;download.href=state.videoUrl;download.target='_blank';download.rel='noopener';download.textContent='Open / save generated 5-second MP4';download.hidden=false;message('LTX-2.5 generation complete. Inspect the actual clip below.');finished=true;}else if(state.status==='failed')throw new Error(state.error||'LTX generation failed.');else message('Free GPU queue: '+state.status+'. Waiting…');}if(!finished)message('The free queue is taking longer than expected. The job may still be running; check back later.',true);}catch(error){message(error instanceof Error?error.message:'Generation failed.',true);}finally{busy=false;button.disabled=false;}});
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function parseEvents(raw){return raw.split(/\\r?\\n\\r?\\n/).map(block=>({event:(block.match(/^event:\\s*(.+)$/m)||[])[1],data:(block.match(/^data:\\s*(.+)$/m)||[])[1]})).filter(item=>item.event);}
+button.addEventListener('click',async()=>{if(busy)return;const image=file.files&&file.files[0],direction=prompt.value.trim();if(!image){message('Upload a character reference image first.',true);return;}if(!direction){message('Describe the action, setting and cinematic direction first.',true);return;}if(!['image/jpeg','image/png','image/webp'].includes(image.type)){message('Use a JPG, PNG or WebP image.',true);return;}if(image.size<1||image.size>12*1024*1024){message('Reference image must be smaller than 12 MB.',true);return;}
+busy=true;button.disabled=true;video.pause();video.removeAttribute('src');video.load();video.hidden=true;download.hidden=true;meta.textContent='Connecting to public LTX-2.5 Space…';
+try{
+ message('Uploading your reference image directly to the public LTX-2.5 Space…');
+ const uploadForm=new FormData();uploadForm.append('files',image,image.name||'reference-image');
+ const uploadResponse=await fetch(SPACE+'/gradio_api/upload',{method:'POST',body:uploadForm});
+ if(!uploadResponse.ok)throw new Error('LTX image upload failed (HTTP '+uploadResponse.status+'). The public Space may be unavailable.');
+ const uploaded=await uploadResponse.json();if(!Array.isArray(uploaded)||typeof uploaded[0]!=='string')throw new Error('LTX did not return a valid image upload reference.');
+ message('Reference uploaded. Submitting a 5-second generation request…');
+ const runBody={data:[direction,{path:uploaded[0],meta:{_type:'gradio.FileData'}},832,1472,5,42,'conv',false,true,false]};
+ const start=await fetch(SPACE+'/gradio_api/call/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(runBody)});
+ const created=await start.json().catch(()=>null);
+ if(!start.ok||typeof created?.event_id!=='string')throw new Error('LTX rejected the request (HTTP '+start.status+'). Shared free GPU capacity or anonymous access may be unavailable.');
+ meta.textContent='LTX-2.5 job '+created.event_id+' · 5 seconds';
+ let finished=false;
+ for(let i=0;i<180&&!finished;i++){
+  await sleep(5000);
+  const response=await fetch(SPACE+'/gradio_api/call/run/'+encodeURIComponent(created.event_id));
+  const raw=await response.text();
+  if(!response.ok){message('LTX queue status temporarily unavailable (HTTP '+response.status+'). Retrying…');continue;}
+  const events=parseEvents(raw),failure=events.slice().reverse().find(item=>item.event==='error');
+  if(failure)throw new Error('LTX generation failed: '+String(failure.data||'Unknown model error').slice(0,350));
+  const complete=events.slice().reverse().find(item=>item.event==='complete');
+  if(!complete){message('Free GPU queue is processing your 5-second clip…');continue;}
+  let outputs;try{outputs=JSON.parse(complete.data||'[]');}catch{throw new Error('LTX returned an unreadable result.');}
+  const result=outputs?.[0],rawUrl=typeof result?.url==='string'?result.url:typeof result?.path==='string'?result.path:typeof result==='string'?result:'';
+  if(!rawUrl)throw new Error('LTX finished but did not return a playable video file.');
+  const videoUrl=new URL(rawUrl,SPACE).toString();
+  if(!videoUrl.startsWith(SPACE+'/')&&!videoUrl.startsWith(SPACE+'?')&&!videoUrl.startsWith('https://huggingface.co/'))throw new Error('LTX returned an unsupported video URL.');
+  video.src=videoUrl;video.hidden=false;download.href=videoUrl;download.target='_blank';download.rel='noopener';download.textContent='Open / save generated 5-second MP4';download.hidden=false;
+  message('LTX-2.5 returned a video. Play it below to verify the actual result.');finished=true;
+ }
+ if(!finished)message('The public free GPU queue is taking longer than 15 minutes. It may still be processing; try again later.',true);
+}catch(error){
+ const detail=error instanceof Error?error.message:'Generation failed.';
+ const cors=/fetch|network|load failed/i.test(detail)?' Browser connection to the public Space may be blocked by CORS or network policy.':'';
+ message(detail+cors,true);
+}finally{busy=false;button.disabled=false;}
+});
 })();
-</script>
 <script src="my-drive-resource-manager.js" defer></script>
 <!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
 <!-- MAP132 Telugu preview fix deploy trigger 2026-11-05 -->
