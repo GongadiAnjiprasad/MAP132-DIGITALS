@@ -1,85 +1,31 @@
-# MAP132 DIGITALS — Blender AI production integration
+# MAP132 DIGITALS — 3D cinematic production integration
 
-## Integrated upstream project
+## Editor Workspace production studio
 
-MAP132 connects to the existing [Blender AI Agent](https://github.com/ahmedsayed1911/Blender-AI-Agent) as a separate local-first production service. Its upstream repository contains a FastAPI job API, Blender bridge/add-on, generation and motion engines, visual review, and PNG/GLB/MP4 artifact delivery. The upstream project is licensed GPL-3.0; it is not copied into this repository.
+The Editor Workspace now embeds [Ara 3D Studio](https://github.com/olatunde85/3d-gen), an existing open-source browser-based 3D character and short-film production project. The embedded studio is served by the upstream host at `https://ara3dgen.com/studio/`; the MAP132 page provides an in-workspace frame and a direct-open fallback.
 
-This is an experimental procedural 3D pipeline, not a guarantee of feature-film / Hollywood asset quality. The upstream README explicitly says geometry and locomotion quality are still being improved. Blender/Cycles remains the actual renderer; the Three.js viewport in MAP132 is only a live preview.
+Ara's upstream README describes realistic human characters built from CC0 MakeHuman assets, automatic rigging, 261 animation clips, reusable sets, multi-character scenes, dialogue, subtitles, sound effects, music, and browser-side MP4 export. The Studio guide describes a film of up to five scenes, up to five characters in a scene, and up to 60 seconds per scene. It is an early-preview product, not a live-action renderer or a guarantee of photorealistic film-VFX quality.
 
-## MAP132 connection
+## What is and is not connected
 
-The Editor Workspace uses these authenticated same-origin proxy routes:
+- The old low-poly Three.js demo is hidden; it is not presented as a finished cinematic render.
+- The Ara Studio iframe is the active production workspace.
+- Ara Studio runs its film editing and MP4 export in the browser. It does not currently save its project or output into MAP132 My Drive automatically. Users must save the project/export from Ara Studio and then import the downloaded media into My Drive if they want it stored there.
+- The iframe is hosted on the upstream Ara domain, not self-hosted under MAP132. The direct-open link is provided if the browser or upstream security headers prevent embedding.
+- The older Blender AI Agent proxy remains an optional experimental backend scaffold only. It is not the active renderer for this workspace. Upstream Blender AI Agent documents its own geometry/locomotion quality as experimental and its default generation domains do not provide a complete photorealistic human-film pipeline.
 
-- `GET /api/admin/3d/health`
-- `POST /api/admin/3d/projects`
-- `POST /api/admin/3d/jobs`
-- `GET /api/admin/3d/jobs/{job_id}`
-- `GET /api/admin/3d/jobs/{job_id}/artifacts`
-- `GET /api/admin/3d/artifacts/{artifact_id}/download`
+## Licensing and costs
 
-The Cloudflare Worker requires a valid MAP132 admin session and forwards requests to an HTTPS origin protected by Cloudflare Access service-token authentication. The upstream FastAPI service itself documents that authentication and cloud deployment are out of scope, so do not expose port 8000 directly to the public internet.
+Ara 3D Gen's repository declares MIT for its code and CC0 for its MakeHuman base character data and documented motion-capture assets. Third-party assets, voices, music, sound effects, and any optional AI provider remain governed by their own licences and terms. Ara's documentation states that its built-in browser workflow does not require an API key for ordinary Studio editing/export; optional external AI/voice features require the user's own provider key and may consume that provider's allowance. MAP132 does not purchase or use paid credits.
 
-## Local Windows setup
+## Verification boundary
 
-Requirements from upstream: Python 3.11+, Blender 5.x, Node.js/npm, and Ollama. The upstream service is CPU/GPU intensive. Actual render time and quality depend on available memory, CPU/GPU, scene complexity, resolution, samples, and model size.
-
-1. Install Blender 5.x, Python 3.11+, Node.js, and Ollama.
-2. Clone the upstream project outside the MAP132 repository:
-
-   ```powershell
-   git clone https://github.com/ahmedsayed1911/Blender-AI-Agent.git C:\MAP132\Blender-AI-Agent
-   cd C:\MAP132\Blender-AI-Agent
-   python -m pip install -r requirements.txt
-   ```
-
-3. Create a local `.env` from `.env.example`. Keep it local; never commit it. Configure the Blender bridge and Ollama model names according to the upstream README and the models installed on the machine.
-4. Start the Blender bridge in a separate PowerShell window (replace the Blender executable path with the installed path):
-
-   ```powershell
-   $env:BAA_BLENDER_PORT="8770"
-   & "C:\Program Files\Blender Foundation\Blender 5.0\blender.exe" --background --factory-startup --python "C:\MAP132\Blender-AI-Agent\tests\blender\run_bridge_runtime.py"
-   ```
-
-5. Start the upstream API in another PowerShell window:
-
-   ```powershell
-   cd C:\MAP132\Blender-AI-Agent
-   $env:BAA_BLENDER_PORT="8770"
-   python -m uvicorn web_backend.app:create_app --factory --host 127.0.0.1 --port 8000
-   ```
-
-6. Verify locally at `http://127.0.0.1:8000/health`. A healthy response must report API, Blender worker, and Ollama availability. The project API uses a single-active-job local scheduler; it is not a distributed Flamenco render farm.
-
-## Secure remote connection to MAP132
-
-The MAP132 Worker cannot call a user's `localhost`. To connect the local machine without exposing an unauthenticated API:
-
-1. Create a Cloudflare Tunnel route to `http://127.0.0.1:8000`.
-2. Put a Cloudflare Access application in front of that hostname and require a Service Auth policy.
-3. Create an Access service token for that application.
-4. Add these Worker secrets to the MAP132 account (never put them in frontend code or Git):
-
-   ```powershell
-   npx wrangler secret put THREE_D_BACKEND_URL
-   npx wrangler secret put THREE_D_ACCESS_CLIENT_ID
-   npx wrangler secret put THREE_D_ACCESS_CLIENT_SECRET
-   ```
-
-   Set `THREE_D_BACKEND_URL` to the HTTPS origin only, for example `https://render-api.your-domain.example` (no path or trailing slash). Enter the service-token client ID and secret when prompted.
-
-5. Keep the Blender bridge bound to `127.0.0.1`; do not expose its TCP port. Only the FastAPI HTTP service should be reachable through the Access-protected tunnel.
-
-The Worker proxy intentionally returns HTTP 503 until all three secrets exist. This prevents the UI from pretending that a renderer is connected.
-
-## Output validation
-
-A successful UI render is not inferred from a button click. The workspace waits for a terminal backend job state, requests the job artifact list, and only reveals the video player/download link when an MP4 artifact ID is returned. A failed job or missing MP4 remains a visible failure.
-
-The upstream API supports `mp4_animation`, `glb_model`, `png_preview`, and metadata outputs. Its API uses an in-process FIFO scheduler with one active Blender job; Redis/Celery, authentication, cloud deployment, and distributed recovery are outside its current scope. Flamenco is therefore not claimed as connected in this first integration.
+Static source checks can verify that the correct upstream Studio URL is embedded and that the former demo is hidden. A successful iframe load and a real MP4 export must still be checked in the deployed preview on a browser/device. No claim of completed end-to-end rendering is made until a real project is rendered and its MP4 is played back successfully.
 
 ## References
 
-- [Upstream Blender AI Agent](https://github.com/ahmedsayed1911/Blender-AI-Agent)
-- [Upstream backend API contract](https://github.com/ahmedsayed1911/Blender-AI-Agent/blob/main/docs/backend_api.md)
-- [Blender background rendering manual](https://docs.blender.org/manual/en/latest/advanced/command_line/render.html)
-- [Blender free/open-source and Cycles overview](https://www.blender.org/)
+- [Ara 3D Gen source and licence](https://github.com/olatunde85/3d-gen)
+- [Ara Studio feature and workflow guide](https://github.com/olatunde85/3d-gen/blob/main/docs/studio.md)
+- [Ara Studio live application](https://ara3dgen.com/studio/)
+- [Ara self-hosting guide](https://github.com/olatunde85/3d-gen/blob/main/docs/self-hosting.md)
+- [Blender AI Agent experimental backend](https://github.com/ahmedsayed1911/Blender-AI-Agent)
