@@ -53,10 +53,10 @@ test('both Editor Workspace HTML copies stay byte-identical and preserve My Driv
 
 test('3D integration documents the experimental upstream boundary and secure setup', () => {
   const docs = read('../docs/3d-production-integration.md');
-  assert.ok(docs.includes('GPL-3.0'));
-  assert.ok(docs.includes('experimental procedural 3D pipeline'));
-  assert.ok(docs.includes('Cloudflare Access'));
-  assert.ok(docs.includes('Flamenco is therefore not claimed as connected'));
+  assert.ok(docs.includes('Ara 3D Studio'));
+  assert.ok(docs.includes('not self-hosted under MAP132'));
+  assert.ok(docs.includes('up to five scenes'));
+  assert.ok(docs.includes('does not currently save its project or output into MAP132 My Drive automatically'));
 });
 
 test('Editor Workspace embeds Ara 3D Studio and hides the non-production demo', () => {
