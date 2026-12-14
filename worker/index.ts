@@ -202,7 +202,60 @@ async function runAutonomousWebsiteMonitor(env:Env,scheduledAt:number){
   return {status:queued.ok?'queued':'queue_error',evidence,queue:result};
 }
 
-async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;if(path.startsWith('/api/portfolio/poster/')&&method==='GET'){
+
+const LTX_SPACE='https://lightricks-ltx-2-5.hf.space';
+async function handleCinematicApi(req:Request,env:Env,path:string,method:string){
+ if(!path.startsWith('/api/cinematic/'))return null;
+ if(!await validSession(req,env))return json({error:'MAP132 admin login required.'},401);
+ if(!env.MAP132_KV)return json({error:'Cinematic jobs require the configured MAP132 KV binding.'},503);
+ if(path==='/api/cinematic/jobs'&&method==='POST'){
+  let form:FormData;try{form=await req.formData();}catch{return json({error:'Send the reference image as multipart form data.'},400);}
+  const image=form.get('image'),prompt=String(form.get('prompt')||'').trim();
+  if(!(image instanceof File))return json({error:'A reference image is required.'},400);
+  if(!['image/jpeg','image/png','image/webp'].includes(image.type))return json({error:'Use a JPG, PNG or WebP reference image.'},415);
+  if(image.size<1||image.size>12*1024*1024)return json({error:'Reference image must be smaller than 12 MB.'},413);
+  if(!prompt)return json({error:'Add a film direction before generation.'},400);
+  if(prompt.length>4000)return json({error:'Film direction is too long (maximum 4,000 characters).'},400);
+  const uploadForm=new FormData();uploadForm.append('files',image,image.name||'reference-image');
+  let uploadResponse:Response;try{uploadResponse=await fetch(LTX_SPACE+'/gradio_api/upload',{method:'POST',body:uploadForm,signal:AbortSignal.timeout(45000)});}catch{return json({error:'The free LTX queue is not reachable right now. Try again later.'},503);}
+  if(!uploadResponse.ok)return json({error:'LTX image upload failed ('+uploadResponse.status+'). The free Space may be busy.'},502);
+  const uploaded=await uploadResponse.json().catch(()=>null);
+  if(!Array.isArray(uploaded)||typeof uploaded[0]!=='string')return json({error:'LTX did not return a valid uploaded-image reference.'},502);
+  const runBody={data:[prompt,{path:uploaded[0],meta:{_type:'gradio.FileData'}},832,1472,5,0,'conv',false,true,false]};
+  let runResponse:Response;try{runResponse=await fetch(LTX_SPACE+'/gradio_api/call/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(runBody),signal:AbortSignal.timeout(30000)});}catch{return json({error:'LTX did not accept the generation request. No video was generated.'},503);}
+  const runData=await runResponse.json().catch(()=>null);
+  if(!runResponse.ok||typeof runData?.event_id!=='string')return json({error:'LTX rejected the generation request ('+runResponse.status+'). Free GPU capacity or model access may be unavailable.'},502);
+  const id=crypto.randomUUID();
+  await env.MAP132_KV.put('cinematic/job/'+id,JSON.stringify({id,eventId:runData.event_id,status:'queued',createdAt:new Date().toISOString(),prompt}),{expirationTtl:21600});
+  return json({jobId:id,status:'queued',clipSeconds:5,model:'LTX-2.5'});
+ }
+ const match=path.match(/^\/api\/cinematic\/jobs\/([0-9a-f-]{36})$/);
+ if(match&&method==='GET'){
+  const record=await env.MAP132_KV.get('cinematic/job/'+match[1]);
+  if(!record)return json({error:'Generation job not found or expired.'},404);
+  let job:any;try{job=JSON.parse(record);}catch{return json({error:'Stored generation job is invalid.'},500);}
+  if(job.status==='complete')return json({jobId:job.id,status:'complete',videoUrl:job.videoUrl,seed:job.seed,details:job.details});
+  if(job.status==='failed')return json({jobId:job.id,status:'failed',error:job.error});
+  let response:Response;try{response=await fetch(LTX_SPACE+'/gradio_api/call/run/'+encodeURIComponent(job.eventId),{signal:AbortSignal.timeout(25000)});}catch{return json({jobId:job.id,status:'processing'});}
+  if(!response.ok)return json({jobId:job.id,status:'processing',note:'LTX queue status is temporarily unavailable.'});
+  const raw=await response.text();
+  const events=raw.split('\n\n').map(block=>({event:(block.match(/^event:\s*(.+)$/m)||[])[1],data:(block.match(/^data:\s*(.+)$/m)||[])[1]}));
+  const failure=events.slice().reverse().find(item=>item.event==='error');
+  if(failure){job.status='failed';job.error=String(failure.data||'LTX generation failed.').slice(0,500);await env.MAP132_KV.put('cinematic/job/'+job.id,JSON.stringify(job),{expirationTtl:21600});return json({jobId:job.id,status:'failed',error:job.error});}
+  const complete=events.slice().reverse().find(item=>item.event==='complete');
+  if(!complete)return json({jobId:job.id,status:'processing'});
+  let outputs:any;try{outputs=JSON.parse(complete.data||'[]');}catch{return json({jobId:job.id,status:'processing'});}
+  const video=outputs?.[0],rawUrl=typeof video?.url==='string'?video.url:typeof video==='string'?video:'',url=rawUrl?new URL(rawUrl,LTX_SPACE).toString():'';
+  if(!url){job.status='failed';job.error='LTX completed without returning a playable video URL.';await env.MAP132_KV.put('cinematic/job/'+job.id,JSON.stringify(job),{expirationTtl:21600});return json({jobId:job.id,status:'failed',error:job.error});}
+  let safe:URL;try{safe=new URL(url);}catch{return json({jobId:job.id,status:'failed',error:'LTX returned an invalid video URL.'},502);}
+  if(safe.protocol!=='https:'||!(safe.hostname==='huggingface.co'||safe.hostname.endsWith('.hf.space')||safe.hostname.endsWith('.hf.co')))return json({jobId:job.id,status:'failed',error:'LTX returned an unsupported video host.'},502);
+  job.status='complete';job.videoUrl=safe.toString();job.seed=outputs?.[2];job.details=outputs?.[3];await env.MAP132_KV.put('cinematic/job/'+job.id,JSON.stringify(job),{expirationTtl:21600});
+  return json({jobId:job.id,status:'complete',videoUrl:job.videoUrl,seed:job.seed,details:job.details});
+ }
+ return json({error:'Unsupported cinematic API route.'},404);
+}
+
+async function api(req:Request,env:Env){const url=new URL(req.url),path=url.pathname,method=req.method;const cinematic=await handleCinematicApi(req,env,path,method);if(cinematic)return cinematic;if(path.startsWith('/api/portfolio/poster/')&&method==='GET'){
  const fileId=path.slice('/api/portfolio/poster/'.length);
  if(!/^[a-zA-Z0-9_-]{1,256}$/.test(fileId))return json({error:'Invalid portfolio video ID.'},400);
  const content=await read(env);
