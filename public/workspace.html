@@ -343,6 +343,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:1050px){.editor-studio{grid-template-columns:210px minmax(0,1fr)}.editor-right{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.editor-right .editor-brandline{grid-column:1/-1}}
 @media(max-width:700px){.editor-studio{grid-template-columns:1fr;gap:10px}.editor-left{order:2}.editor-center{order:1}.editor-right{order:3;grid-column:auto;display:block}.editor-preview{min-height:260px}.editor-toolbar{align-items:flex-start}.editor-actions{width:100%}.editor-actions .editor-btn{flex:1}.editor-track{grid-template-columns:58px 1fr}.editor-tabs{gap:10px}.editor-brandline{padding-bottom:10px}}
 
+
+/* Real WebGL 3D viewport — replaces the former CSS illustration */
+.editor-webgl-preview{display:block!important;min-height:420px;background:#070d19!important;isolation:isolate}
+.editor-webgl-preview:before{z-index:1;pointer-events:none}
+.editor-webgl-preview #editor3DCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:pan-y}
+.editor-webgl-preview .editor-preview-badge,.editor-webgl-preview .editor-preview-caption,.editor-webgl-preview .editor-preview-controls{z-index:3}
+.editor-webgl-loading{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 14px;border:1px solid #e8c77a66;border-radius:8px;background:#090d17dd;color:#f5dca7;font-size:10px;letter-spacing:.12em;text-align:center;pointer-events:none}
+.editor-webgl-loading.ready{display:none}.editor-webgl-loading.error{max-width:85%;line-height:1.6;color:#ffd2a6;border-color:#d98a55}
+.editor-preview-caption{pointer-events:none}
+@media(max-width:700px){.editor-webgl-preview{min-height:320px}}
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <nav class="workspace-page-nav" aria-label="Workspace pages">
  <a class="workspace-page-brand" href="?workspacePage=home" data-workspace-link="home">MAP<span>132</span> <small>DIGITALS</small></a>
@@ -356,7 +366,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  
  <section class="editor-studio" aria-label="MAP132 AI video editor workspace">
   <aside class="editor-panel editor-left">
-   <div class="editor-brandline"><strong>✦ AI PRODUCTION AGENTS</strong><span class="editor-online">Ready UI</span></div>
+   <div class="editor-brandline"><strong>✦ PRODUCTION TOOLS</strong><span class="editor-online" style="color:#7dc8ff">3D preview active</span></div>
    <div class="editor-label">AI tools</div>
    <div class="editor-agent"><span class="editor-agent-icon">✧</span><span><b>Create with AI</b><small>Blender Agent · Scene prompt</small></span></div>
    <div class="editor-agent"><span class="editor-agent-icon">✦</span><span><b>Animate scene</b><small>Rigging · Motion · Camera</small></span></div>
@@ -365,20 +375,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    <div class="editor-label">Project explorer</div>
    <div class="editor-project active">▣ Epic Fantasy Adventure <small>5 scenes · 24 assets · Demo project</small></div>
    <div class="editor-project">▸ Scenes & storyboards</div><div class="editor-project">▸ Media assets</div><div class="editor-project">▸ Audio library</div>
-   <div class="editor-open-source"><b>OPEN-SOURCE WORKFLOW</b><br>Blender · Three.js · Flamenco<br>FFmpeg · Ollama<br><span style="color:#8dd7b8">Integration status: not connected</span></div>
+   <div class="editor-open-source"><b>OPEN-SOURCE WORKFLOW</b><br>Blender · Three.js · Flamenco<br>FFmpeg · Ollama<br><span style="color:#8dd7b8">Blender render worker: not connected</span></div>
   </aside>
   <section class="editor-center">
    <div class="editor-toolbar"><div><div class="editor-project-title">▣ Epic Fantasy Adventure</div><small style="color:#9da7b5">Untitled demo · 15 seconds</small></div><div class="editor-actions"><button class="editor-btn" type="button" data-editor-action="new">＋ New project</button><button class="editor-btn blue" type="button" data-editor-action="preview">▶ Preview</button><button class="editor-btn purple" type="button" data-editor-action="render">▣ Render</button><button class="editor-btn gold" type="button" data-editor-action="export">⇩ Export</button></div></div>
-   <div class="editor-preview" role="img" aria-label="Illustrative fantasy scene preview mockup"><div class="editor-sky"><div class="editor-moon"></div><div class="editor-mountain"></div><div class="editor-mountain two"></div><div class="editor-castle"></div><div class="editor-hero-silhouette"></div></div><span class="editor-preview-badge">PREVIEW MOCKUP · 1080p</span><span class="editor-preview-caption">Epic Fantasy · Scene 01</span><div class="editor-preview-controls"><button type="button" class="editor-btn" data-editor-action="play">▶</button><span>00:00</span><input aria-label="Preview position" type="range" min="0" max="15" value="0"><span>00:15</span><button type="button" class="editor-btn" data-editor-action="fullscreen">⛶</button></div></div>
+   <div class="editor-preview editor-webgl-preview" id="editor3DViewport" aria-label="Interactive real-time Three.js 3D cinematic scene"><canvas id="editor3DCanvas" aria-label="Rendered 3D fantasy environment with castle, mountains, moon, lighting and animated character"></canvas><div class="editor-webgl-loading" id="editor3DStatus">INITIALIZING REAL-TIME 3D VIEWPORT…</div><span class="editor-preview-badge" id="editorPreviewBadge">THREE.JS · LIVE 3D VIEWPORT</span><span class="editor-preview-caption">EPIC FANTASY · SCENE 01</span><div class="editor-preview-controls"><button type="button" class="editor-btn" data-editor-action="play" aria-label="Play or pause 3D scene">▶</button><span id="editorCurrentTime">00:00</span><input id="editorSceneScrub" aria-label="Preview timeline position" type="range" min="0" max="15" step="0.1" value="0"><span>00:15</span><button type="button" class="editor-btn" data-editor-action="fullscreen" aria-label="Fullscreen 3D viewport">⛶</button></div></div>
    <div class="editor-timeline"><div class="editor-tabs" role="tablist" aria-label="Editor panels"><button class="editor-tab active" type="button" data-editor-tab="timeline">▤ Timeline</button><button class="editor-tab" type="button" data-editor-tab="storyboard">▧ Storyboard</button><button class="editor-tab" type="button" data-editor-tab="audio">♫ Audio</button><button class="editor-tab" type="button" data-editor-tab="effects">✧ Effects</button><button class="editor-tab" type="button" data-editor-tab="transitions">⇄ Transitions</button></div><div class="editor-track"><span>Video 1</span><div class="editor-trackbar"><i class="editor-clip"></i><i class="editor-clip"></i><i class="editor-clip"></i><i class="editor-clip"></i></div></div><div class="editor-track"><span>Titles</span><div class="editor-title-track">T &nbsp; Epic Fantasy Adventure</div></div><div class="editor-track"><span>Audio 1</span><div class="editor-audio"></div></div><div class="editor-track"><span>Music</span><div class="editor-audio" style="background:repeating-linear-gradient(90deg,#286bb8 0 2px,#17467f 2px 4px)"></div></div></div>
   </section>
-  <aside class="editor-panel editor-right"><div class="editor-brandline"><strong>◉ BLENDER SETTINGS</strong><span style="font-size:10px;color:#9da7b5">Preview controls</span></div>
+  <aside class="editor-panel editor-right"><div class="editor-brandline"><strong>◉ BLENDER SETTINGS</strong><span style="font-size:10px;color:#9da7b5">Render configuration</span></div>
    <div class="editor-setting-title">Render engine</div><select class="editor-select" aria-label="Render engine"><option>Cycles · Final quality</option><option>EEVEE · Fast preview</option></select>
    <div class="editor-setting-title">Quality preset</div><select class="editor-select" aria-label="Quality preset"><option>High quality</option><option>Production quality</option><option>Draft preview</option></select>
    <div class="editor-setting-title">Resolution</div><select class="editor-select" aria-label="Output resolution"><option>1920 × 1080 · Full HD</option><option>3840 × 2160 · 4K UHD</option><option>1080 × 1920 · Vertical</option></select>
    <div class="editor-setting-title">Samples <span id="editorSampleValue">256</span></div><input type="range" min="16" max="1024" step="16" value="256" id="editorSamples" style="width:100%;accent-color:#e8c77a" aria-label="Render samples">
    <label class="editor-toggle-row">Denoising <input class="editor-switch" type="checkbox" checked></label><label class="editor-toggle-row">Motion blur <input class="editor-switch" type="checkbox" checked></label><label class="editor-toggle-row">HDR output <input class="editor-switch" type="checkbox"></label>
-   <div class="editor-render-status"><strong>Render queue</strong><br><span class="editor-status-pill">Awaiting renderer connection</span><p class="editor-setting-note">Blender Agent, Flamenco and FFmpeg are not connected yet. Render actions remain in preview mode until backend setup is completed.</p></div>
+   <div class="editor-render-status"><strong>Render queue</strong><br><span class="editor-status-pill">3D VIEWPORT ACTIVE · RENDER WORKER OFFLINE</span><p class="editor-setting-note">The viewport now renders a real interactive 3D scene in WebGL. Final Blender/Cycles rendering and MP4 export require a separately hosted Blender worker; no fake render jobs are shown.</p></div>
   </aside>
  </section><div class="editor-toast" id="editorToast" role="status" aria-live="polite"></div>
 
@@ -414,7 +424,130 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 (()=>{const root=document.querySelector('.editor-studio');if(!root)return;const toast=document.getElementById('editorToast');let toastTimer;const say=(message)=>{toast.textContent=message;toast.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.display='none',3200)};root.addEventListener('click',event=>{const action=event.target.closest('[data-editor-action]');if(action){const name=action.dataset.editorAction;if(name==='fullscreen'){const preview=root.querySelector('.editor-preview');if(preview.requestFullscreen)preview.requestFullscreen();else say('Fullscreen is not supported in this browser.');return}if(name==='play'){say('Preview mockup only — video rendering is not connected yet.');return}say(name==='new'?'Project creation will be connected in the next integration phase.':name==='preview'?'This is a visual preview. The 3D preview engine is not connected yet.':name==='render'?'Renderer not connected. No render job was submitted.':'Export is unavailable until a rendered video exists.');return}const tab=event.target.closest('[data-editor-tab]');if(tab){root.querySelectorAll('[data-editor-tab]').forEach(item=>item.classList.toggle('active',item===tab));say(tab.textContent.trim()+' panel selected. Timeline data is currently a visual demo.')}});const slider=document.getElementById('editorSamples');slider?.addEventListener('input',()=>document.getElementById('editorSampleValue').textContent=slider.value)})();
 
-</script><script src="my-drive-resource-manager.js" defer></script>
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+
+(()=>{
+ const root=document.getElementById('editor3DViewport');
+ const canvas=document.getElementById('editor3DCanvas');
+ const status=document.getElementById('editor3DStatus');
+ if(!root||!canvas||!status)return;
+ const showError=(message)=>{status.textContent=message;status.classList.add('error');};
+ let renderer;
+ try{
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ }catch(error){showError('WebGL is unavailable in this browser/device. Try a WebGL-enabled browser.');return;}
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+ renderer.setSize(root.clientWidth,root.clientHeight,false);
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.15;
+ const scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x101a30);
+ scene.fog=new THREE.FogExp2(0x182238,0.012);
+ const camera=new THREE.PerspectiveCamera(43,root.clientWidth/root.clientHeight,.1,240);
+ camera.position.set(17,11,25);
+ const hemi=new THREE.HemisphereLight(0x9bbbe8,0x251b24,1.35);scene.add(hemi);
+ const moonLight=new THREE.DirectionalLight(0x9bbcff,2.8);moonLight.position.set(-10,18,8);moonLight.castShadow=true;moonLight.shadow.mapSize.set(2048,2048);moonLight.shadow.camera.left=-35;moonLight.shadow.camera.right=35;moonLight.shadow.camera.top=35;moonLight.shadow.camera.bottom=-35;scene.add(moonLight);
+ const warm=new THREE.PointLight(0xffa35d,95,30,2);warm.position.set(1,4,2);scene.add(warm);
+ const gold=new THREE.MeshStandardMaterial({color:0x9b7448,roughness:.78,metalness:.18});
+ const darkStone=new THREE.MeshStandardMaterial({color:0x29354a,roughness:.93});
+ const litStone=new THREE.MeshStandardMaterial({color:0x6e5a50,roughness:.84});
+ const groundMat=new THREE.MeshStandardMaterial({color:0x172235,roughness:1});
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.35;ground.receiveShadow=true;scene.add(ground);
+ const addMesh=(geo,mat,x,y,z,sx=1,sy=1,sz=1,rot=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;};
+ // Layered rocky ridgelines create real parallax and depth in the camera.
+ for(let i=0;i<13;i++){
+  const x=-33+i*5.5,depth=-22-(i%3)*5,height=7+(i*7%13);
+  addMesh(new THREE.ConeGeometry(5.5,height,6),i%2?darkStone:litStone,x,height/2-.2,depth,1,1,1,(i%4)*.3);
+ }
+ for(let i=0;i<8;i++){
+  const x=-31+i*9,height=5+(i*11%10);
+  addMesh(new THREE.ConeGeometry(7,height,5),darkStone,x,height/2-.2,-39,1,1,1,i*.22);
+ }
+ // Fortress walls, towers, parapets and conical roofs.
+ addMesh(new THREE.BoxGeometry(15,5,5),litStone,0,2.2,-10);
+ addMesh(new THREE.BoxGeometry(12,4,4),gold,0,6.3,-10);
+ for(const x of [-7,-3.5,0,3.5,7]) addMesh(new THREE.BoxGeometry(.32,1.2,5.1),gold,x,7.2,-10);
+ for(const x of [-7.3,7.3]){
+  addMesh(new THREE.CylinderGeometry(1.25,1.55,10,8),darkStone,x,5,-10);
+  addMesh(new THREE.ConeGeometry(1.65,3.2,8),gold,x,11.4,-10);
+  addMesh(new THREE.CylinderGeometry(.24,.24,2.2,8),litStone,x,12.6,-10);
+ }
+ const keep=addMesh(new THREE.BoxGeometry(5.8,11,5.2),litStone,0,7,-13);
+ addMesh(new THREE.ConeGeometry(4.2,5,4),darkStone,0,15,-13,1,1,1,Math.PI/4);
+ addMesh(new THREE.BoxGeometry(1.25,3.3,.25),new THREE.MeshStandardMaterial({color:0x211a23,emissive:0xff9a48,emissiveIntensity:1.5}),0,5.2,-10.25);
+ // Foreground stone bridge and broken pillars.
+ addMesh(new THREE.BoxGeometry(19,.8,5),darkStone,0,.1,1);
+ for(let i=0;i<7;i++){const x=-10+i*3.3;addMesh(new THREE.BoxGeometry(.45,2.2,.5),gold,x,1.2,2.7);}
+ for(const [x,z,h] of [[-13,4,5],[12,2,7],[-18,-7,9],[17,-12,6]]) addMesh(new THREE.CylinderGeometry(.7,.9,h,7),darkStone,x,h/2-.2,z);
+ // Hero figure: body, head, shoulders, limbs and a flowing cape.
+ const hero=new THREE.Group();hero.position.set(-5,0,5);scene.add(hero);
+ const bodyMat=new THREE.MeshStandardMaterial({color:0x27334c,roughness:.58,metalness:.15});
+ const capeMat=new THREE.MeshStandardMaterial({color:0x8d263c,roughness:.66,side:THREE.DoubleSide});
+ const skin=new THREE.MeshStandardMaterial({color:0xb88769,roughness:.72});
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.52,1.45,5,9),bodyMat);torso.position.y=2.05;torso.castShadow=true;hero.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.43,18,14),skin);head.position.y=3.25;head.castShadow=true;hero.add(head);
+ const cape=new THREE.Mesh(new THREE.PlaneGeometry(2.2,3.3,8,10),capeMat);cape.position.set(0,2.1,-.72);cape.rotation.x=-.08;cape.castShadow=true;hero.add(cape);
+ for(const side of [-1,1]){
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.85,4,8),bodyMat);arm.position.set(side*.66,2.15,0);arm.rotation.z=side*-.25;hero.add(arm);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.9,4,8),darkStone);leg.position.set(side*.25,.65,0);hero.add(leg);
+ }
+ const sword=new THREE.Mesh(new THREE.BoxGeometry(.09,2.3,.16),gold);sword.position.set(1.05,2.2,.1);sword.rotation.z=-.16;hero.add(sword);
+ // Moon and a field of distant stars.
+ const moon=new THREE.Mesh(new THREE.SphereGeometry(2.5,32,24),new THREE.MeshStandardMaterial({color:0xe9d8b4,emissive:0x7d6545,emissiveIntensity:.45,roughness:.9}));moon.position.set(14,18,-42);scene.add(moon);
+ const starGeo=new THREE.BufferGeometry(),starPositions=[];
+ for(let i=0;i<420;i++){starPositions.push((Math.random()-.5)*120,Math.random()*55+4,-55-Math.random()*45);}
+ starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
+ const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffe7c1,size:.19,sizeAttenuation:true}));scene.add(stars);
+ // Torches have actual emissive meshes and point lights.
+ for(const x of [-8,8]){
+  const flame=addMesh(new THREE.SphereGeometry(.23,10,8),new THREE.MeshBasicMaterial({color:0xffa34d}),x,2.6,2.7,1,1.8,1);
+  const light=new THREE.PointLight(0xff9a48,24,13,2);light.position.set(x,2.9,2.7);scene.add(light);
+ }
+ const clock=new THREE.Clock();
+ let playing=true,elapsed=0,dragging=false,lastX=0,lastY=0,yaw=0,pitch=0;
+ const duration=15, scrub=document.getElementById('editorSceneScrub'),timeLabel=document.getElementById('editorCurrentTime'),playButton=root.querySelector('[data-editor-action="play"]');
+ const updateTime=(v)=>{elapsed=Math.max(0,Math.min(duration,v));if(scrub)scrub.value=String(elapsed);if(timeLabel){const sec=Math.floor(elapsed);timeLabel.textContent='00:'+String(sec).padStart(2,'0');}};
+ scrub?.addEventListener('input',()=>updateTime(Number(scrub.value)));
+ root.addEventListener('pointerdown',e=>{if(e.target===canvas){dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture?.(e.pointerId);}});
+ root.addEventListener('pointermove',e=>{if(!dragging)return;yaw+=(e.clientX-lastX)*.004;pitch=Math.max(-.28,Math.min(.35,pitch+(e.clientY-lastY)*.002));lastX=e.clientX;lastY=e.clientY;});
+ root.addEventListener('pointerup',()=>dragging=false);root.addEventListener('pointercancel',()=>dragging=false);
+ const resize=()=>{const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+ const ro=new ResizeObserver(resize);ro.observe(root);
+ const render=()=>{
+  requestAnimationFrame(render);
+  const dt=Math.min(clock.getDelta(),.05);
+  if(playing){elapsed=(elapsed+dt)%duration;updateTime(elapsed);}
+  const t=elapsed/duration;
+  hero.position.x=-5+Math.sin(t*Math.PI*2)*.8;
+  hero.rotation.y=Math.sin(t*Math.PI*2)*.12;
+  cape.rotation.y=Math.sin(t*Math.PI*4)*.12;
+  warm.intensity=88+Math.sin(elapsed*5)*9;
+  camera.position.x=17+Math.sin(t*Math.PI*2)*1.4+ yaw*5;
+  camera.position.y=11+pitch*5;
+  camera.position.z=25-Math.sin(t*Math.PI*2)*1.8;
+  camera.lookAt(0,5,-9);
+  renderer.render(scene,camera);
+ };
+ status.classList.add('ready');
+ if(playButton)playButton.textContent='Ⅱ';
+ root.addEventListener('click',event=>{
+  const action=event.target.closest('[data-editor-action]');if(!action)return;
+  const name=action.dataset.editorAction;
+  if(name==='play'){playing=!playing;action.textContent=playing?'Ⅱ':'▶';}
+  if(name==='preview'){playing=true;if(playButton)playButton.textContent='Ⅱ';}
+  if(name==='fullscreen'){if(root.requestFullscreen)root.requestFullscreen();}
+  if(name==='render'||name==='export'){const toast=document.getElementById('editorToast');if(toast){toast.textContent='Blender render worker is not connected. The live 3D viewport is active; final video render/export is not yet available.';toast.style.display='block';}}
+ },true);
+ render();
+})();
+</script>
+
+<script src="my-drive-resource-manager.js" defer></script>
 <!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
 <!-- MAP132 Telugu preview fix deploy trigger 2026-11-05 -->
 </body></html>
