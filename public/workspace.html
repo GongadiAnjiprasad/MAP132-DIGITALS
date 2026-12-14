@@ -537,6 +537,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
  if(playButton)playButton.textContent='Ⅱ';
  root.addEventListener('click',event=>{
   const action=event.target.closest('[data-editor-action]');if(!action)return;
+  event.stopPropagation();
   const name=action.dataset.editorAction;
   if(name==='play'){playing=!playing;action.textContent=playing?'Ⅱ':'▶';}
   if(name==='preview'){playing=true;if(playButton)playButton.textContent='Ⅱ';}
