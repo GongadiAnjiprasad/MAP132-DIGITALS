@@ -353,6 +353,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .editor-webgl-loading.ready{display:none}.editor-webgl-loading.error{max-width:85%;line-height:1.6;color:#ffd2a6;border-color:#d98a55}
 .editor-preview-caption{pointer-events:none}
 @media(max-width:700px){.editor-webgl-preview{min-height:320px}}
+.editor-generation-panel{display:grid;gap:10px;padding:14px;border:1px solid rgba(232,199,122,.2);border-radius:12px;background:#0d131d}
+.editor-generation-label{font-size:10px;letter-spacing:.14em;color:#e8c77a;font-weight:800}
+.editor-generation-panel textarea{width:100%;min-height:78px;resize:vertical;padding:12px;border:1px solid #ffffff22;border-radius:8px;background:#080d16;color:#f4f0e8;font:12px/1.6 var(--map132-font-body)}
+.editor-generation-options{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.editor-generation-options label{display:grid;gap:6px;min-width:190px;color:#aeb7c4;font-size:10px}
+.editor-generation-options select{padding:9px;border:1px solid #ffffff22;border-radius:8px;background:#080d16;color:#f4f0e8}
+#editorBackendStatus{font-size:10px;color:#aeb7c4}
+.editor-render-progress{font-size:11px;line-height:1.6;color:#f2d79b;overflow-wrap:anywhere}
+#editorRenderedVideo{width:100%;max-height:480px;background:#000;border:1px solid #e8c77a55;border-radius:10px}
+.editor-render-download{display:inline-flex;width:max-content;padding:9px 13px;border:1px solid #d9a83f;border-radius:999px;color:#f4dca7;font-size:11px;font-weight:700}
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <nav class="workspace-page-nav" aria-label="Workspace pages">
  <a class="workspace-page-brand" href="?workspacePage=home" data-workspace-link="home">MAP<span>132</span> <small>DIGITALS</small></a>
@@ -366,7 +376,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  
  <section class="editor-studio" aria-label="MAP132 AI video editor workspace">
   <aside class="editor-panel editor-left">
-   <div class="editor-brandline"><strong>✦ PRODUCTION TOOLS</strong><span class="editor-online" style="color:#7dc8ff">3D preview active</span></div>
+   <div class="editor-brandline"><strong>✦ PRODUCTION TOOLS</strong><span class="editor-online" style="color:#7dc8ff">3D backend status</span></div>
    <div class="editor-label">AI tools</div>
    <div class="editor-agent"><span class="editor-agent-icon">✧</span><span><b>Create with AI</b><small>Blender Agent · Scene prompt</small></span></div>
    <div class="editor-agent"><span class="editor-agent-icon">✦</span><span><b>Animate scene</b><small>Rigging · Motion · Camera</small></span></div>
@@ -375,10 +385,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    <div class="editor-label">Project explorer</div>
    <div class="editor-project active">▣ Epic Fantasy Adventure <small>5 scenes · 24 assets · Demo project</small></div>
    <div class="editor-project">▸ Scenes & storyboards</div><div class="editor-project">▸ Media assets</div><div class="editor-project">▸ Audio library</div>
-   <div class="editor-open-source"><b>OPEN-SOURCE WORKFLOW</b><br>Blender · Three.js · Flamenco<br>FFmpeg · Ollama<br><span style="color:#8dd7b8">Blender render worker: not connected</span></div>
+   <div class="editor-open-source"><b>OPEN-SOURCE WORKFLOW</b><br>Blender AI Agent · Blender/Cycles<br>Ollama · FFmpeg<br><span style="color:#8dd7b8">Protected render API · connection check</span></div>
   </aside>
   <section class="editor-center">
-   <div class="editor-toolbar"><div><div class="editor-project-title">▣ Epic Fantasy Adventure</div><small style="color:#9da7b5">Untitled demo · 15 seconds</small></div><div class="editor-actions"><button class="editor-btn" type="button" data-editor-action="new">＋ New project</button><button class="editor-btn blue" type="button" data-editor-action="preview">▶ Preview</button><button class="editor-btn purple" type="button" data-editor-action="render">▣ Render</button><button class="editor-btn gold" type="button" data-editor-action="export">⇩ Export</button></div></div>
+   <div class="editor-toolbar"><div><div class="editor-project-title">▣ Epic Fantasy Adventure</div><small style="color:#9da7b5">Untitled demo · 15 seconds</small></div><div class="editor-actions"><button class="editor-btn" type="button" data-editor-action="new">＋ New project</button><button class="editor-btn blue" type="button" data-editor-action="preview">▶ Preview</button><button class="editor-btn purple" type="button" data-editor-action="render">▣ Generate 3D film</button><button class="editor-btn gold" type="button" data-editor-action="export">⇩ Download MP4</button></div></div>
+   <section class="editor-generation-panel" aria-label="Blender AI Agent production controls">
+    <label class="editor-generation-label" for="editorScenePrompt">SCENE / FILM PROMPT</label>
+    <textarea id="editorScenePrompt" rows="3" maxlength="8000" placeholder="Describe the characters, environment, action, camera language, lighting and story you want to create."></textarea>
+    <div class="editor-generation-options">
+     <label>Animation preset<select id="editorAnimationPreset"><option value="camera_orbit">Cinematic camera orbit</option><option value="product_reveal">Product reveal</option><option value="creature_idle">Character / creature idle</option><option value="turntable_360">360° turntable</option></select></label>
+     <span id="editorBackendStatus" role="status" aria-live="polite">Checking protected Blender backend…</span>
+    </div>
+    <div id="editorRenderProgress" class="editor-render-progress" role="status" aria-live="polite">No render job submitted.</div>
+    <video id="editorRenderedVideo" controls playsinline hidden></video>
+    <a id="editorRenderedDownload" class="editor-render-download" href="#" hidden>Download rendered MP4</a>
+   </section>
    <div class="editor-preview editor-webgl-preview" id="editor3DViewport" aria-label="Interactive real-time Three.js 3D cinematic scene"><canvas id="editor3DCanvas" aria-label="Rendered 3D fantasy environment with castle, mountains, moon, lighting and animated character"></canvas><div class="editor-webgl-loading" id="editor3DStatus">INITIALIZING REAL-TIME 3D VIEWPORT…</div><span class="editor-preview-badge" id="editorPreviewBadge">THREE.JS · LIVE 3D VIEWPORT</span><span class="editor-preview-caption">EPIC FANTASY · SCENE 01</span><div class="editor-preview-controls"><button type="button" class="editor-btn" data-editor-action="play" aria-label="Play or pause 3D scene">▶</button><span id="editorCurrentTime">00:00</span><input id="editorSceneScrub" aria-label="Preview timeline position" type="range" min="0" max="15" step="0.1" value="0"><span>00:15</span><button type="button" class="editor-btn" data-editor-action="fullscreen" aria-label="Fullscreen 3D viewport">⛶</button></div></div>
    <div class="editor-timeline"><div class="editor-tabs" role="tablist" aria-label="Editor panels"><button class="editor-tab active" type="button" data-editor-tab="timeline">▤ Timeline</button><button class="editor-tab" type="button" data-editor-tab="storyboard">▧ Storyboard</button><button class="editor-tab" type="button" data-editor-tab="audio">♫ Audio</button><button class="editor-tab" type="button" data-editor-tab="effects">✧ Effects</button><button class="editor-tab" type="button" data-editor-tab="transitions">⇄ Transitions</button></div><div class="editor-track"><span>Video 1</span><div class="editor-trackbar"><i class="editor-clip"></i><i class="editor-clip"></i><i class="editor-clip"></i><i class="editor-clip"></i></div></div><div class="editor-track"><span>Titles</span><div class="editor-title-track">T &nbsp; Epic Fantasy Adventure</div></div><div class="editor-track"><span>Audio 1</span><div class="editor-audio"></div></div><div class="editor-track"><span>Music</span><div class="editor-audio" style="background:repeating-linear-gradient(90deg,#286bb8 0 2px,#17467f 2px 4px)"></div></div></div>
   </section>
@@ -388,7 +409,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    <div class="editor-setting-title">Resolution</div><select class="editor-select" aria-label="Output resolution"><option>1920 × 1080 · Full HD</option><option>3840 × 2160 · 4K UHD</option><option>1080 × 1920 · Vertical</option></select>
    <div class="editor-setting-title">Samples <span id="editorSampleValue">256</span></div><input type="range" min="16" max="1024" step="16" value="256" id="editorSamples" style="width:100%;accent-color:#e8c77a" aria-label="Render samples">
    <label class="editor-toggle-row">Denoising <input class="editor-switch" type="checkbox" checked></label><label class="editor-toggle-row">Motion blur <input class="editor-switch" type="checkbox" checked></label><label class="editor-toggle-row">HDR output <input class="editor-switch" type="checkbox"></label>
-   <div class="editor-render-status"><strong>Render queue</strong><br><span class="editor-status-pill">3D VIEWPORT ACTIVE · RENDER WORKER OFFLINE</span><p class="editor-setting-note">The viewport now renders a real interactive 3D scene in WebGL. Final Blender/Cycles rendering and MP4 export require a separately hosted Blender worker; no fake render jobs are shown.</p></div>
+   <div class="editor-render-status"><strong>Render queue</strong><br><span class="editor-status-pill">3D VIEWPORT ACTIVE · RENDER WORKER OFFLINE</span><p class="editor-setting-note">Final MP4 output is produced by the connected Blender AI Agent service. The browser scene is only a live preview; a render is not complete until the backend returns a real MP4 artifact.</p></div>
   </aside>
  </section><div class="editor-toast" id="editorToast" role="status" aria-live="polite"></div>
 
@@ -535,6 +556,77 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
  };
  status.classList.add('ready');
  if(playButton)playButton.textContent='Ⅱ';
+ const backendStatus=document.getElementById('editorBackendStatus');
+ const progress=document.getElementById('editorRenderProgress');
+ const promptInput=document.getElementById('editorScenePrompt');
+ const videoOutput=document.getElementById('editorRenderedVideo');
+ const downloadOutput=document.getElementById('editorRenderedDownload');
+ let projectId=null,renderBusy=false;
+ const apiRequest=async(path,options={})=>{
+  const response=await fetch('/api/admin/3d'+path,{...options,credentials:'same-origin',headers:{...(options.headers||{}),...(options.body?{'Content-Type':'application/json'}:{})}});
+  const contentType=response.headers.get('Content-Type')||'';
+  const data=contentType.includes('application/json')?await response.json():null;
+  if(!response.ok)throw new Error(data?.error||data?.message||('3D backend request failed ('+response.status+').'));
+  return data;
+ };
+ const checkBackend=async()=>{
+  try{
+   const health=await apiRequest('/health');
+   const workerState=String(health.blender_worker||'unknown');
+   backendStatus.textContent='API connected · Blender worker '+workerState;
+   progress.textContent=health.status==='ok'?'Blender AI Agent is ready for a render job.':'Backend reachable; dependencies are not all ready yet.';
+   const pill=root.querySelector('.editor-status-pill');if(pill)pill.textContent='API CONNECTED · BLENDER '+workerState.toUpperCase();
+   return health;
+  }catch(error){
+   backendStatus.textContent='Backend offline / login required';
+   progress.textContent=error.message;
+   const pill=root.querySelector('.editor-status-pill');if(pill)pill.textContent='BLENDER BACKEND NOT CONNECTED';
+   return null;
+  }
+ };
+ const ensureProject=async()=>{
+  if(projectId)return projectId;
+  const project=await apiRequest('/projects',{method:'POST',body:JSON.stringify({name:'MAP132 Cinematic 3D Production',description:'Generated from the MAP132 DIGITALS Editor Workspace.'})});
+  if(!project?.project_id)throw new Error('3D backend did not return a project ID.');
+  projectId=project.project_id;return projectId;
+ };
+ const runRender=async()=>{
+  if(renderBusy)return;
+  const prompt=String(promptInput?.value||'').trim();
+  if(!prompt){say('Enter a scene / film prompt before rendering.');promptInput?.focus();return;}
+  renderBusy=true;videoOutput.hidden=true;downloadOutput.hidden=true;progress.textContent='Connecting to Blender AI Agent…';
+  const renderButton=root.querySelector('[data-editor-action="render"]');if(renderButton)renderButton.disabled=true;
+  try{
+   const id=await ensureProject();
+   const job=await apiRequest('/jobs',{method:'POST',body:JSON.stringify({
+    project_id:id,prompt,generation_domain:'auto',
+    requested_outputs:['png_preview','glb_model','json_metadata','mp4_animation','animation_metadata'],
+    quality_mode:'quality',refinement_level:'high',animation_preset:document.getElementById('editorAnimationPreset')?.value||'camera_orbit',
+    animation_duration:8,animation_fps:24,video_quality:'high',
+    motion_mode:'cinematic',motion_clip:'auto',motion_style:'reference',auto_confirm:true
+   })});
+   if(!job?.job_id)throw new Error('3D backend did not return a render job ID.');
+   progress.textContent='Job '+job.job_id+' · '+String(job.status||'queued').toUpperCase();
+   const terminal=new Set(['completed','failed','cancelled']);
+   let current=job;
+   for(let attempt=0;attempt<900&&!terminal.has(String(current.status||'').toLowerCase());attempt++){
+    await new Promise(resolve=>setTimeout(resolve,2000));
+    current=await apiRequest('/jobs/'+encodeURIComponent(job.job_id));
+    progress.textContent='Job '+job.job_id+' · '+String(current.stage||current.status||'working').replaceAll('_',' ').toUpperCase()+' · '+Math.round(Number(current.progress_percent||0))+'%';
+   }
+   if(!terminal.has(String(current.status||'').toLowerCase()))throw new Error('Render is still running. Reopen the workspace and check the backend job status.');
+   if(String(current.status).toLowerCase()!=='completed')throw new Error(current.error?.message||'Blender render job '+current.status+'.');
+   const result=await apiRequest('/jobs/'+encodeURIComponent(job.job_id)+'/artifacts');
+   const artifacts=Array.isArray(result?.items)?result.items:[];
+   const mp4=artifacts.find(item=>String(item.type||'').toLowerCase().includes('mp4'));
+   if(!mp4?.artifact_id)throw new Error('Backend marked the job complete but did not return an MP4 artifact.');
+   const mediaUrl='/api/admin/3d/artifacts/'+encodeURIComponent(mp4.artifact_id)+'/download';
+   videoOutput.src=mediaUrl;videoOutput.hidden=false;downloadOutput.href=mediaUrl;downloadOutput.hidden=false;
+   progress.textContent='Verified MP4 artifact ready · '+(Number(mp4.size||0)?(Number(mp4.size)/1048576).toFixed(1)+' MB':'size not reported');
+   videoOutput.load();
+  }catch(error){progress.textContent='Render not completed: '+(error instanceof Error?error.message:'Unknown error');}
+  finally{renderBusy=false;if(renderButton)renderButton.disabled=false;}
+ };
  root.addEventListener('click',event=>{
   const action=event.target.closest('[data-editor-action]');if(!action)return;
   event.stopPropagation();
@@ -542,8 +634,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   if(name==='play'){playing=!playing;action.textContent=playing?'Ⅱ':'▶';}
   if(name==='preview'){playing=true;if(playButton)playButton.textContent='Ⅱ';}
   if(name==='fullscreen'){if(root.requestFullscreen)root.requestFullscreen();}
-  if(name==='new'||name==='render'||name==='export'){const toast=document.getElementById('editorToast');if(toast){toast.textContent=name==='new'?'Project creation service is not connected yet.':'Blender render worker is not connected. The live 3D viewport is active; final video render/export is not yet available.';toast.style.display='block';}}
+  if(name==='new'){projectId=null;if(promptInput)promptInput.value='';videoOutput.hidden=true;downloadOutput.hidden=true;progress.textContent='New prompt ready. Enter a scene description.';}
+  if(name==='render')runRender();
+  if(name==='export'){if(!downloadOutput.hidden)downloadOutput.click();else say('No completed MP4 is available to download.');}
  },true);
+ checkBackend();
  render();
 })();
 </script>
