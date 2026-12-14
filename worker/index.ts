@@ -240,9 +240,9 @@ async function handleCinematicApi(req:Request,env:Env,path:string,method:string)
   if(!response.ok)return json({jobId:job.id,status:'processing',note:'LTX queue status is temporarily unavailable.'});
   const raw=await response.text();
   const events=raw.split('\n\n').map(block=>({event:(block.match(/^event:\s*(.+)$/m)||[])[1],data:(block.match(/^data:\s*(.+)$/m)||[])[1]}));
-  const failure=events.findLast(item=>item.event==='error');
+  const failure=events.slice().reverse().find(item=>item.event==='error');
   if(failure){job.status='failed';job.error=String(failure.data||'LTX generation failed.').slice(0,500);await env.MAP132_KV.put('cinematic/job/'+job.id,JSON.stringify(job),{expirationTtl:21600});return json({jobId:job.id,status:'failed',error:job.error});}
-  const complete=events.findLast(item=>item.event==='complete');
+  const complete=events.slice().reverse().find(item=>item.event==='complete');
   if(!complete)return json({jobId:job.id,status:'processing'});
   let outputs:any;try{outputs=JSON.parse(complete.data||'[]');}catch{return json({jobId:job.id,status:'processing'});}
   const video=outputs?.[0],url=typeof video?.url==='string'?video.url:typeof video==='string'?video:'';
