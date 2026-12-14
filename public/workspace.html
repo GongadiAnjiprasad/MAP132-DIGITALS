@@ -363,6 +363,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .editor-render-progress{font-size:11px;line-height:1.6;color:#f2d79b;overflow-wrap:anywhere}
 #editorRenderedVideo{width:100%;max-height:480px;background:#000;border:1px solid #e8c77a55;border-radius:10px}
 .editor-render-download{display:inline-flex;width:max-content;padding:9px 13px;border:1px solid #d9a83f;border-radius:999px;color:#f4dca7;font-size:11px;font-weight:700}
+
+/* Ara 3D Studio integration: replace the former non-production Three.js demo. */
+.editor-studio-legacy{display:none!important}
+.ara-studio-integration{width:min(100%,1680px);margin:18px auto 40px;padding:clamp(12px,2vw,24px);border:1px solid rgba(218,180,105,.38);border-radius:18px;background:linear-gradient(145deg,#111722,#090d14 68%);box-shadow:0 18px 60px #0006;color:#f4efe5}
+.ara-studio-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.ara-studio-kicker{font-size:10px;letter-spacing:.18em;color:#e8c77a;font-weight:800}
+.ara-studio-heading h2{margin:6px 0;font-size:clamp(20px,3vw,30px);color:#f5e7c8}
+.ara-studio-heading p{margin:0;color:#aeb8c5;font-size:13px;line-height:1.6}
+.ara-studio-open{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border:1px solid #d9b36e;border-radius:999px;color:#f5dca7;text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap}
+.ara-studio-notice{display:grid;gap:4px;padding:12px 14px;margin:0 0 14px;border:1px solid #ffffff18;border-radius:10px;background:#ffffff08;font-size:12px;line-height:1.55}
+.ara-studio-notice strong{color:#e8c77a}
+.ara-studio-notice span,.ara-studio-limit{color:#aeb8c5}
+.ara-studio-frame-wrap{overflow:hidden;border:1px solid #ffffff22;border-radius:12px;background:#09090b}
+.ara-studio-frame{display:block;width:100%;height:clamp(900px,120vh,1500px);border:0;background:#09090b}
+.ara-studio-limit{margin:12px 2px 0;font-size:11px;line-height:1.6}
+@media(max-width:700px){.ara-studio-integration{padding:10px;border-radius:12px}.ara-studio-frame{height:1250px}.ara-studio-open{width:100%}}
 </style></head><body><main class="shell"><header class="top"><a class="brand" href="index.html">MAP<b>132</b> <span style="font-size:10px;color:#aaa;font-weight:400">DIGITALS</span></a><a class="dashboard-link" href="index.html#admin" aria-label="Open protected Admin Dashboard"><span aria-hidden="true">▦</span> Dashboard</a><a class="back" href="index.html">← Back to website</a></header>
 <nav class="workspace-page-nav" aria-label="Workspace pages">
  <a class="workspace-page-brand" href="?workspacePage=home" data-workspace-link="home">MAP<span>132</span> <small>DIGITALS</small></a>
@@ -374,7 +390,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </nav>
 <section class="workspace-home-page" id="workspaceHomePage" data-workspace-page-panel="home">
  
- <section class="editor-studio" aria-label="MAP132 AI video editor workspace">
+ <section class="editor-studio editor-studio-legacy" aria-label="Legacy demo viewport (hidden; replaced by Ara 3D Studio)">
   <aside class="editor-panel editor-left">
    <div class="editor-brandline"><strong>✦ PRODUCTION TOOLS</strong><span class="editor-online" style="color:#7dc8ff">3D backend status</span></div>
    <div class="editor-label">AI tools</div>
@@ -411,7 +427,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    <label class="editor-toggle-row">Denoising <input class="editor-switch" type="checkbox" checked></label><label class="editor-toggle-row">Motion blur <input class="editor-switch" type="checkbox" checked></label><label class="editor-toggle-row">HDR output <input class="editor-switch" type="checkbox"></label>
    <div class="editor-render-status"><strong>Render queue</strong><br><span class="editor-status-pill">3D VIEWPORT ACTIVE · RENDER WORKER OFFLINE</span><p class="editor-setting-note">Final MP4 output is produced by the connected Blender AI Agent service. The browser scene is only a live preview; a render is not complete until the backend returns a real MP4 artifact.</p></div>
   </aside>
- </section><div class="editor-toast" id="editorToast" role="status" aria-live="polite"></div>
+ </section><section class="ara-studio-integration" aria-label="Ara 3D cinematic production studio">
+ <header class="ara-studio-heading">
+  <div><div class="ara-studio-kicker">OPEN-SOURCE 3D PRODUCTION</div><h2>Ara 3D Studio</h2><p>Direct scenes with rigged 3D characters, 75 sets, animation, dialogue, sound, music and MP4 export.</p></div>
+  <a class="ara-studio-open" href="https://ara3dgen.com/studio/" target="_blank" rel="noopener noreferrer">Open full studio ↗</a>
+ </header>
+ <div class="ara-studio-notice"><strong>Production workspace</strong><span>Studio runs in your browser. Projects and exports are handled by Ara Studio on this device; they are not stored in MAP132 My Drive automatically. Save your film project and download the MP4 when finished.</span></div>
+ <div class="ara-studio-frame-wrap">
+  <iframe class="ara-studio-frame" title="Ara 3D Studio cinematic film editor" src="https://ara3dgen.com/studio/" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-read; clipboard-write; fullscreen; microphone" allowfullscreen></iframe>
+ </div>
+ <p class="ara-studio-limit">Verified upstream scope: up to 5 scenes per film, up to 60 seconds per scene, and up to 5 characters per scene. Visual realism depends on the available character, set and animation assets; this is not a guarantee of live-action photorealism.</p>
+</section>
+<div class="editor-toast" id="editorToast" role="status" aria-live="polite"></div>
 
 
 </section>
