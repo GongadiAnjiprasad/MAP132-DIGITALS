@@ -222,7 +222,7 @@ async function handleCinematicApi(req:Request,env:Env,path:string,method:string)
   const uploaded=await uploadResponse.json().catch(()=>null);
   if(!Array.isArray(uploaded)||typeof uploaded[0]!=='string')return json({error:'LTX did not return a valid uploaded-image reference.'},502);
   const runBody={data:[prompt,{path:uploaded[0],meta:{_type:'gradio.FileData'}},832,1472,5,0,'conv',false,true,false]};
-  let runResponse:Response;try{runResponse=await fetch(LTX_SPACE+'/gradio_api/call/v2/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(runBody),signal:AbortSignal.timeout(30000)});}catch{return json({error:'LTX did not accept the generation request. No video was generated.'},503);}
+  let runResponse:Response;try{runResponse=await fetch(LTX_SPACE+'/gradio_api/call/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(runBody),signal:AbortSignal.timeout(30000)});}catch{return json({error:'LTX did not accept the generation request. No video was generated.'},503);}
   const runData=await runResponse.json().catch(()=>null);
   if(!runResponse.ok||typeof runData?.event_id!=='string')return json({error:'LTX rejected the generation request ('+runResponse.status+'). Free GPU capacity or model access may be unavailable.'},502);
   const id=crypto.randomUUID();
@@ -245,7 +245,7 @@ async function handleCinematicApi(req:Request,env:Env,path:string,method:string)
   const complete=events.slice().reverse().find(item=>item.event==='complete');
   if(!complete)return json({jobId:job.id,status:'processing'});
   let outputs:any;try{outputs=JSON.parse(complete.data||'[]');}catch{return json({jobId:job.id,status:'processing'});}
-  const video=outputs?.[0],url=typeof video?.url==='string'?video.url:typeof video==='string'?video:'';
+  const video=outputs?.[0],rawUrl=typeof video?.url==='string'?video.url:typeof video==='string'?video:'',url=rawUrl?new URL(rawUrl,LTX_SPACE).toString():'';
   if(!url){job.status='failed';job.error='LTX completed without returning a playable video URL.';await env.MAP132_KV.put('cinematic/job/'+job.id,JSON.stringify(job),{expirationTtl:21600});return json({jobId:job.id,status:'failed',error:job.error});}
   let safe:URL;try{safe=new URL(url);}catch{return json({jobId:job.id,status:'failed',error:'LTX returned an invalid video URL.'},502);}
   if(safe.protocol!=='https:'||!(safe.hostname==='huggingface.co'||safe.hostname.endsWith('.hf.space')||safe.hostname.endsWith('.hf.co')))return json({jobId:job.id,status:'failed',error:'LTX returned an unsupported video host.'},502);
