@@ -10,7 +10,8 @@ test('Workspace exposes only Home and My Drive; AI agent controls are removed', 
   await page.goto('/workspace.html');
   await expect(page.locator('[data-workspace-page="home"]')).toBeVisible();
   await expect(page.locator('#workspaceHomePage')).toBeVisible();
-  await expect(page.locator('.workspace-page-links [data-workspace-page]')).toHaveCount(2);
+  await expect(page.locator('.workspace-page-links [data-workspace-page]')).toHaveCount(3);
+  await expect(page.locator('[data-workspace-page="cinematic-studio"]')).toBeVisible();
   await expect(page.locator('#aiCommandCenterTab')).toHaveCount(0);
   await expect(page.locator('#aiCommandCenterPanel')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('Agent Health');
