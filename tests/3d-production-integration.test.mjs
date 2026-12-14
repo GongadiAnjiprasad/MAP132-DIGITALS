@@ -15,6 +15,7 @@ test('3D render proxy is protected by MAP132 admin session and Cloudflare Access
   assert.ok(worker.includes("'CF-Access-Client-Id'"));
   assert.ok(worker.includes("'CF-Access-Client-Secret'"));
   assert.ok(worker.includes("redirect:'manual'"));
+  assert.ok(worker.includes("['Range','If-None-Match','If-Range']"));
 });
 
 test('3D proxy exposes only the required project, job, health and artifact operations', () => {
