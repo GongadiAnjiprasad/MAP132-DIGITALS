@@ -542,7 +542,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   if(name==='play'){playing=!playing;action.textContent=playing?'Ⅱ':'▶';}
   if(name==='preview'){playing=true;if(playButton)playButton.textContent='Ⅱ';}
   if(name==='fullscreen'){if(root.requestFullscreen)root.requestFullscreen();}
-  if(name==='render'||name==='export'){const toast=document.getElementById('editorToast');if(toast){toast.textContent='Blender render worker is not connected. The live 3D viewport is active; final video render/export is not yet available.';toast.style.display='block';}}
+  if(name==='new'||name==='render'||name==='export'){const toast=document.getElementById('editorToast');if(toast){toast.textContent=name==='new'?'Project creation service is not connected yet.':'Blender render worker is not connected. The live 3D viewport is active; final video render/export is not yet available.';toast.style.display='block';}}
  },true);
  render();
 })();
