@@ -64,6 +64,7 @@ test('Editor Workspace embeds Ara 3D Studio and hides the non-production demo', 
   assert.match(html, /ara-studio-integration/);
   assert.match(html, /https:\/\/ara3dgen\.com\/studio\//);
   assert.match(html, /ara-studio-frame/);
+  assert.match(html, /target="_blank" rel="noopener noreferrer"/);
   assert.match(html, /not stored in MAP132 My Drive automatically/);
   assert.match(html, /editor-studio-legacy\{display:none!important\}/);
 });
