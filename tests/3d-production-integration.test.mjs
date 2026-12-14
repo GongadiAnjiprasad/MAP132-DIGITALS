@@ -59,9 +59,11 @@ test('3D integration documents the experimental upstream boundary and secure set
   assert.ok(docs.includes('Flamenco is therefore not claimed as connected'));
 });
 
-// Ara 3D Studio replaces the non-production low-poly Three.js demo in Editor Workspace.
-assert.match(workspaceHtml, /ara-studio-integration/);
-assert.match(workspaceHtml, /https:\/\/ara3dgen\.com\/studio\//);
-assert.match(workspaceHtml, /ara-studio-frame/);
-assert.match(workspaceHtml, /not stored in MAP132 My Drive automatically/);
-assert.match(workspaceHtml, /editor-studio-legacy\{display:none!important\}/);
+test('Editor Workspace embeds Ara 3D Studio and hides the non-production demo', () => {
+  const html = read('../workspace.html');
+  assert.match(html, /ara-studio-integration/);
+  assert.match(html, /https:\/\/ara3dgen\.com\/studio\//);
+  assert.match(html, /ara-studio-frame/);
+  assert.match(html, /not stored in MAP132 My Drive automatically/);
+  assert.match(html, /editor-studio-legacy\{display:none!important\}/);
+});
