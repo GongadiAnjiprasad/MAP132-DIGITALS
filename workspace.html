@@ -556,6 +556,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
  };
  status.classList.add('ready');
  if(playButton)playButton.textContent='Ⅱ';
+ const notify=(message)=>{const toast=document.getElementById('editorToast');if(toast){toast.textContent=message;toast.style.display='block';}};
  const backendStatus=document.getElementById('editorBackendStatus');
  const progress=document.getElementById('editorRenderProgress');
  const promptInput=document.getElementById('editorScenePrompt');
@@ -593,7 +594,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
  const runRender=async()=>{
   if(renderBusy)return;
   const prompt=String(promptInput?.value||'').trim();
-  if(!prompt){say('Enter a scene / film prompt before rendering.');promptInput?.focus();return;}
+  if(!prompt){notify('Enter a scene / film prompt before rendering.');promptInput?.focus();return;}
   renderBusy=true;videoOutput.hidden=true;downloadOutput.hidden=true;progress.textContent='Connecting to Blender AI Agent…';
   const renderButton=root.querySelector('[data-editor-action="render"]');if(renderButton)renderButton.disabled=true;
   try{
@@ -636,7 +637,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   if(name==='fullscreen'){if(root.requestFullscreen)root.requestFullscreen();}
   if(name==='new'){projectId=null;if(promptInput)promptInput.value='';videoOutput.hidden=true;downloadOutput.hidden=true;progress.textContent='New prompt ready. Enter a scene description.';}
   if(name==='render')runRender();
-  if(name==='export'){if(!downloadOutput.hidden)downloadOutput.click();else say('No completed MP4 is available to download.');}
+  if(name==='export'){if(!downloadOutput.hidden)downloadOutput.click();else notify('No completed MP4 is available to download.');}
  },true);
  checkBackend();
  render();
