@@ -232,6 +232,9 @@ async function proxyThreeD(req:Request,env:Env,url:URL){
     'CF-Access-Client-Id':env.THREE_D_ACCESS_CLIENT_ID,
     'CF-Access-Client-Secret':env.THREE_D_ACCESS_CLIENT_SECRET
   });
+  for(const name of ['Range','If-None-Match','If-Range']){
+    const value=req.headers.get(name);if(value)headers.set(name,value);
+  }
   let body:string|undefined;
   if(expectedMethod==='POST'){
     if(!(req.headers.get('Content-Type')||'').toLowerCase().includes('application/json'))return json({error:'JSON request body required.'},415);
