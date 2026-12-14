@@ -373,7 +373,7 @@ const status=document.getElementById('cineStatus'),meta=document.getElementById(
 const SPACE='https://lightricks-ltx-2-5.hf.space';
 const message=(text,error=false)=>{status.textContent=text;status.style.borderColor=error?'#b75b55':'#b58d4a55';};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function parseEvents(raw){return raw.split(/\\r?\\n\\r?\\n/).map(block=>({event:(block.match(/^event:\\s*(.+)$/m)||[])[1],data:(block.match(/^data:\\s*(.+)$/m)||[])[1]})).filter(item=>item.event);}
+function parseEvents(raw){return raw.split(/\r?\n\r?\n/).map(block=>({event:(block.match(/^event:\s*(.+)$/m)||[])[1],data:(block.match(/^data:\s*(.+)$/m)||[])[1]})).filter(item=>item.event);}
 button.addEventListener('click',async()=>{if(busy)return;const image=file.files&&file.files[0],direction=prompt.value.trim();if(!image){message('Upload a character reference image first.',true);return;}if(!direction){message('Describe the action, setting and cinematic direction first.',true);return;}if(!['image/jpeg','image/png','image/webp'].includes(image.type)){message('Use a JPG, PNG or WebP image.',true);return;}if(image.size<1||image.size>12*1024*1024){message('Reference image must be smaller than 12 MB.',true);return;}
 busy=true;button.disabled=true;video.pause();video.removeAttribute('src');video.load();video.hidden=true;download.hidden=true;meta.textContent='Connecting to public LTX-2.5 Space…';
 try{
@@ -414,6 +414,7 @@ try{
 }finally{busy=false;button.disabled=false;}
 });
 })();
+</script>
 <script src="my-drive-resource-manager.js" defer></script>
 <!-- MAP132 production deploy trigger: 2026-11-05 --><!-- MAP132 resource capsule deploy trigger 2026-11-05 --><!-- MAP132 minimal segmented switcher deploy trigger 2026-11-05 -->
 <!-- MAP132 Telugu preview fix deploy trigger 2026-11-05 -->
