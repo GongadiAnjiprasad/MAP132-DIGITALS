@@ -45,3 +45,5 @@ createRoot(document.getElementById('root')!).render(
     </AppErrorBoundary>
   </StrictMode>
 );
+
+import './CinematicUiDepth.css';
