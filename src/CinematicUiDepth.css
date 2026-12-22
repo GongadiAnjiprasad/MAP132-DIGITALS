@@ -1,0 +1,91 @@
+/* MAP132 DIGITALS — cinematic 3D UI depth
+   CSS-only surface treatment: preserve the existing layout, content and palette.
+   Motion is limited to pointer-capable devices; no canvas/GPU work is added. */
+.map132-slider-site .ms-header{
+  background:linear-gradient(180deg,rgba(10,13,19,.88),rgba(10,13,19,.68));
+  -webkit-backdrop-filter:blur(18px) saturate(135%);
+  backdrop-filter:blur(18px) saturate(135%);
+  box-shadow:0 12px 34px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,203,120,.09);
+}
+.map132-slider-site .ms-nav button{
+  transition:color .24s ease,background .24s ease,border-color .24s ease,transform .24s ease,box-shadow .24s ease;
+}
+.map132-slider-site .ms-nav button.active{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 5px 18px rgba(255,203,120,.12);
+}
+.map132-slider-site .ms-home-copy h1{
+  text-shadow:0 8px 34px rgba(0,0,0,.36),0 0 36px rgba(255,203,120,.07);
+}
+.map132-slider-site .ms-home-showcase{
+  position:relative;
+  isolation:isolate;
+  border:1px solid rgba(255,203,120,.18);
+  border-radius:22px;
+  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 52%,rgba(255,203,120,.035));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.11),inset 0 -1px 0 rgba(255,203,120,.07),0 22px 64px rgba(0,0,0,.25);
+}
+.map132-slider-site .ms-home-showcase::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(ellipse at 82% 0%,rgba(255,203,120,.13),transparent 46%),linear-gradient(120deg,rgba(255,255,255,.025),transparent 42%);
+}
+.map132-slider-site .ms-service-bento{perspective:1100px;transform-style:preserve-3d}
+.map132-slider-site .ms-service-tile,
+.map132-slider-site .ms-service-detail,
+.map132-slider-site .work-card,
+.map132-slider-site .ms-live-review-card{
+  position:relative;
+  transform-style:preserve-3d;
+  backface-visibility:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.11),inset 0 -1px 0 rgba(255,203,120,.07),0 12px 30px rgba(0,0,0,.22);
+  transition:transform .38s cubic-bezier(.2,.75,.2,1),box-shadow .38s ease,border-color .38s ease,filter .38s ease;
+}
+.map132-slider-site .ms-service-tile::after,
+.map132-slider-site .ms-service-detail::after,
+.map132-slider-site .work-card::after,
+.map132-slider-site .ms-live-review-card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(135deg,rgba(255,255,255,.12),transparent 24%,transparent 72%,rgba(255,203,120,.07));
+  opacity:.5;transition:opacity .38s ease;
+}
+.map132-slider-site .ms-page-heading h2,
+.map132-slider-site .ms-review-feed-heading b{ text-shadow:0 5px 24px rgba(0,0,0,.24) }
+.map132-slider-site .ms-primary,
+.map132-slider-site .ms-text-button,
+.map132-slider-site .gold-button{
+  transition:transform .25s ease,box-shadow .25s ease,filter .25s ease;
+}
+@media (hover:hover) and (pointer:fine) and (min-width:761px){
+  .map132-slider-site .ms-service-tile:hover,
+  .map132-slider-site .ms-service-detail:hover,
+  .map132-slider-site .work-card:hover,
+  .map132-slider-site .ms-live-review-card:hover{
+    transform:translateY(-7px) rotateX(2deg) rotateY(-1deg);
+    border-color:rgba(255,203,120,.48);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 48px rgba(0,0,0,.34),0 0 26px rgba(255,203,120,.09);
+    filter:saturate(1.06);
+  }
+  .map132-slider-site .ms-service-tile:hover::after,
+  .map132-slider-site .ms-service-detail:hover::after,
+  .map132-slider-site .work-card:hover::after,
+  .map132-slider-site .ms-live-review-card:hover::after{opacity:1}
+  .map132-slider-site .ms-primary:hover,
+  .map132-slider-site .gold-button:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(255,203,120,.18)}
+}
+.map132-slider-site[data-theme="light"] .ms-header{
+  background:linear-gradient(180deg,rgba(250,248,242,.94),rgba(250,248,242,.82));
+  box-shadow:0 10px 30px rgba(36,38,43,.08),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.map132-slider-site[data-theme="light"] .ms-home-showcase{
+  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(248,244,234,.82));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 48px rgba(36,38,43,.09);
+}
+@media(prefers-reduced-motion:reduce){
+  .map132-slider-site .ms-nav button,
+  .map132-slider-site .ms-service-tile,
+  .map132-slider-site .ms-service-detail,
+  .map132-slider-site .work-card,
+  .map132-slider-site .ms-live-review-card,
+  .map132-slider-site .ms-primary,
+  .map132-slider-site .ms-text-button,
+  .map132-slider-site .gold-button{transition:none}
+}
