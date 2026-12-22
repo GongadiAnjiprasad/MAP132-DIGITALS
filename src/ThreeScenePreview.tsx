@@ -15,6 +15,8 @@ export default function ThreeScenePreview() {
   const [autoRotate, setAutoRotate] = useState(true);
   const [ready, setReady] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
+  const autoRotateRef = useRef(autoRotate);
+  useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -91,7 +93,7 @@ export default function ThreeScenePreview() {
     const animate = () => {
       frameRef.current = requestAnimationFrame(animate);
       if (!dragging) {
-        mesh.rotation.y += autoRotate && !reducedMotion ? 0.003 : velocityX;
+        mesh.rotation.y += autoRotateRef.current && !reducedMotion ? 0.003 : velocityX;
         mesh.rotation.x += velocityY;
         velocityX *= 0.94; velocityY *= 0.94;
       }
@@ -113,7 +115,7 @@ export default function ThreeScenePreview() {
       scene.clear();
       sceneRef.current = null; rendererRef.current = null; meshRef.current = null;
     };
-  }, [autoRotate]);
+  }, []);
 
   useEffect(() => {
     const mesh = meshRef.current;
