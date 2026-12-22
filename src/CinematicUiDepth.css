@@ -68,14 +68,19 @@
   }
 }
 .map132-slider-site[data-theme="light"] .ms-header{
-  /* Keep a real light surface color for computed-style checks and contrast tools. */
   background-color:rgba(250,248,242,.96) !important;
   background-image:linear-gradient(180deg,rgba(250,248,242,.97),rgba(250,248,242,.9)) !important;
   box-shadow:0 12px 32px rgba(36,38,43,.1),inset 0 1px 0 #fff !important;
 }
 .map132-slider-site[data-theme="light"] .ms-home-showcase{
-  background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(248,244,234,.92)) !important;
+  /* Keep a solid computed surface while retaining the warm visual gradient. */
+  background-color:#fff !important;
+  background-image:linear-gradient(145deg,rgba(255,255,255,.97),rgba(248,244,234,.92)) !important;
   box-shadow:inset 0 1px 0 #fff,0 22px 54px rgba(36,38,43,.12) !important;
+}
+.map132-slider-site[data-theme="light"] .ms-service-detail,
+.map132-slider-site[data-theme="light"] .ms-film-enquiry{
+  background-color:#fff !important;
 }
 @media(prefers-reduced-motion:reduce){
   .map132-slider-site .ms-nav button,
