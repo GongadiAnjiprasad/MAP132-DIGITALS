@@ -23,7 +23,6 @@
   isolation:isolate;
   overflow:hidden;
   border:1px solid rgba(255,203,120,.32) !important;
-  border-radius:24px !important;
   background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.018) 54%,rgba(255,203,120,.065)) !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,203,120,.1),0 28px 76px rgba(0,0,0,.38) !important;
 }
