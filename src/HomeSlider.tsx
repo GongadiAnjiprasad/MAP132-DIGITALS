@@ -12,6 +12,7 @@ import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
 const FeedbackTranslation = lazy(() => import('./modules/feedback/FeedbackTranslation'));
 const ThreeScenePreview = lazy(() => import('./ThreeScenePreview'));
 import { sortPortfolioItemsByCategory } from './portfolioOrder';
+import './CinematicUiDepth.css';
 
 type PortfolioItem = {
   id: string; title: string; category: string; description: string;
