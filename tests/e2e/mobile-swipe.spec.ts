@@ -63,8 +63,21 @@ test('main navigation scrolls vertically to the Portfolio section', async ({ pag
   await page.goto('/');
   await expect(page.locator('.ms-stage')).toBeVisible();
   await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
-  await expect.poll(() => atHeader(page, '.ms-work-page', 76), { timeout: 15000 }).toBeTruthy();
-  await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
+  await expect.poll(async () => {
+    const diag = await page.evaluate(() => {
+      const headerH = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? -1;
+      const workTop = document.querySelector('.ms-work-page')!.getBoundingClientRect().top + window.scrollY;
+      return {
+        scrollY: Math.round(window.scrollY),
+        headerH: Math.round(headerH),
+        workTop: Math.round(workTop),
+        docH: document.documentElement.scrollHeight,
+        fine: window.matchMedia('(pointer: fine)').matches,
+        active: document.querySelector('.ms-nav button.active')?.textContent?.trim() ?? 'none',
+      };
+    });
+    return `${diag.active} scrollY=${diag.scrollY} headerH=${diag.headerH} workTop=${diag.workTop} docH=${diag.docH} fine=${diag.fine}`;
+  }, { timeout: 15000 }).toBe('Portfolio');
   expect(page.url()).toContain('#work');
   await expect(page.locator('.ms-track')).not.toHaveAttribute('style', /translateX/);
 });
