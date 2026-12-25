@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clearMyDriveSession, getMyDriveAccessToken, handleMyDriveOAuth } from '../src/modules/my-drive-resource-manager/driveOAuth.ts';
+import { clearMyDriveSession, getMyDriveAccessToken, getPublishedDriveAccessToken, handleMyDriveOAuth } from '../src/modules/my-drive-resource-manager/driveOAuth.ts';
 
 class MemoryKV {
   values = new Map();
@@ -149,5 +149,92 @@ test('temporary refresh failure keeps the encrypted browser session for retry', 
     const status = JSON.parse(await e.MAP132_KV.get('my-drive/oauth-status'));
     assert.equal(status.state, 'temporary_error');
     assert.equal(status.code, 'temporarily_unavailable');
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('transient 503 during token refresh retries once, persists rotated refresh_token, and clears oauth-status', async () => {
+  const e = env();
+  await e.MAP132_KV.put('my-drive/oauth-state/rotate-test', 'pkce-verifier');
+  await e.MAP132_KV.put('my-drive/oauth-status', JSON.stringify({ state: 'temporary_error', code: 'old', at: new Date().toISOString() }));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    access_token: 'initial-access',
+    expires_in: 1,
+    scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
+    refresh_token: 'refresh-v1',
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  let response;
+  try {
+    response = await handleMyDriveOAuth(new Request('https://example.test/api/my-drive/oauth/callback?code=auth-code&state=rotate-test', {
+      headers: { Cookie: 'map132_drive_oauth_state=rotate-test' },
+    }), e);
+  } finally { globalThis.fetch = originalFetch; }
+  assert.equal(response.status, 302);
+  const cookie = response.headers.get('Set-Cookie').split(';')[0];
+  const initialRefreshCipher = await e.MAP132_KV.get('my-drive/google-refresh-token');
+  await new Promise(resolve => setTimeout(resolve, 1100));
+
+  let calls = 0;
+  let secondCallBody = '';
+  globalThis.fetch = async (_url, init) => {
+    calls += 1;
+    if (calls === 1) {
+      return new Response(JSON.stringify({ error: 'temporarily_unavailable' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+    }
+    secondCallBody = String(init?.body || '');
+    return new Response(JSON.stringify({
+      access_token: 'refreshed-access-v2',
+      expires_in: 3600,
+      refresh_token: 'refresh-v2',
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const token = await getPublishedDriveAccessToken(e);
+    assert.equal(token, 'refreshed-access-v2');
+    assert.equal(calls, 2);
+    assert.match(secondCallBody, /refresh_token=refresh-v1/);
+    assert.equal(await e.MAP132_KV.get('my-drive/oauth-status'), null);
+    const rotatedRefreshCipher = await e.MAP132_KV.get('my-drive/google-refresh-token');
+    assert.notEqual(rotatedRefreshCipher, initialRefreshCipher);
+    assert.doesNotMatch(rotatedRefreshCipher, /refresh-v2/);
+
+    // Subsequent browser session lookup should reuse the shared published access token without hitting Google again.
+    const sessionToken = await getMyDriveAccessToken(new Request('https://example.test/api/my-drive/picker-config', {
+      headers: { Cookie: cookie },
+    }), e);
+    assert.equal(sessionToken, 'refreshed-access-v2');
+    assert.equal(calls, 2);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('invalid_grant does not retry and records reconnect_required', async () => {
+  const e = env();
+  await e.MAP132_KV.put('my-drive/oauth-state/invalid-grant', 'pkce-verifier');
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    access_token: 'initial-access',
+    expires_in: 1,
+    scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
+    refresh_token: 'revoked-refresh',
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  try {
+    await handleMyDriveOAuth(new Request('https://example.test/api/my-drive/oauth/callback?code=auth-code&state=invalid-grant', {
+      headers: { Cookie: 'map132_drive_oauth_state=invalid-grant' },
+    }), e);
+  } finally { globalThis.fetch = originalFetch; }
+  await e.MAP132_KV.delete('my-drive/published-access-token');
+
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const token = await getPublishedDriveAccessToken(e);
+    assert.equal(token, null);
+    assert.equal(calls, 1);
+    const status = JSON.parse(await e.MAP132_KV.get('my-drive/oauth-status'));
+    assert.equal(status.state, 'reconnect_required');
+    assert.equal(status.code, 'invalid_grant');
   } finally { globalThis.fetch = originalFetch; }
 });

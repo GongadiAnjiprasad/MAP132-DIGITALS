@@ -290,6 +290,107 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
   }
 }
 
+/* 6. Graceful Video Playback Fallback UI (Portfolio cards & showcase modal) */
+.map132-slider-site .ms-video-fallback,
+.map132-slider-site .ms-preview-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 190px;
+  padding: 20px 18px 36px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(232, 199, 122, 0.14), transparent 58%),
+    linear-gradient(160deg, #12151d 0%, #090b10 100%);
+  color: #f4efe6 !important;
+  -webkit-text-fill-color: #f4efe6 !important;
+}
+.map132-slider-site .ms-preview-fallback {
+  min-height: 300px;
+  padding: 36px 28px;
+  border-radius: 14px;
+  border: 1px solid rgba(232, 199, 122, 0.22);
+}
+.map132-slider-site .ms-video-fallback svg,
+.map132-slider-site .ms-preview-fallback svg {
+  color: #f5dca7 !important;
+  -webkit-text-fill-color: #f5dca7 !important;
+}
+.map132-slider-site .ms-video-fallback strong,
+.map132-slider-site .ms-preview-fallback h3 {
+  margin: 0;
+  font: 700 14px/1.25 'Manrope', sans-serif;
+  letter-spacing: -0.01em;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.map132-slider-site .ms-preview-fallback h3 {
+  font-size: 19px;
+}
+.map132-slider-site .ms-video-fallback > span,
+.map132-slider-site .ms-preview-fallback > p {
+  position: static !important;
+  inset: auto !important;
+  margin: 0;
+  max-width: 340px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(244, 239, 230, 0.78) !important;
+  -webkit-text-fill-color: rgba(244, 239, 230, 0.78) !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.map132-slider-site .ms-video-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.map132-slider-site .ms-video-fallback-actions button,
+.map132-slider-site .ms-video-fallback-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 220, 167, 0.62);
+  background: rgba(232, 199, 122, 0.16);
+  color: #f5dca7 !important;
+  -webkit-text-fill-color: #f5dca7 !important;
+  font: 700 11px/1 'Manrope', sans-serif;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.map132-slider-site .ms-video-fallback-actions button.is-secondary,
+.map132-slider-site .ms-video-fallback-actions a {
+  border-color: rgba(244, 239, 230, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4efe6 !important;
+  -webkit-text-fill-color: #f4efe6 !important;
+}
+.map132-slider-site .ms-video-fallback-actions button:hover,
+.map132-slider-site .ms-video-fallback-actions a:hover {
+  background: #e8c77a;
+  border-color: #e8c77a;
+  color: #15130f !important;
+  -webkit-text-fill-color: #15130f !important;
+}
+.map132-slider-site .ms-video-fallback-actions button:hover svg,
+.map132-slider-site .ms-video-fallback-actions a:hover svg {
+  color: #15130f !important;
+  -webkit-text-fill-color: #15130f !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map132-slider-site .ms-showreel-media {
     animation: none !important;

@@ -77,3 +77,12 @@ test('Admin sync and scheduled Drive auto-sync both refresh Selected Work safely
 test('sync replaces only the selected folder records and keeps unrelated portfolio entries', () => {
   assert.ok(admin.includes('content.items.filter(item=>item.driveFolderId!==folderId)'));
 });
+
+test('Drive video players render graceful retry fallbacks on playback error', () => {
+  assert.ok(home.includes('ms-video-fallback'));
+  assert.ok(home.includes('ms-preview-fallback'));
+  assert.ok(home.includes('Preview temporarily unavailable'));
+  assert.ok(home.includes('onError={() => setFailedSrc(src)}'));
+  assert.ok(home.includes("onError={() => { ambientTheme.clearPlayback('preview-modal'); setPreviewVideoError(true); }}"));
+  assert.ok(oauth.includes('safeEqual(signature, parts[1])'));
+});

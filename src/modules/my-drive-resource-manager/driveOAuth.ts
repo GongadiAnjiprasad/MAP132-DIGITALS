@@ -14,8 +14,21 @@ const STATE_TTL = 600;
 const SESSION_TTL = 3500;
 const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.readonly', 'https://www.googleapis.com/auth/drive.file'];
 const REFRESH_TOKEN_KEY = 'my-drive/google-refresh-token';
+const PUBLISHED_ACCESS_TOKEN_KEY = 'my-drive/published-access-token';
+const REFRESH_RETRY_DELAY_MS = 200;
 const SESSION_RECORD_TTL = 60 * 60 * 24 * 30;
 const encoder = new TextEncoder();
+
+function safeEqual(a: string, b: string): boolean {
+  const left = encoder.encode(a);
+  const right = encoder.encode(b);
+  let diff = left.length ^ right.length;
+  const max = Math.max(left.length, right.length);
+  for (let i = 0; i < max; i += 1) {
+    diff |= (left[i] ?? 0) ^ (right[i] ?? 0);
+  }
+  return diff === 0;
+}
 
 const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(body), {
@@ -92,6 +105,70 @@ function configReady(env: DriveEnv): boolean {
   return Boolean(lockConfigReady(env) && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 }
 
+async function recordOAuthStatusError(env: DriveEnv, providerError: string): Promise<void> {
+  if (!env.MAP132_KV) return;
+  const code = String(providerError || 'unknown').slice(0, 64);
+  await env.MAP132_KV.put('my-drive/oauth-status', JSON.stringify({
+    state: code === 'invalid_grant' ? 'reconnect_required' : 'temporary_error',
+    code,
+    at: new Date().toISOString(),
+  }), { expirationTtl: 60 * 60 * 24 * 30 });
+}
+
+async function refreshGoogleAccessToken(
+  env: DriveEnv,
+  refreshToken: string,
+): Promise<{ access_token: string; expires_at: number } | null> {
+  if (!env.MAP132_KV || !env.MY_DRIVE_SESSION_SECRET || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null;
+  const body = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID,
+    client_secret: env.GOOGLE_CLIENT_SECRET,
+    refresh_token: refreshToken,
+    grant_type: 'refresh_token',
+  });
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+        body,
+      });
+      if (response.ok) break;
+      const isTransient = response.status >= 500 || response.status === 429;
+      if (isTransient && attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, REFRESH_RETRY_DELAY_MS));
+        continue;
+      }
+      break;
+    } catch {
+      if (attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, REFRESH_RETRY_DELAY_MS));
+        continue;
+      }
+      await recordOAuthStatusError(env, 'network_error');
+      return null;
+    }
+  }
+  if (!response) return null;
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({})) as { error?: unknown };
+    await recordOAuthStatusError(env, String(failure.error || 'unknown'));
+    return null;
+  }
+  const token = await response.json() as { access_token?: string; expires_in?: number; refresh_token?: string };
+  if (!token.access_token) return null;
+  if (typeof token.refresh_token === 'string' && token.refresh_token.trim().length > 0) {
+    await env.MAP132_KV.put(
+      REFRESH_TOKEN_KEY,
+      await encrypt({ refresh_token: token.refresh_token.trim() }, env.MY_DRIVE_SESSION_SECRET),
+    );
+  }
+  await env.MAP132_KV.delete('my-drive/oauth-status');
+  const expiresAt = Date.now() + Math.max(60, Number(token.expires_in || SESSION_TTL)) * 1000;
+  return { access_token: token.access_token, expires_at: expiresAt };
+}
+
 async function readSession(request: Request, env: DriveEnv): Promise<{ access_token: string; expires_at: number } | null> {
   const id = cookieValue(request);
   if (!id || !env.MAP132_KV || !env.MY_DRIVE_SESSION_SECRET) return null;
@@ -101,30 +178,28 @@ async function readSession(request: Request, env: DriveEnv): Promise<{ access_to
   try {
     let session = await decrypt<{ access_token: string; expires_at: number }>(stored, env.MY_DRIVE_SESSION_SECRET);
     if (session.expires_at > Date.now() + 60_000) return session;
+    const cachedPublished = await env.MAP132_KV.get(PUBLISHED_ACCESS_TOKEN_KEY);
+    if (cachedPublished) {
+      const shared = await decrypt<{ access_token: string; expires_at: number }>(cachedPublished, env.MY_DRIVE_SESSION_SECRET);
+      if (shared.access_token && shared.expires_at > Date.now() + 60_000) {
+        session = { access_token: shared.access_token, expires_at: shared.expires_at };
+        await env.MAP132_KV.put(key, await encrypt(session, env.MY_DRIVE_SESSION_SECRET), { expirationTtl: SESSION_RECORD_TTL });
+        return session;
+      }
+    }
     const encryptedRefresh = await env.MAP132_KV.get(REFRESH_TOKEN_KEY);
     if (!encryptedRefresh || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null;
     const refresh = await decrypt<{ refresh_token: string }>(encryptedRefresh, env.MY_DRIVE_SESSION_SECRET);
-    const response = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
-      body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: refresh.refresh_token, grant_type: 'refresh_token' }),
-    });
-    if (!response.ok) {
-      const failure = await response.json().catch(() => ({})) as { error?: unknown };
-      const providerError = String(failure.error || 'unknown').slice(0, 64);
-      await env.MAP132_KV.put('my-drive/oauth-status', JSON.stringify({
-        state: providerError === 'invalid_grant' ? 'reconnect_required' : 'temporary_error',
-        code: providerError,
-        at: new Date().toISOString(),
-      }), { expirationTtl: 60 * 60 * 24 * 30 });
-      return null;
-    }
-    const token = await response.json() as { access_token?: string; expires_in?: number };
-    if (!token.access_token) return null;
-    const expiresAt = Date.now() + Math.max(60, Number(token.expires_in || SESSION_TTL)) * 1000;
+    if (!refresh.refresh_token) return null;
+    const token = await refreshGoogleAccessToken(env, refresh.refresh_token);
+    if (!token) return null;
+    const expiresAt = token.expires_at;
     session = { access_token: token.access_token, expires_at: expiresAt };
-    await env.MAP132_KV.put(key, await encrypt(session, env.MY_DRIVE_SESSION_SECRET), { expirationTtl: SESSION_RECORD_TTL });
-    await env.MAP132_KV.delete('my-drive/oauth-status');
+    const encryptedSession = await encrypt({ access_token: token.access_token, expires_at: expiresAt }, env.MY_DRIVE_SESSION_SECRET);
+    await env.MAP132_KV.put(key, encryptedSession, { expirationTtl: SESSION_RECORD_TTL });
+    await env.MAP132_KV.put(PUBLISHED_ACCESS_TOKEN_KEY, encryptedSession, {
+      expirationTtl: Math.max(60, Math.ceil((expiresAt - Date.now()) / 1000)),
+    });
     return session;
   } catch {
     // A transient provider/network error must not destroy the browser session or refresh credential.
@@ -150,29 +225,9 @@ export async function getPublishedDriveAccessToken(env: DriveEnv): Promise<strin
     if (!encryptedRefresh) return null;
     const refresh = await decrypt<{ refresh_token: string }>(encryptedRefresh, env.MY_DRIVE_SESSION_SECRET);
     if (!refresh.refresh_token) return null;
-    const response = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-      body: new URLSearchParams({
-        client_id: env.GOOGLE_CLIENT_ID,
-        client_secret: env.GOOGLE_CLIENT_SECRET,
-        refresh_token: refresh.refresh_token,
-        grant_type: 'refresh_token',
-      }),
-    });
-    if (!response.ok) {
-      const failure = await response.json().catch(() => ({})) as { error?: unknown };
-      const providerError = String(failure.error || 'unknown').slice(0, 64);
-      await env.MAP132_KV.put('my-drive/oauth-status', JSON.stringify({
-        state: providerError === 'invalid_grant' ? 'reconnect_required' : 'temporary_error',
-        code: providerError,
-        at: new Date().toISOString(),
-      }), { expirationTtl: 60 * 60 * 24 * 30 });
-      return null;
-    }
-    const token = await response.json() as { access_token?: string; expires_in?: number };
-    if (!token.access_token) return null;
-    const expiresAt = Date.now() + Math.max(60, Number(token.expires_in || SESSION_TTL)) * 1000;
+    const token = await refreshGoogleAccessToken(env, refresh.refresh_token);
+    if (!token) return null;
+    const expiresAt = token.expires_at;
     await env.MAP132_KV.put(cacheKey, await encrypt({ access_token: token.access_token, expires_at: expiresAt }, env.MY_DRIVE_SESSION_SECRET), {
       expirationTtl: Math.max(60, Math.ceil((expiresAt - Date.now()) / 1000)),
     });
@@ -211,7 +266,7 @@ async function hasAdminSession(request: Request, env: DriveEnv): Promise<boolean
     if (!Number.isFinite(payload.exp) || payload.exp < Date.now()) return false;
     const key = await crypto.subtle.importKey('raw', encoder.encode(env.ADMIN_PASSWORD), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     const signature = b64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(parts[0]))));
-    return signature === parts[1];
+    return safeEqual(signature, parts[1]);
   } catch { return false; }
 }
 export async function clearMyDriveSession(request: Request, env: DriveEnv): Promise<Headers> {
@@ -311,6 +366,9 @@ export async function handleMyDriveOAuth(request: Request, env: DriveEnv): Promi
     const encrypted = await encrypt({ access_token: token.access_token, expires_at: expiresAt }, env.MY_DRIVE_SESSION_SECRET!);
     await env.MAP132_KV!.put('my-drive/session/' + sessionId, encrypted, {
       expirationTtl: SESSION_RECORD_TTL,
+    });
+    await env.MAP132_KV!.put(PUBLISHED_ACCESS_TOKEN_KEY, encrypted, {
+      expirationTtl: Math.max(60, Math.ceil((expiresAt - Date.now()) / 1000)),
     });
     const headers = new Headers({
       Location: new URL('/workspace.html?myDrive=connected', url.origin).toString(),

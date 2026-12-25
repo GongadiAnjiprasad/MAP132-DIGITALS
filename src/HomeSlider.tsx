@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent, type WheelEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   ArrowLeft, ArrowRight, Camera, Check, Film, Instagram, Mail, MessageCircle,
-  Play, Sparkles, Youtube, Facebook, Linkedin, Send, X, Sun, Moon
+  Play, RotateCcw, Sparkles, Youtube, Facebook, Linkedin, Send, X, Sun, Moon
 } from 'lucide-react';
 import { api } from './api';
 import { getHorizontalSwipeDirection } from './swipeGesture';
@@ -93,10 +93,25 @@ function mediaEmbed(item: PortfolioItem) {
   return '';
 }
 function ProjectPreview({ item }: { item: PortfolioItem }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const src = item.driveFileId ? '/api/portfolio/video/' + encodeURIComponent(item.driveFileId) : item.mediaUrl || safeLink(item.url || '');
   const embed = mediaEmbed(item);
   if (embed) return <iframe className="ms-project-media" src={embed} title={item.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
-  if (item.kind === 'video' && src) return <video className="ms-project-media" src={src} poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined} controls playsInline preload="none" />;
+  if (item.kind === 'video' && src && failedSrc === src) {
+    return (
+      <div className="ms-video-fallback" role="status" aria-live="polite">
+        <Film size={22} aria-hidden="true" />
+        <strong>Preview temporarily unavailable</strong>
+        <span>Video playback took a short break. Retry or request this sample directly.</span>
+        <div className="ms-video-fallback-actions">
+          <button type="button" onClick={() => { setFailedSrc(null); setRetryCount(c => c + 1); }}><RotateCcw size={13} aria-hidden="true" /> Retry</button>
+          <button type="button" className="is-secondary" onClick={() => window.dispatchEvent(new Event('map132-request-sample'))}>Request sample</button>
+        </div>
+      </div>
+    );
+  }
+  if (item.kind === 'video' && src) return <video key={src + '#' + retryCount} className="ms-project-media" src={src} poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined} controls playsInline preload="none" onError={() => setFailedSrc(src)} />;
   if (item.kind === 'image' && src) return <img className="ms-project-media" src={src} alt={item.title} loading="lazy" />;
   return <div className="ms-project-empty"><Play size={24}/><span>PROJECT PREVIEW</span></div>;
 }
@@ -191,6 +206,12 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   }, [active]);
   const [activePreview, setActivePreview] = useState<number | null>(null);
   const [activePreviewVideoIndex, setActivePreviewVideoIndex] = useState(0);
+  const [previewVideoError, setPreviewVideoError] = useState(false);
+  const [previewRetryCount, setPreviewRetryCount] = useState(0);
+  useEffect(() => {
+    setPreviewVideoError(false);
+    setPreviewRetryCount(0);
+  }, [activePreview, activePreviewVideoIndex]);
   const heroDrivePreviewItems = activePreview === null ? [] : prioritizeVisualHeroVideos(content.items.filter(item =>
     item.kind === 'video' && item.source === 'drive' && Boolean(item.driveFileId) &&
     servicePortfolioPatterns[activePreview].test(item.category)
@@ -286,6 +307,11 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const whatsapp = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
   const whatsappUrl = whatsapp ? 'https://wa.me/' + whatsapp : '';
   const goTo = (index: number) => { window.dispatchEvent(new Event('map132-page-change')); setActive(Math.max(0, Math.min(pages.length - 1, index))); };
+  useEffect(() => {
+    const onRequestSample = () => goTo(4);
+    window.addEventListener('map132-request-sample', onRequestSample);
+    return () => window.removeEventListener('map132-request-sample', onRequestSample);
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (activePreview !== null) {
@@ -651,7 +677,16 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       <div className="ms-preview-dialog" onClick={event => event.stopPropagation()} onPointerDown={event => { if (event.pointerType !== 'touch' && event.pointerType !== 'pen' && event.pointerType !== 'mouse') return; if ((event.target as HTMLElement).closest('button, input')) return; event.currentTarget.setPointerCapture(event.pointerId); previewGesture.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId }; }} onPointerUp={event => { const start = previewGesture.current; previewGesture.current = null; if (!start || start.pointerId !== event.pointerId) return; const dx = event.clientX - start.x; const dy = event.clientY - start.y; const direction = getHorizontalSwipeDirection(dx, dy, event.pointerType === 'mouse' ? 55 : 42, 1.15); if (direction !== 0) changePreview(direction); }} onPointerCancel={() => { previewGesture.current = null; }} onWheel={event => { if (Math.abs(event.deltaX) < Math.abs(event.deltaY) * 1.15 || Math.abs(event.deltaX) < 2) return; if (event.cancelable) event.preventDefault(); if (wheelLocked.current) return; wheelTotal.current += event.deltaX; if (Math.abs(wheelTotal.current) >= 58) { changePreview(wheelTotal.current > 0 ? 1 : -1); wheelTotal.current = 0; wheelLocked.current = true; window.setTimeout(() => { wheelLocked.current = false; }, 520); } }}>
         <div className="ms-preview-dialog-head"><div><span>MAP132 DIGITALS / SHOWCASE PREVIEW</span><h2>{serviceCards[activePreview].title}</h2></div><button type="button" className="ms-preview-close" aria-label="Close video" onClick={closePreview}><X size={22}/></button></div>
         <div className="ms-preview-stage">
-          {heroDrivePreview?.driveFileId ? <video key={heroDrivePreview.id || heroDrivePreview.driveFileId} className="ms-preview-player" src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')}>Your browser does not support video playback.</video> : <div className="ms-preview-empty">No published MAP132 video is available in this category yet.</div>}
+          {heroDrivePreview?.driveFileId ? (previewVideoError ? <div className="ms-preview-fallback" role="status" aria-live="polite">
+            <Film size={30} aria-hidden="true" />
+            <h3>Preview temporarily unavailable</h3>
+            <p>We could not load this video right now. Retry playback, reach out for a direct sample, or visit our YouTube channel.</p>
+            <div className="ms-video-fallback-actions">
+              <button type="button" onClick={() => { setPreviewVideoError(false); setPreviewRetryCount(c => c + 1); }}><RotateCcw size={14} aria-hidden="true" /> Retry</button>
+              <button type="button" className="is-secondary" onClick={() => { closePreview(); goTo(4); }}>Contact Studio</button>
+              {safeLink(p.youtube || '') && <a href={safeLink(p.youtube || '')} target="_blank" rel="noreferrer"><Youtube size={14} aria-hidden="true" /> YouTube</a>}
+            </div>
+          </div> : <video key={(heroDrivePreview.id || heroDrivePreview.driveFileId) + '#' + previewRetryCount} className="ms-preview-player" src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')} onError={() => { ambientTheme.clearPlayback('preview-modal'); setPreviewVideoError(true); }}>Your browser does not support video playback.</video>) : <div className="ms-preview-empty">No published MAP132 video is available in this category yet.</div>}
           {heroDrivePreviewItems.length > 1 && <>
             <button type="button" className="ms-preview-swipe-hint ms-preview-swipe-left" aria-label="Previous video" onClick={() => changePreview(-1)}><ArrowLeft size={25}/></button>
             <button type="button" className="ms-preview-swipe-hint ms-preview-swipe-right" aria-label="Next video" onClick={() => changePreview(1)}><ArrowRight size={25}/></button>
