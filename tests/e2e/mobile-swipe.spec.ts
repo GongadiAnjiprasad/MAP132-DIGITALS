@@ -67,16 +67,22 @@ test('main navigation scrolls vertically to the Portfolio section', async ({ pag
     const diag = await page.evaluate(() => {
       const headerH = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? -1;
       const workTop = document.querySelector('.ms-work-page')!.getBoundingClientRect().top + window.scrollY;
+      const home = document.querySelector('.ms-home-page')!;
+      const kids = Array.from(home.children).map(el => {
+        const r = el.getBoundingClientRect();
+        return `${el.className || el.tagName}:${Math.round(r.height)}@${Math.round(r.top + window.scrollY)}`;
+      }).join(' ');
       return {
         scrollY: Math.round(window.scrollY),
         headerH: Math.round(headerH),
         workTop: Math.round(workTop),
         docH: document.documentElement.scrollHeight,
-        fine: window.matchMedia('(pointer: fine)').matches,
+        homeH: Math.round(home.getBoundingClientRect().height),
+        kids,
         active: document.querySelector('.ms-nav button.active')?.textContent?.trim() ?? 'none',
       };
     });
-    return `${diag.active} scrollY=${diag.scrollY} headerH=${diag.headerH} workTop=${diag.workTop} docH=${diag.docH} fine=${diag.fine}`;
+    return `${diag.active} scrollY=${diag.scrollY} workTop=${diag.workTop} docH=${diag.docH} homeH=${diag.homeH} kids=[${diag.kids}]`;
   }, { timeout: 15000 }).toBe('Portfolio');
   expect(page.url()).toContain('#work');
   await expect(page.locator('.ms-track')).not.toHaveAttribute('style', /translateX/);
