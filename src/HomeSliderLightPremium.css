@@ -586,11 +586,15 @@ html .map132-slider-site[data-theme="light"] .ms-page .ms-film-enquiry-heading s
   color:#704719 !important;
 }
 html .map132-slider-site[data-theme="light"] .ms-page :is(.ms-primary,.ms-enquiry-submit) {
-  background:linear-gradient(135deg,#F0D28B,#E0B968) !important;
-  border-color:#B88B3D !important;
-  color:#20242B !important;
-  box-shadow:0 6px 18px rgba(128,85,31,.18);
+  background-color:#80551F !important;
+  background-image:none !important;
+  border-color:#6B4618 !important;
+  color:#FFFFFF !important;
+  box-shadow:0 6px 18px rgba(128,85,31,.22);
+}
+html .map132-slider-site[data-theme="light"] .ms-page :is(.ms-primary,.ms-enquiry-submit) :is(*,svg) {
+  color:#FFFFFF !important;
 }
 html .map132-slider-site[data-theme="light"] .ms-page :is(.ms-primary,.ms-enquiry-submit):hover:not(:disabled) {
-  background:linear-gradient(135deg,#F5DC9F,#E6C378) !important;
+  background-color:#6E4819 !important;
 }
