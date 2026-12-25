@@ -585,16 +585,20 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-contact-page .ms-kicker
 html .map132-slider-site[data-theme="light"] .ms-page .ms-film-enquiry-heading span {
   color:#704719 !important;
 }
-html .map132-slider-site[data-theme="light"] .ms-page :is(.ms-primary,.ms-enquiry-submit) {
+html .map132-slider-site[data-theme="light"] .ms-page :is(button,a).ms-primary.ms-primary.ms-primary,
+html .map132-slider-site[data-theme="light"] .ms-page button.ms-enquiry-submit.ms-enquiry-submit.ms-enquiry-submit {
   background-color:#80551F !important;
   background-image:none !important;
   border-color:#6B4618 !important;
   color:#FFFFFF !important;
+  -webkit-text-fill-color:#FFFFFF !important;
   box-shadow:0 6px 18px rgba(128,85,31,.22);
 }
 html .map132-slider-site[data-theme="light"] .ms-page :is(.ms-primary,.ms-enquiry-submit) :is(*,svg) {
   color:#FFFFFF !important;
+  -webkit-text-fill-color:#FFFFFF !important;
 }
-html .map132-slider-site[data-theme="light"] .ms-page :is(.ms-primary,.ms-enquiry-submit):hover:not(:disabled) {
+html .map132-slider-site[data-theme="light"] .ms-page :is(button,a).ms-primary.ms-primary.ms-primary:hover:not(:disabled),
+html .map132-slider-site[data-theme="light"] .ms-page button.ms-enquiry-submit.ms-enquiry-submit.ms-enquiry-submit:hover:not(:disabled) {
   background-color:#6E4819 !important;
 }

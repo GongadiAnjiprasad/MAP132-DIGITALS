@@ -186,7 +186,12 @@
     width: 100% !important;
     max-width: 100% !important;
     justify-content: flex-start !important;
+    gap: 5px !important;
     padding-bottom: 2px !important;
+  }
+  .map132-slider-site > .ms-header .ms-nav button {
+    padding: 7px 11px !important;
+    font-size: 10.5px !important;
   }
   .map132-slider-site > .ms-controls {
     padding-bottom: 8px;
