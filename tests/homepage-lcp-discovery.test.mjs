@@ -35,8 +35,9 @@ test('first service tile poster does not compete with the LCP image at high prio
 
 test('initial SEO fallback and React app share a stable viewport-sized root', () => {
   const critical = html.split('<style id="map132-critical-css">')[1]?.split('</style>')[0] ?? '';
-  assert.ok(critical.includes('#root{position:relative;height:100svh;min-height:540px;overflow:hidden}'));
+  assert.ok(critical.includes('#root{position:relative;min-height:100svh}'));
   assert.ok(html.includes('.seo-fallback{position:absolute;inset:0;width:100%;height:100%;max-width:1080px;overflow:auto'));
+  assert.ok(critical.includes('.ms-track{display:flex;flex-direction:column;width:100%}'));
   assert.ok(!critical.includes('#root{min-height:100%'));
 });
 

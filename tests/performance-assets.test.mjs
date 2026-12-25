@@ -113,11 +113,10 @@ test('hero showcase uses cached poster images and keeps video streams out of ini
   assert.ok(css.includes('w=480&q=50'));
   assert.ok(css.includes('w=320&q=48'));
   assert.ok(!css.includes('w=1800&q=82'));
-  assert.ok(source.includes('data-active={active === 0}'));
-  assert.ok(source.includes('data-active={active === 1}'));
-  assert.ok(source.includes('data-active={active === 2}'));
-  assert.ok(source.includes('data-active={active === 3}'));
-  assert.ok(source.includes('data-active={active === 4}'));
+  for (const id of ['home', 'work', 'services', 'studio', 'contact']) {
+    assert.ok(source.includes(`id="${id}"`), `vertical section ${id} should be addressable`);
+  }
+  assert.equal((source.match(/data-active="true"/g) || []).length, 5, 'every vertical section exposes its visual treatment');
   assert.ok(!css.includes('w=1800&q=80'));
 });
 

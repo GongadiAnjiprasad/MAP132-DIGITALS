@@ -529,3 +529,63 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
     grid-template-rows: repeat(3, auto);
   }
 }
+
+/* ——— Vertical layout (default): sections stack, the document scrolls vertically ——— */
+#root:has(.ms-vertical) {
+  height: auto !important;
+  overflow: visible !important;
+}
+.ms-vertical {
+  height: auto !important;
+  min-height: 100svh;
+  overflow: visible !important;
+}
+.ms-vertical .ms-header {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+}
+.ms-vertical .ms-stage {
+  flex: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.ms-vertical .ms-track {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  transform: none !important;
+  transition: none !important;
+  will-change: auto;
+}
+.ms-vertical .ms-page {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  flex: none !important;
+  overflow: visible !important;
+  scroll-margin-top: 76px;
+}
+.ms-vertical .ms-home-page {
+  min-height: calc(100svh - 76px);
+}
+.ms-vertical .ms-controls {
+  display: none !important;
+}
+.ms-vertical .ms-work-page .ms-work-category-sticky {
+  top: 76px;
+}
+@media (max-width: 760px) {
+  .ms-vertical .ms-page {
+    scroll-margin-top: 64px;
+  }
+  .ms-vertical .ms-home-page {
+    min-height: 0;
+  }
+  .ms-vertical .ms-work-page .ms-work-category-sticky {
+    top: 64px;
+  }
+}

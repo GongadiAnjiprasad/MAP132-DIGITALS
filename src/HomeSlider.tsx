@@ -30,6 +30,7 @@ type HomeContent = {
 };
 
 const pages = ['Home', 'Portfolio', 'Services', 'Studio', 'Contact'];
+const sectionIds = ['home', 'work', 'services', 'studio', 'contact'] as const;
 const serviceCards = [
   { title: 'Cinematic Films', note: 'Trailers · Teasers · Story edits', number: '01', theme: 'cinematic' },
   { title: 'Wedding & Celebrations', note: 'Weddings · Birthdays · Event highlights', number: '02', theme: 'celebrations' },
@@ -190,8 +191,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       window.removeEventListener('keydown', revealAndReschedule);
     };
   }, []);
-  const stageRef = useRef<HTMLElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
+  const sectionRefs = useRef<Array<HTMLElement | null>>([]);
+  const wheelTotal = useRef(0);
+  const wheelLocked = useRef(false);
   const navRef = useRef<HTMLElement | null>(null);
   const workPageRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -289,12 +291,6 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activePreview, heroDrivePreviewItems.length, ambientTheme.clearPlayback]);
-  const pointerStart = useRef<{ x: number; y: number; pointerId: number; atHomeTop: boolean; target: HTMLElement } | null>(null);
-  const dragState = useRef<{ pointerId: number; startX: number; startY: number; startActive: number; startedAt: number; lastX: number; lastAt: number; velocity: number; dragging: boolean } | null>(null);
-  const suppressSwipeClick = useRef(false);
-  const swipeClickTarget = useRef<HTMLElement | null>(null);
-  const wheelTotal = useRef(0);
-  const wheelLocked = useRef(false);
   const selectedWorkItems = activeProjectCategory === null ? [] : content.items.filter(item => activeProjectCategory === 'All Projects' || Boolean(workCategoryCards.find(category => category.id === activeProjectCategory)?.pattern.test(item.category)));
   const orderedWorkItems = sortPortfolioItemsByCategory(selectedWorkItems, workCategoryCards.map(category => category.pattern));
   const projectsPerPage = 6;
@@ -307,11 +303,40 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const whatsappDigits = p.whatsapp.replace(/\D/g, '');
   const whatsapp = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
   const whatsappUrl = whatsapp ? 'https://wa.me/' + whatsapp : '';
-  const goTo = (index: number) => { window.dispatchEvent(new Event('map132-page-change')); setActive(Math.max(0, Math.min(pages.length - 1, index))); };
+  const goTo = (index: number) => {
+    const next = Math.max(0, Math.min(pages.length - 1, index));
+    setActive(next);
+    window.dispatchEvent(new Event('map132-page-change'));
+    if (window.history?.pushState) window.history.pushState(null, '', '#' + sectionIds[next]);
+    sectionRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   useEffect(() => {
     const onRequestSample = () => goTo(4);
     window.addEventListener('map132-request-sample', onRequestSample);
     return () => window.removeEventListener('map132-request-sample', onRequestSample);
+  }, []);
+  useEffect(() => {
+    const sections = sectionRefs.current;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const index = sections.indexOf(entry.target as HTMLElement);
+        if (index >= 0) setActive(index);
+      }
+    }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
+    sections.forEach(section => { if (section) observer.observe(section); });
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const syncFromHash = () => {
+      const index = (sectionIds as readonly string[]).indexOf(window.location.hash.slice(1));
+      if (index < 0) return;
+      setActive(index);
+      requestAnimationFrame(() => sectionRefs.current[index]?.scrollIntoView({ block: 'start' }));
+    };
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
   }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -321,164 +346,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         if (event.key === 'Escape') closePreview();
         return;
       }
-      if (event.key === 'ArrowRight') goTo(active + 1);
-      if (event.key === 'ArrowLeft') goTo(active - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [active, activePreview]);
-
-  // Pointer Events unify real finger and stylus gestures; pan-y keeps native vertical scrolling.
-  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
-    const target = event.target as HTMLElement;
-    // Start a page-level candidate on every surface. Nested review/video carousels
-    // can claim it in their target handlers; move/up below defer to those local gestures.
-    // Every new touch starts a fresh click-suppression window. Buttons and links are
-    // gesture origins too: a horizontal drag should navigate, while a short tap should
-    // still activate the control normally.
-    suppressSwipeClick.current = false;
-    swipeClickTarget.current = null;
-    // Form fields, embedded frames and videos with native controls retain their own touch behaviour.
-    // Muted autoplay showcase videos remain valid page-swipe surfaces: a drag navigates,
-    // while a normal tap still follows the existing tile interaction.
-    if (target.closest('input, textarea, select, iframe, video[controls]')) return;
-    const page = target.closest('.ms-page') as HTMLElement | null;
-    const now = performance.now();
-    dragState.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startActive: active, startedAt: now, lastX: event.clientX, lastAt: now, velocity: 0, dragging: false };
-    // Avoid pointer capture for buttons/links so their ordinary tap still produces a
-    // click on the control. Pointer-up continues to bubble through the stage for drags.
-    // Other page surfaces use capture so a swipe remains detectable if the finger
-    // drifts beyond the original child/page boundary. CSS keeps vertical pan native.
-    const isSelectableContent = !!target.closest('p, h1, h2, h3, h4, h5, h6, li, label, blockquote, .ms-page');
-    if (!target.closest('button, a') && !isSelectableContent) {
-      try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* browser may already own the pointer */ }
-    }
-    pointerStart.current = {
-      x: event.clientX,
-      y: event.clientY,
-      pointerId: event.pointerId,
-      atHomeTop: active === 0 && !!page && page.scrollTop <= 2,
-      target,
-    };
-  };
-  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    // Multi-video hero tiles own their nested horizontal gesture; feedback feed does not.
-    if (heroTileGesture.current?.pointerId === event.pointerId) return;
-    const drag = dragState.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    const elapsed = performance.now() - drag.startedAt;
-    if (!drag.dragging) {
-      // Leave vertical scrolling and long-press text selection to the browser.
-      if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy) * 1.15 || elapsed > 1500) return;
-      drag.dragging = true;
-      // Once the gesture is clearly horizontal, capture it on the stage. This keeps
-      // the swipe alive when it begins deep inside a vertically scrolled page and
-      // the finger crosses nested content while the browser preserves pan-y scrolling.
-      try {
-        if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }
-      } catch { /* the browser may already have cancelled or released this pointer */ }
-      const track = trackRef.current;
-      if (track) { track.classList.add('ms-is-dragging'); track.style.transition = 'none'; }
-    }
-    if (event.cancelable) event.preventDefault();
-    const now = performance.now();
-    const dt = Math.max(1, now - drag.lastAt);
-    drag.velocity = (event.clientX - drag.lastX) / dt;
-    drag.lastX = event.clientX;
-    drag.lastAt = now;
-    const atEdge = (drag.startActive === 0 && dx > 0) || (drag.startActive === pages.length - 1 && dx < 0);
-    const appliedDx = atEdge ? dx * 0.28 : dx;
-    const track = trackRef.current;
-    if (track) track.style.transform = `translate3d(calc(-${drag.startActive * 100}% + ${appliedDx}px), 0, 0)`;
-  };
-  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
-    const start = pointerStart.current;
-    const drag = dragState.current;
-    pointerStart.current = null;
-    dragState.current = null;
-    // Multi-video hero tiles process their own pointerup and must not also navigate.
-    if (heroTileGesture.current?.pointerId === event.pointerId) return;
-    if (!start || start.pointerId !== event.pointerId) return;
-    try {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch { /* pointer capture may have been released by the browser */ }
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    if (start.atHomeTop && dy > 110 && dy > Math.abs(dx) * 1.3) {
-      window.location.reload();
-      return;
-    }
-    const direction = getHorizontalSwipeDirection(dx, dy, drag?.dragging ? 8 : 44, 1.15);
-    if (drag?.dragging) {
-      const fastFlick = Math.abs(dx) >= 20 && Math.abs(drag.velocity) >= 0.48;
-      const shouldAdvance = direction !== 0 && (Math.abs(dx) >= 44 || fastFlick);
-      const next = shouldAdvance ? Math.max(0, Math.min(pages.length - 1, drag.startActive + direction)) : drag.startActive;
-      const track = trackRef.current;
-      if (track) { track.classList.remove('ms-is-dragging'); track.style.removeProperty('transition'); }
-      if (shouldAdvance && next !== drag.startActive) {
-        suppressSwipeClick.current = true;
-        swipeClickTarget.current = start.target;
-        window.requestAnimationFrame(() => goTo(next));
-        window.setTimeout(() => {
-          suppressSwipeClick.current = false;
-          swipeClickTarget.current = null;
-        }, 250);
-      } else if (track) {
-        track.style.transform = `translateX(-${drag.startActive * 100}%)`;
-      }
-      return;
-    }
-    // A native text selection must never be mistaken for a page swipe.
-    if (window.getSelection()?.type === 'Range') return;
-    if (direction !== 0) {
-      suppressSwipeClick.current = true;
-      swipeClickTarget.current = start.target;
-      goTo(active + direction);
-      window.setTimeout(() => {
-        suppressSwipeClick.current = false;
-        swipeClickTarget.current = null;
-      }, 250);
-    }
-  };
-  const onPointerCancel = () => {
-    pointerStart.current = null;
-    const drag = dragState.current;
-    dragState.current = null;
-    const track = trackRef.current;
-    if (drag?.dragging && track) {
-      track.classList.remove('ms-is-dragging');
-      track.style.removeProperty('transition');
-      track.style.transform = `translateX(-${drag.startActive * 100}%)`;
-    }
-  };
-  const onClickCapture = (event: MouseEvent<HTMLElement>) => {
-    if (!suppressSwipeClick.current) return;
-    const swipeTarget = swipeClickTarget.current;
-    const clickTarget = event.target as Node;
-    if (!swipeTarget || (clickTarget !== swipeTarget && !swipeTarget.contains(clickTarget))) return;
-    event.preventDefault();
-    event.stopPropagation();
-    suppressSwipeClick.current = false;
-    swipeClickTarget.current = null;
-  };
-  const onWheel = (event: WheelEvent<HTMLElement>) => {
-    // Trackpads report horizontal gestures as deltaX; ordinary vertical scrolling is untouched.
-    if (Math.abs(event.deltaX) < Math.abs(event.deltaY) * 1.15 || Math.abs(event.deltaX) < 2) return;
-    if (event.cancelable) event.preventDefault();
-    if (wheelLocked.current) return;
-    wheelTotal.current += event.deltaX;
-    if (Math.abs(wheelTotal.current) >= 58) {
-      goTo(active + (wheelTotal.current > 0 ? 1 : -1));
-      wheelTotal.current = 0;
-      wheelLocked.current = true;
-      window.setTimeout(() => { wheelLocked.current = false; }, 520);
-    }
-  };
 
   const contactLinks = [
     { label: 'WhatsApp', href: whatsappUrl, icon: <MessageCircle size={16}/> },
@@ -490,7 +361,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     { label: 'Email', href: p.email ? 'mailto:' + p.email : '', icon: <Mail size={16}/> }
   ].filter(link => link.href);
 
-  return <div data-theme={theme} data-ambient-playback={ambientTheme.isPlaying ? "true" : "false"} style={ambientTheme.style} className={`map132-slider-site ${desktopArrowsVisible ? "" : "ms-nav-arrows-hidden"}${heroV2 ? " hero-v2" : ""}`}>
+  return <div data-theme={theme} data-ambient-playback={ambientTheme.isPlaying ? "true" : "false"} style={ambientTheme.style} className={`map132-slider-site ${desktopArrowsVisible ? "" : "ms-nav-arrows-hidden"}${heroV2 ? " hero-v2" : ""} ms-vertical`}>
     <header className="ms-header">
       <a className="ms-brand" href="#top" onClick={e => { e.preventDefault(); goTo(0); }} aria-label="MAP132 DIGITALS home">
         <span><b>MAP132</b><small>DIGITALS</small></span>
@@ -511,9 +382,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       </button>
     </header>
 
-    <main ref={stageRef} className="ms-stage" aria-label="Five sections. Use the top menu, arrows or horizontal swipe to change section; scroll vertically within the current section for more content." onPointerDownCapture={onPointerDown} onPointerMoveCapture={onPointerMove} onPointerUpCapture={onPointerUp} onPointerCancelCapture={onPointerCancel} onClickCapture={onClickCapture} onWheel={onWheel}>
-      <div ref={trackRef} className="ms-track" style={{ transform: `translateX(-${active * 100}%)` }}>
-        <section className="ms-page ms-home-page" data-active={active === 0} aria-label="Home">
+    <main className="ms-stage" aria-label="MAP132 DIGITALS sections: Home, Portfolio, Services, Studio and Contact. Scroll vertically to explore.">
+      <div className="ms-track">
+        <section id="home" ref={(el) => { sectionRefs.current[0] = el; }} className="ms-page ms-home-page" data-active="true" aria-label="Home">
 
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
@@ -590,7 +461,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             </section>
         </section>
 
-        <section ref={workPageRef} className="ms-page ms-work-page" data-active={active === 1} aria-label="Portfolio">
+        <section id="work" ref={(el) => { workPageRef.current = el; sectionRefs.current[1] = el; }} className="ms-page ms-work-page" data-active="true" aria-label="Portfolio">
           <div className="ms-page-heading"><div><p className="ms-kicker">MAP132 DIGITALS / PORTFOLIO</p><h2>Explore our <em>work.</em></h2></div><p>Explore our published videos, creative samples and featured projects. Browse everything or filter by service.</p></div>
           <div className="ms-work-category-sticky">
             <div className="work-category-toolbar">
@@ -614,13 +485,13 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{formatProjectDisplayTitle(item.title)}</h3><p>{item.description}</p></article>)}</div>}
           {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory === 'All Projects' ? 'Selected work is being prepared' : activeProjectCategory + ' · Coming soon'}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Our published projects will appear here as soon as they are ready.' : 'No published projects in this category yet. ' + (workCategoryCards.find(category => category.id === activeProjectCategory)?.description || 'New work is being prepared for this category.') + ' New projects will appear here when published.'}</span></p></div>}
           {activeProjectCategory !== null && orderedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
-            <button type="button" onClick={() => { setActiveProjectPage(page => Math.max(1, page - 1)); workPageRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
+            <button type="button" onClick={() => { setActiveProjectPage(page => Math.max(1, page - 1)); workPageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
             <span>Page {activeProjectPage} of {selectedWorkPageCount}</span>
-            <button type="button" onClick={() => { setActiveProjectPage(page => Math.min(selectedWorkPageCount, page + 1)); workPageRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }} disabled={activeProjectPage === selectedWorkPageCount}>Next <ArrowRight size={14}/></button>
+            <button type="button" onClick={() => { setActiveProjectPage(page => Math.min(selectedWorkPageCount, page + 1)); workPageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} disabled={activeProjectPage === selectedWorkPageCount}>Next <ArrowRight size={14}/></button>
           </nav>}
         </section>
 
-        <section className="ms-page ms-services-page" data-active={active === 2} aria-label="Services">
+        <section id="services" ref={(el) => { sectionRefs.current[2] = el; }} className="ms-page ms-services-page" data-active="true" aria-label="Services">
           <div className="ms-page-heading"><div><p className="ms-kicker">SERVICES / MADE FOR YOUR STORY</p><h2>One studio.<br/><em>Many ways to tell it.</em></h2></div><p>Choose the format that fits your idea. Every project starts with a clear purpose and a simple conversation.</p></div>
           <div className="ms-services-grid">
             {serviceCards.map((card, index) => <article className="ms-service-detail" key={card.title} data-service-theme={card.theme} tabIndex={0} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => ambientTheme.pin(card.theme)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); ambientTheme.pin(card.theme); } }}><span>{card.number} / SERVICE</span><div className="ms-service-detail-image" aria-hidden="true"/><h3>{card.title}</h3><p>{['Story-led teaser cuts, cinematic trailers and mood-driven short films.','Wedding films, birthday invitations, event highlights, couple entries and celebration montages.','Fast hooks, captions, beat cuts and vertical edits for Instagram, YouTube Shorts and social platforms.','YouTube videos, vlogs, tutorials, podcast episodes, interviews, explainers and news packages.','Product showcases, launch promos, service ads and social campaign videos.','AI-assisted concepts, generated visual sequences and creative motion treatments.'][index]}</p></article>)}
@@ -631,7 +502,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <div className="ms-service-bottom"><div><b>Have a specific brief?</b><span>Share your footage, reference style and delivery format.</span></div><button type="button" className="ms-primary" onClick={() => goTo(4)}>Discuss your project <ArrowRight size={16}/></button></div>
         </section>
 
-        <section className="ms-page ms-studio-page" data-active={active === 3} aria-label="Studio">
+        <section id="studio" ref={(el) => { sectionRefs.current[3] = el; }} className="ms-page ms-studio-page" data-active="true" aria-label="Studio">
           <div className="ms-page-heading"><div><p className="ms-kicker">THE MAP132 APPROACH</p><h2>Story first.<br/><em>Details matter.</em></h2></div><p>{p.about || 'We shape raw footage into purposeful visual stories through editing, rhythm, colour, motion and sound.'}</p></div>
           <div className="ms-process-grid">
             {['Brief & references','Rough cut','Visual polish','Final delivery'].map((step,index)=><article key={step}><span>0{index+1}</span><h3>{step}</h3><p>{['Share your footage, target platform, sample style and delivery date.','Select the strongest moments and shape the story before effects.','Add titles, transitions, colour treatment, captions and motion where useful.','Balance dialogue, music and effects, then export in the agreed format.'][index]}</p></article>)}
@@ -650,7 +521,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           <div className="ms-studio-foot"><span><Camera size={15}/> {p.location || 'India'}</span><span>MAP132 DIGITALS · VIDEO EDITING</span></div>
         </section>
 
-        <section className="ms-page ms-contact-page" data-active={active === 4} aria-label="Contact">
+        <section id="contact" ref={(el) => { sectionRefs.current[4] = el; }} className="ms-page ms-contact-page" data-active="true" aria-label="Contact">
           <div className="ms-contact-copy"><p className="ms-kicker">LET'S CREATE SOMETHING MEMORABLE</p><h2>Your idea.<br/><em>Our next frame.</em></h2><p>Tell us what you want to create. Share a few details and continue through WhatsApp or email.</p>
             <div className="ms-contact-links">{contactLinks.length > 0 ? contactLinks.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer">{link.icon}{link.label}</a>) : <p className="ms-contact-empty">Social and business contact links will appear here after you add them in Admin Dashboard.</p>}</div>
             <div className="ms-contact-steps"><span><b>01</b> Tell us your idea</span><span><b>02</b> Share footage and references</span><span><b>03</b> Confirm scope and timeline</span></div>

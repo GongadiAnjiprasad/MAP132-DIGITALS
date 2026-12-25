@@ -219,3 +219,12 @@ Still needs the site owner (cannot be done from code):
 - ⏳ Confirm the live `ADMIN_PASSWORD` is not literally `preview`.
 - ⏳ Run `npm run test:e2e` (or let CI run it on the PR) — browsers can't download in the audit sandbox.
 - ⏳ Later: per-section URLs + service-tile links, `inert` inactive panels, CSS split, Lighthouse CI.
+
+- ✅ **Vertical layout (25 Dec 2026):** the horizontal 5-panel slider is converted to a
+  normal vertical page — sections stack (`#home #work #services #studio #contact`),
+  document scrolls, header is sticky, nav/footer-equivalent scroll-spy via
+  IntersectionObserver, nav clicks smooth-scroll and set the URL hash (deep-linkable),
+  ArrowLeft/Right page-swipe and track transform removed (preview-modal arrows/swipe
+  kept), slider controls bar hidden, all sections expose `data-active="true"` treatments.
+  Unit tests updated (220 pass); e2e specs rewritten for vertical navigation
+  (127 tests parse; full browser run pending CI — browsers can't download in the sandbox).
