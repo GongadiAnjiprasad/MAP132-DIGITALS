@@ -152,6 +152,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   },[active]);
   const visibleHomeReviews=publicReviews.filter(review=>review.kind==='Website Experience'?reviewCategory==='Website Experience':reviewCategory==='Video Editing Service');
   const ambientTheme = useAmbientServiceTheme();
+  const heroV2 = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hero') === 'v2';
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       return window.localStorage.getItem('map132-theme') === 'light' ? 'light' : 'dark';
@@ -489,7 +490,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     { label: 'Email', href: p.email ? 'mailto:' + p.email : '', icon: <Mail size={16}/> }
   ].filter(link => link.href);
 
-  return <div data-theme={theme} data-ambient-playback={ambientTheme.isPlaying ? "true" : "false"} style={ambientTheme.style} className={`map132-slider-site ${desktopArrowsVisible ? "" : "ms-nav-arrows-hidden"}`}>
+  return <div data-theme={theme} data-ambient-playback={ambientTheme.isPlaying ? "true" : "false"} style={ambientTheme.style} className={`map132-slider-site ${desktopArrowsVisible ? "" : "ms-nav-arrows-hidden"}${heroV2 ? " hero-v2" : ""}`}>
     <header className="ms-header">
       <a className="ms-brand" href="#top" onClick={e => { e.preventDefault(); goTo(0); }} aria-label="MAP132 DIGITALS home">
         <span><b>MAP132</b><small>DIGITALS</small></span>

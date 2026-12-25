@@ -430,3 +430,102 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
     transition: none !important;
   }
 }
+
+/* ——— Hero v2 preview (?hero=v2): larger showreel, editorial service strip, serif accents ——— */
+.hero-v2 .ms-home-page {
+  grid-template-columns: minmax(300px, .85fr) minmax(0, 1.3fr);
+}
+.hero-v2 .ms-home-showcase {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hero-v2 .ms-showcase-top,
+.hero-v2 .ms-showcase-foot {
+  display: none;
+}
+.hero-v2 .ms-showreel-stage {
+  aspect-ratio: 16 / 9.5;
+  min-height: 240px;
+  margin: 0;
+  border-radius: 20px;
+  border-color: rgba(232, 199, 122, .18);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+.hero-v2 .ms-showreel-stage:hover,
+.hero-v2 .ms-showreel-stage:focus-visible {
+  transform: none;
+  border-color: rgba(245, 220, 167, .45);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .4);
+}
+.hero-v2 .ms-showreel-kicker {
+  font-size: 11px;
+}
+.hero-v2 .ms-service-bento {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: 1fr;
+  gap: 18px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(232, 199, 122, .18);
+}
+.hero-v2 .ms-service-tile {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  justify-content: flex-start;
+}
+.hero-v2 .ms-service-tile-media,
+.hero-v2 .ms-service-tile-empty,
+.hero-v2 .ms-service-tile::before,
+.hero-v2 .ms-service-tile small,
+.hero-v2 .ms-service-tile-count,
+.hero-v2 .ms-service-tile-sample {
+  display: none;
+}
+.hero-v2 .ms-service-tile > span {
+  color: var(--ms-gold);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.hero-v2 .ms-service-tile b {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ms-text);
+  transition: color .2s ease;
+}
+.hero-v2 .ms-service-tile:hover b,
+.hero-v2 .ms-service-tile:focus-visible b {
+  color: var(--ms-gold2);
+}
+.hero-v2 :is(h1, h2) em {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ms-gold);
+}
+@media (max-width: 1100px) {
+  .hero-v2 .ms-service-bento {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto);
+  }
+}
+@media (max-width: 760px) {
+  .hero-v2 .ms-showreel-stage {
+    aspect-ratio: 4 / 3.4;
+    min-height: 200px;
+    padding: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .hero-v2 .ms-service-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+  }
+}
