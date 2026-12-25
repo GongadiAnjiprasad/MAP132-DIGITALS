@@ -15,7 +15,7 @@ test('desktop service-card hover previews the matching ambient accent and resets
   const site = page.locator('.map132-slider-site');
   const cinematic = page.locator('.ms-service-detail[data-service-theme="cinematic"]');
   await cinematic.hover();
-  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#ffcb78');
+  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#e8c77a');
   await page.mouse.move(5, 5);
   await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#080d18');
 });
@@ -27,7 +27,7 @@ test('service-card click pins its theme and a second click clears it', async ({ 
   const site = page.locator('.map132-slider-site');
   const ai = page.locator('.ms-service-detail[data-service-theme="ai"]');
   await ai.click();
-  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#00f2ff');
+  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#a8b8a0');
   await ai.click();
   await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#080d18');
 });
@@ -60,12 +60,12 @@ test('showcase video swipe preserves the selected service theme during playback'
 
   const player = dialog.locator('video');
   await player.evaluate(video => video.dispatchEvent(new Event('play')));
-  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#ffcb78');
+  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#e8c77a');
 
   await player.evaluate(video => video.dispatchEvent(new Event('pause')));
-  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#ffcb78');
+  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#e8c77a');
 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#ffcb78');
+  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#e8c77a');
 });
