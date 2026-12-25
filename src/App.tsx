@@ -112,7 +112,6 @@ export default function App() {
     void hydratePortfolio();
     return()=>{cancelled=true;};
   },[isAdmin,isWorkspace]);
-  useEffect(()=>{if(isAdmin||isWorkspace)return;document.querySelector('link[rel="icon"]')?.remove();document.querySelector('link[rel="apple-touch-icon"]')?.remove();},[isAdmin,isWorkspace]);
   if(isWorkspace)return <div className="site-loading">Opening Editor Workspace…</div>;
   if(isAdmin)return <Suspense fallback={<div className="admin-loading">Loading secure dashboard…</div>}><LazyAdminApp/></Suspense>;
   return loading?<div className="site-loading">Preparing the next frame…</div>:<><HomeSlider content={{...content,logoUrl:''}} feedbackWidget={feedbackReady ? <Suspense fallback={null}><LazyFeedbackWidget/></Suspense> : null}/></>;

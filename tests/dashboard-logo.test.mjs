@@ -9,10 +9,11 @@ test('public website has no graphic logo in header, feedback or footer',()=>{
  assert.doesNotMatch(app,/feedback-studio-wordmark/);
  assert.doesNotMatch(app,/<span className="feedback-seal-wax"><b>/);
  assert.ok(slider.includes('<span><b>MAP132</b><small>DIGITALS</small></span>'));
- assert.doesNotMatch(html,/rel="icon"/);
+ assert.match(html,/rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/);
 });
-test('website has no logo favicon or image-based social branding',()=>{
+test('website uses a generic favicon and photographic share image, not discontinued logo files',()=>{
  assert.doesNotMatch(app,/map132-favicon\.svg/);
  assert.doesNotMatch(app,/item\.logo=\{'@type':'ImageObject'/);
- assert.doesNotMatch(html,/og:image|twitter:image/);
+ assert.doesNotMatch(html,/resources\/Logo\.(png|webp)/);
+ assert.match(html,/property="og:image" content="https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/og-image\.jpg"/);
 });

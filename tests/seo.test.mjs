@@ -11,8 +11,9 @@ test('homepage exposes accurate, indexable MAP132 studio metadata', () => {
   assert.match(html, /<meta name="description" content="MAP132 DIGITALS/);
   assert.match(html, /<meta name="robots" content="index, follow/);
   assert.match(html, /<link rel="canonical" href="https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/" \/>/);
-  assert.doesNotMatch(html, /property="og:image"/);
-  assert.doesNotMatch(html, /name="twitter:image"/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/og-image\.jpg" \/>/);
+  assert.match(html, /<meta name="twitter:image" content="https:\/\/map132-digitals\.anji-gongadi\.workers\.dev\/og-image\.jpg" \/>/);
+  assert.match(html, /<meta name="twitter:card" content="summary_large_image" \/>/);
 });
 
 test('homepage provides crawlable HTML content and links before JavaScript runs', () => {

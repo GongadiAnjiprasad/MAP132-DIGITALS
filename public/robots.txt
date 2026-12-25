@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /workspace.html
+Disallow: /api/
 
 Sitemap: https://map132-digitals.anji-gongadi.workers.dev/sitemap.xml

@@ -37,7 +37,7 @@ const serviceCards = [
   { title: 'YouTube & Podcasts', note: 'Videos · Podcasts · Interviews · News edits', number: '04', theme: 'youtube' },
   { title: 'Brand Promotions', note: 'Products · Ads · Business films', number: '05', theme: 'advertising' },
   { title: 'AI Video Creation', note: 'AI visuals · Concepts · Motion', number: '06', theme: 'ai' }
-];
+] as const satisfies ReadonlyArray<{ title: string; note: string; number: string; theme: ServiceThemeKey }>;
 
 const workCategoryCards = [
   { id: 'Cinematic Films', description: 'Movie-style edits, teasers and dramatic visual stories.', pattern: /cinematic|film|trailer|teaser/i },
@@ -251,7 +251,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       index === start.index ? (value + direction + videoCount) % videoCount : value
     ));
   };
-  const onHeroTileClick = (index: number, cardTheme: string) => {
+  const onHeroTileClick = (index: number, cardTheme: ServiceThemeKey) => {
     if (suppressHeroTileClick.current || heroDriveVideos[index].length === 0) return;
     ambientTheme.pin(cardTheme);
     setActivePreviewVideoIndex(heroTileVideoIndices[index] || 0);

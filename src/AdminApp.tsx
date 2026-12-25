@@ -391,7 +391,7 @@ function MyDriveAssetsPanel(){
           for(let index=0;index<extracted.assets.length;index++){
             const asset=extracted.assets[index];
             setMessage('Extracting and saving '+(index+1)+' of '+extracted.assets.length+' · '+asset.candidate.category+' · '+asset.candidate.fileName);
-            const extractedFile=new File([asset.bytes],asset.candidate.fileName,{type:asset.candidate.mimeType||'application/octet-stream'});
+            const extractedFile=new File([asset.bytes.slice()],asset.candidate.fileName,{type:asset.candidate.mimeType||'application/octet-stream'});
             await uploadOne(extractedFile,asset.candidate.category,asset.candidate.relativePath);
           }
         }else{

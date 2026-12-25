@@ -73,7 +73,7 @@ export default function MyDriveFolderImport({ disabled = false, onImported }: Pr
           const extracted = await importZip(archive, 'google-drive-zip', item.driveFileId!);
           skipped += extracted.summary.skipped + extracted.summary.duplicates;
           for (const asset of extracted.assets) {
-            const extractedFile = new File([asset.bytes], asset.candidate.fileName, { type: contentTypes[asset.candidate.extension] || 'application/octet-stream' });
+            const extractedFile = new File([asset.bytes.slice()], asset.candidate.fileName, { type: contentTypes[asset.candidate.extension] || 'application/octet-stream' });
             const upload = await fetch('/api/my-drive/assets', {
               method: 'POST', credentials: 'same-origin',
               headers: {
