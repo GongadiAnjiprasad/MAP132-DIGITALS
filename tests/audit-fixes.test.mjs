@@ -57,12 +57,17 @@ test('AdminApp only deletes R2 media after portfolio KV save succeeds', () => {
   assert.ok(admin.includes('const saved=await save(next);if(saved&&item.path)'));
 });
 
-test('fallback Logo.webp, favicon.ico, and custom 404.html exist and stay lightweight', () => {
+test('discontinued Logo.png and Logo.webp are removed and unreferenced, while favicon.ico and 404.html exist', () => {
+  const logoPng = new URL('../public/resources/Logo.png', import.meta.url);
   const logoWebp = new URL('../public/resources/Logo.webp', import.meta.url);
   const favicon = new URL('../public/favicon.ico', import.meta.url);
   const notFound = new URL('../public/404.html', import.meta.url);
-  assert.ok(existsSync(logoWebp), 'public/resources/Logo.webp must exist');
-  assert.ok(statSync(logoWebp).size < 100 * 1024, 'Logo.webp should be optimized (< 100 KB)');
+  assert.ok(!existsSync(logoPng), 'discontinued public/resources/Logo.png must be removed');
+  assert.ok(!existsSync(logoWebp), 'discontinued public/resources/Logo.webp must be removed');
+  for (const file of ['../worker/index.ts', '../src/App.tsx', '../src/HomeSlider.tsx', '../src/AdminApp.tsx', '../src/modules/seasonal/IndianFestivalAtmosphere.tsx']) {
+    const content = read(file);
+    assert.ok(!content.includes('/resources/Logo.png') && !content.includes('/resources/Logo.webp'), file + ' must not reference discontinued logo files');
+  }
   assert.ok(existsSync(favicon), 'public/favicon.ico must exist');
   assert.ok(existsSync(notFound), 'public/404.html must exist');
 });

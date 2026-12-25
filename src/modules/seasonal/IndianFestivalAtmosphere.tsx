@@ -11,7 +11,7 @@ type GreetingResponse = {
   festival?: { name: string; message: string; emoji: string; theme: string };
 };
 
-function IndianFestivalAtmosphere({ logoUrl = '/resources/Logo.png' }: { logoUrl?: string }) {
+function IndianFestivalAtmosphere({ logoUrl = '' }: { logoUrl?: string }) {
   const [todayKey, setTodayKey] = useState(() => getIndiaDateKey());
   const [greeting, setGreeting] = useState<GreetingResponse | null>(null);
   const [dismissed, setDismissed] = useState(false);

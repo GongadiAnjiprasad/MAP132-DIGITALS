@@ -7,8 +7,7 @@ type Item = {
   kind: 'video' | 'image' | 'link'; url?: string; path?: string;
   mediaUrl?: string; source?: 'upload' | 'youtube' | 'drive' | 'other'; driveFileId?: string; driveFolderId?: string;
 };
-const DEFAULT_BRAND_LOGO = '/resources/Logo.webp';
-const LEGACY_BRAND_LOGO = '/resources/Logo.png';
+const DEFAULT_BRAND_LOGO = '';
 type Content = {
   logoPath?: string;
   logoUrl?: string;
@@ -105,7 +104,7 @@ export default function App() {
       try{
         const r=await api.get('/api/portfolio');
         if(cancelled)return;
-        setContent({...defaults,...(r.data.content||{}),logoHidden:r.data.content?.logoHidden===true,items:demoItems||(Array.isArray(r.data.content?.items)?r.data.content.items:[]),logoUrl:r.data.content?.logoHidden===true?'':(r.data.content?.logoUrl===LEGACY_BRAND_LOGO?DEFAULT_BRAND_LOGO:r.data.content?.logoUrl||DEFAULT_BRAND_LOGO)});
+        setContent({...defaults,...(r.data.content||{}),logoHidden:r.data.content?.logoHidden===true,items:demoItems||(Array.isArray(r.data.content?.items)?r.data.content.items:[]),logoUrl:''});
       }catch{
         if(!cancelled&&demoItems)setContent({...defaults,items:demoItems});
       }finally{if(!cancelled)setLoading(false);}

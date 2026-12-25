@@ -102,7 +102,7 @@ function ProjectPreview({ item }: { item: PortfolioItem }) {
 }
 
 export default function HomeSlider({ content, feedbackWidget }: { content: HomeContent; feedbackWidget?: ReactNode }) {
-  const logoUrl = content.logoUrl === '/resources/Logo.png' ? '/resources/Logo.webp' : content.logoUrl || '';
+  void content.logoUrl;
   const [active, setActive] = useState(() => new URLSearchParams(window.location.search).get('video-fit-demo') === '1' ? 1 : 0);
   const [activeProjectCategory, setActiveProjectCategory] = useState<string | null>('All Projects');
   const [activeProjectPage, setActiveProjectPage] = useState(1);
