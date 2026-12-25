@@ -66,3 +66,10 @@ test('fallback Logo.webp, favicon.ico, and custom 404.html exist and stay lightw
   assert.ok(existsSync(favicon), 'public/favicon.ico must exist');
   assert.ok(existsSync(notFound), 'public/404.html must exist');
 });
+
+test('Worker falls back to branded SVG poster on near-black HD frames and configures 404-page handling', () => {
+  const worker = read('../worker/index.ts');
+  const wrangler = read('../wrangler.toml');
+  assert.ok(worker.includes('if(bytes.byteLength<22000)return fallbackPoster();'));
+  assert.ok(wrangler.includes('not_found_handling = "404-page"'));
+});

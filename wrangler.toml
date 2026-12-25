@@ -20,6 +20,7 @@ crons = ["35 18 * * *", "*/30 * * * *"]
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/*"]
+not_found_handling = "404-page"
 
 # Existing dashboard configuration:
 # KV namespace binding: MAP132_KV

@@ -229,12 +229,20 @@ async function api(req:Request,env:Env){const url=new URL(req.url),path=url.path
  let thumbnailUrl:URL;try{thumbnailUrl=new URL(metadata.thumbnailLink);}catch{return json({error:'Invalid Google Drive thumbnail URL.'},502);}
  if(thumbnailUrl.protocol!=='https:'||!thumbnailUrl.hostname.endsWith('.googleusercontent.com'))return fallbackPoster();
  const hiResUrl=thumbnailUrl.toString().replace(/=(?:s|w)\d+(?:-h\d+)?(?:-[a-zA-Z0-9]+)*$/,'=s1280');
+ let usedHiRes=hiResUrl!==thumbnailUrl.toString();
  let thumbnail=await fetch(hiResUrl,{headers:{Authorization:'Bearer '+accessToken,Accept:'image/*'}});
- if((!thumbnail.ok||!thumbnail.body||!(thumbnail.headers.get('Content-Type')||'').startsWith('image/'))&&hiResUrl!==thumbnailUrl.toString()){
+ if((!thumbnail.ok||!thumbnail.body||!(thumbnail.headers.get('Content-Type')||'').startsWith('image/'))&&usedHiRes){
+  usedHiRes=false;
   thumbnail=await fetch(thumbnailUrl.toString(),{headers:{Authorization:'Bearer '+accessToken,Accept:'image/*'}});
  }
- const type=thumbnail.headers.get('Content-Type')||'';
+ const type=(thumbnail.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
  if(!thumbnail.ok||!thumbnail.body||!type.startsWith('image/'))return fallbackPoster();
+ if(usedHiRes&&type==='image/jpeg'){
+  const bytes=await thumbnail.arrayBuffer();
+  // Pure/near-black 1280x720 JPEG frames from fade-in openings compress under ~20 KB.
+  if(bytes.byteLength<22000)return fallbackPoster();
+  return new Response(bytes,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
+ }
  return new Response(thumbnail.body,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}});
 }if(path==='/api/agent-monitor/status'&&method==='GET'){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.MAP132_KV)return json({lastCheck:null,lastEnqueue:null,lastError:null});const [check,enqueue,error]=await Promise.all([env.MAP132_KV.get('agent-monitor/last-check'),env.MAP132_KV.get('agent-monitor/last-enqueue'),env.MAP132_KV.get('agent-monitor/last-error')]);const parse=(value:string|null)=>{if(!value)return null;try{return JSON.parse(value);}catch{return null;}};return json({lastCheck:parse(check),lastEnqueue:parse(enqueue),lastError:parse(error)});} if(path.startsWith('/api/agent-queue/')){if(!await validSession(req,env))return json({error:'MAP132 Admin login required.'},401);if(!env.AGENT_QUEUE)return json({error:'Private agent queue is not configured.'},503);const id=env.AGENT_QUEUE.idFromName('map132-private-agent-queue');const stub=env.AGENT_QUEUE.get(id);const queuePath=path.slice('/api/agent-queue'.length)||'/';return stub.fetch(new Request('https://agent-queue'+queuePath+url.search,req));}if(path.startsWith('/api/portfolio/video/')&&method==='GET'){
  const fileId=path.slice('/api/portfolio/video/'.length);
