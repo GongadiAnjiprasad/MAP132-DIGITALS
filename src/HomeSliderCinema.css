@@ -309,11 +309,21 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
   color: #f4efe6 !important;
   -webkit-text-fill-color: #f4efe6 !important;
 }
+.map132-slider-site .ms-preview-player.is-errored {
+  opacity: 0;
+}
 .map132-slider-site .ms-preview-fallback {
-  min-height: 300px;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  min-height: 100%;
   padding: 36px 28px;
   border-radius: 14px;
   border: 1px solid rgba(232, 199, 122, 0.22);
+  pointer-events: none;
+}
+.map132-slider-site .ms-preview-fallback .ms-video-fallback-actions {
+  pointer-events: auto;
 }
 .map132-slider-site .ms-video-fallback svg,
 .map132-slider-site .ms-preview-fallback svg {

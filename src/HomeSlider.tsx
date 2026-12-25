@@ -677,16 +677,19 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       <div className="ms-preview-dialog" onClick={event => event.stopPropagation()} onPointerDown={event => { if (event.pointerType !== 'touch' && event.pointerType !== 'pen' && event.pointerType !== 'mouse') return; if ((event.target as HTMLElement).closest('button, input')) return; event.currentTarget.setPointerCapture(event.pointerId); previewGesture.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId }; }} onPointerUp={event => { const start = previewGesture.current; previewGesture.current = null; if (!start || start.pointerId !== event.pointerId) return; const dx = event.clientX - start.x; const dy = event.clientY - start.y; const direction = getHorizontalSwipeDirection(dx, dy, event.pointerType === 'mouse' ? 55 : 42, 1.15); if (direction !== 0) changePreview(direction); }} onPointerCancel={() => { previewGesture.current = null; }} onWheel={event => { if (Math.abs(event.deltaX) < Math.abs(event.deltaY) * 1.15 || Math.abs(event.deltaX) < 2) return; if (event.cancelable) event.preventDefault(); if (wheelLocked.current) return; wheelTotal.current += event.deltaX; if (Math.abs(wheelTotal.current) >= 58) { changePreview(wheelTotal.current > 0 ? 1 : -1); wheelTotal.current = 0; wheelLocked.current = true; window.setTimeout(() => { wheelLocked.current = false; }, 520); } }}>
         <div className="ms-preview-dialog-head"><div><span>MAP132 DIGITALS / SHOWCASE PREVIEW</span><h2>{serviceCards[activePreview].title}</h2></div><button type="button" className="ms-preview-close" aria-label="Close video" onClick={closePreview}><X size={22}/></button></div>
         <div className="ms-preview-stage">
-          {heroDrivePreview?.driveFileId ? (previewVideoError ? <div className="ms-preview-fallback" role="status" aria-live="polite">
-            <Film size={30} aria-hidden="true" />
-            <h3>Preview temporarily unavailable</h3>
-            <p>We could not load this video right now. Retry playback, reach out for a direct sample, or visit our YouTube channel.</p>
-            <div className="ms-video-fallback-actions">
-              <button type="button" onClick={() => { setPreviewVideoError(false); setPreviewRetryCount(c => c + 1); }}><RotateCcw size={14} aria-hidden="true" /> Retry</button>
-              <button type="button" className="is-secondary" onClick={() => { closePreview(); goTo(4); }}>Contact Studio</button>
-              {safeLink(p.youtube || '') && <a href={safeLink(p.youtube || '')} target="_blank" rel="noreferrer"><Youtube size={14} aria-hidden="true" /> YouTube</a>}
-            </div>
-          </div> : <video key={(heroDrivePreview.id || heroDrivePreview.driveFileId) + '#' + previewRetryCount} className="ms-preview-player" src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')} onError={() => { ambientTheme.clearPlayback('preview-modal'); setPreviewVideoError(true); }}>Your browser does not support video playback.</video>) : <div className="ms-preview-empty">No published MAP132 video is available in this category yet.</div>}
+          {heroDrivePreview?.driveFileId ? <>
+            <video key={(heroDrivePreview.id || heroDrivePreview.driveFileId) + '#' + previewRetryCount} className={'ms-preview-player' + (previewVideoError ? ' is-errored' : '')} src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')} onError={() => { ambientTheme.clearPlayback('preview-modal'); setPreviewVideoError(true); }}>Your browser does not support video playback.</video>
+            {previewVideoError && <div className="ms-preview-fallback" role="status" aria-live="polite">
+              <Film size={30} aria-hidden="true" />
+              <h3>Preview temporarily unavailable</h3>
+              <p>We could not load this video right now. Retry playback, reach out for a direct sample, or visit our YouTube channel.</p>
+              <div className="ms-video-fallback-actions">
+                <button type="button" onClick={() => { setPreviewVideoError(false); setPreviewRetryCount(c => c + 1); }}><RotateCcw size={14} aria-hidden="true" /> Retry</button>
+                <button type="button" className="is-secondary" onClick={() => { closePreview(); goTo(4); }}>Contact Studio</button>
+                {safeLink(p.youtube || '') && <a href={safeLink(p.youtube || '')} target="_blank" rel="noreferrer"><Youtube size={14} aria-hidden="true" /> YouTube</a>}
+              </div>
+            </div>}
+          </> : <div className="ms-preview-empty">No published MAP132 video is available in this category yet.</div>}
           {heroDrivePreviewItems.length > 1 && <>
             <button type="button" className="ms-preview-swipe-hint ms-preview-swipe-left" aria-label="Previous video" onClick={() => changePreview(-1)}><ArrowLeft size={25}/></button>
             <button type="button" className="ms-preview-swipe-hint ms-preview-swipe-right" aria-label="Next video" onClick={() => changePreview(1)}><ArrowRight size={25}/></button>
