@@ -140,6 +140,15 @@ try {
 
 console.log(JSON.stringify(report, null, 2));
 if (report.failures.length) {
+  // Surface failures as workflow annotations so they are visible without
+  // downloading the step log.
+  const sanitize = value => String(value).replace(/[\r\n]+/g, ' ').slice(0, 900);
+  for (const failure of report.failures) {
+    console.log('::error title=Isolated preview monitor failure::' + sanitize(failure));
+  }
+  for (const check of report.checks) {
+    console.log('::error title=Isolated preview monitor details::' + sanitize(check.viewport + ': status=' + check.status + ' docW=' + check.documentWidth + '/' + check.viewportWidth + ' rootText=' + check.rootTextLength + ' missingHeaders=' + check.missingHeaders.join(',') + ' pageErrors=' + check.pageErrors.join(' | ') + ' consoleErrors=' + check.consoleErrors.join(' | ') + ' failedRequests=' + check.failedRequests.map(item => item.url + ' (' + item.error + ')').join(' | ') + ' httpErrors=' + check.httpErrors.map(item => item.status + ' ' + item.url).join(' | ')));
+  }
   console.error('Isolated preview quality gate found ' + report.failures.length + ' failure(s).');
   process.exitCode = 1;
 } else {
