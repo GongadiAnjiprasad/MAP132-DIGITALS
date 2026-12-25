@@ -40,7 +40,7 @@ const categories = ['Cinematic Films','Wedding & Events','Birthday Films','Reels
 
 
 
-const videoFitDemoEnabled = new URLSearchParams(window.location.search).get('video-fit-demo') === '1';
+const videoFitDemoEnabled = import.meta.env.DEV && new URLSearchParams(window.location.search).get('video-fit-demo') === '1';
 
 const LazyAdminApp = lazy(() => import('./AdminApp').then(module => ({ default: module.AdminApp })));
 const LazyFeedbackWidget = lazy(() => import('./FeedbackWidget'));

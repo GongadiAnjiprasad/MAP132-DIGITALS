@@ -246,8 +246,25 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const closePreview = () => { ambientTheme.clearPlayback('preview-modal'); setActivePreview(null); setActivePreviewVideoIndex(0); };
   // Modal unmount can race the media element's pause event; clear playback accent on close too.
   useEffect(() => {
-    if (activePreview === null) ambientTheme.clearPlayback('preview-modal');
-  }, [activePreview, ambientTheme.clearPlayback]);
+    if (activePreview === null) {
+      ambientTheme.clearPlayback('preview-modal');
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closePreview();
+      } else if (event.key === 'ArrowLeft' && heroDrivePreviewItems.length > 1) {
+        event.preventDefault();
+        changePreview(-1);
+      } else if (event.key === 'ArrowRight' && heroDrivePreviewItems.length > 1) {
+        event.preventDefault();
+        changePreview(1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activePreview, heroDrivePreviewItems.length, ambientTheme.clearPlayback]);
   const pointerStart = useRef<{ x: number; y: number; pointerId: number; atHomeTop: boolean; target: HTMLElement } | null>(null);
   const dragState = useRef<{ pointerId: number; startX: number; startY: number; startActive: number; startedAt: number; lastX: number; lastAt: number; velocity: number; dragging: boolean } | null>(null);
   const suppressSwipeClick = useRef(false);
@@ -602,11 +619,13 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         <div className="ms-preview-dialog-head"><div><span>MAP132 DIGITALS / SHOWCASE PREVIEW</span><h2>{serviceCards[activePreview].title}</h2></div><button type="button" className="ms-preview-close" aria-label="Close video" onClick={closePreview}><X size={22}/></button></div>
         <div className="ms-preview-stage">
           {heroDrivePreview?.driveFileId ? <video key={heroDrivePreview.id || heroDrivePreview.driveFileId} className="ms-preview-player" src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')}>Your browser does not support video playback.</video> : <div className="ms-preview-empty">No published MAP132 video is available in this category yet.</div>}
-          <span className="ms-preview-swipe-hint ms-preview-swipe-left" aria-hidden="true"><ArrowLeft size={25}/></span>
-          <span className="ms-preview-swipe-hint ms-preview-swipe-right" aria-hidden="true"><ArrowRight size={25}/></span>
+          {heroDrivePreviewItems.length > 1 && <>
+            <button type="button" className="ms-preview-swipe-hint ms-preview-swipe-left" aria-label="Previous video" onClick={() => changePreview(-1)}><ArrowLeft size={25}/></button>
+            <button type="button" className="ms-preview-swipe-hint ms-preview-swipe-right" aria-label="Next video" onClick={() => changePreview(1)}><ArrowRight size={25}/></button>
+          </>}
         </div>
         <div className="ms-preview-count">{String(heroDrivePreviewItems.length ? activePreviewVideoIndex + 1 : 1).padStart(2, '0')} / {String(heroDrivePreviewItems.length || 1).padStart(2, '0')}</div>
-        <p className="ms-preview-disclaimer">{heroDrivePreview ? [heroDrivePreview.title, heroDrivePreview.category, heroDrivePreview.description].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
+        <p className="ms-preview-disclaimer">{heroDrivePreview ? [heroDrivePreview.title, heroDrivePreview.category, heroDrivePreview.description].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Use arrows or swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
       </div>
     </div>}
     <div className="ms-controls">
@@ -616,7 +635,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       <span className="ms-navigation-hint">Menu / arrows / swipe ↔ to change section · scroll within this section</span>
       <button type="button" className="ms-arrow ms-next" aria-label="Next page" onClick={() => goTo(active + 1)} disabled={active === pages.length - 1}><ArrowRight size={19}/></button>
     </div>
-    <footer className="ms-footer"><span>© {new Date().getFullYear()} MAP132 DIGITALS</span><a className="ms-studio-link" style={{ color: 'var(--ms-gold)' }} href="/workspace.html" aria-label="Open Editor Workspace" title="Editor Workspace">EDITOR WORKSPACE <span aria-hidden="true">↗</span></a></footer>
+    <footer className="ms-footer"><span>© {new Date().getFullYear()} MAP132 DIGITALS</span><a className="ms-studio-link" href="/workspace.html" aria-label="Open Editor Workspace" title="Editor Workspace">EDITOR WORKSPACE <span aria-hidden="true">↗</span></a></footer>
     {feedbackWidget}
   </div>;
 }
