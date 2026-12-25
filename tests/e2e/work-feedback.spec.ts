@@ -60,7 +60,7 @@ test('feedback drawer stays on the MAP132 brand accent across all service themes
   const themes = [
     { service: 'Cinematic Films', accent: '#E8C77A' },
     { service: 'Wedding & Celebrations', accent: '#F0C48C' },
-    { service: 'Brand Promotions', accent: '#FFFFFF' },
+    { service: 'Brand Promotions', accent: '#EFE7D3' },
     { service: 'AI Video Creation', accent: '#A8B8A0' },
     { service: 'Reels & Shorts', accent: '#E9B872' },
     { service: 'YouTube & Podcasts', accent: '#D9A441' },

@@ -537,6 +537,7 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
 }
 .ms-vertical {
   height: auto !important;
+  max-height: none !important;
   min-height: 100svh;
   overflow: visible !important;
 }
@@ -548,6 +549,7 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
 .ms-vertical .ms-stage {
   flex: none !important;
   height: auto !important;
+  max-height: none !important;
   min-height: 0 !important;
   overflow: visible !important;
 }
@@ -556,6 +558,7 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
   flex-direction: column !important;
   width: 100% !important;
   height: auto !important;
+  max-height: none !important;
   min-height: 0 !important;
   transform: none !important;
   transition: none !important;
@@ -564,13 +567,21 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
 .ms-vertical .ms-page {
   width: 100% !important;
   height: auto !important;
+  max-height: none !important;
   min-height: 0 !important;
   flex: none !important;
   overflow: visible !important;
   scroll-margin-top: 76px;
 }
+/* The category bar bleeds into the page padding with negative margins;
+   clip that bleed at the section edge so it cannot widen the document.
+   overflow-x: clip (unlike hidden/auto) creates no scroll container,
+   so the sticky category bar still sticks to the viewport. */
+.ms-vertical .ms-work-page {
+  overflow-x: clip !important;
+}
 .ms-vertical .ms-home-page {
-  min-height: calc(100svh - 76px);
+  min-height: calc(100svh - 76px) !important;
 }
 html:has(.ms-vertical),
 html:has(.ms-vertical) body {
@@ -587,7 +598,7 @@ html:has(.ms-vertical) body {
     scroll-margin-top: 108px;
   }
   .ms-vertical .ms-home-page {
-    min-height: 0;
+    min-height: 0 !important;
   }
   .ms-vertical .ms-work-page .ms-work-category-sticky {
     top: 108px;

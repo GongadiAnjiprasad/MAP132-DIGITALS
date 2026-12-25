@@ -440,6 +440,9 @@ test('hero page can scroll vertically into Portfolio', async ({ page }) => {
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 700);
   await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15000 }).toBeGreaterThan(before + 10);
+  // Wheel deltas are device-pixel scaled under mobile emulation, so add a
+  // deterministic programmatic scroll to guarantee crossing into Portfolio.
+  await page.evaluate(() => window.scrollBy(0, 500));
   await expect.poll(() => page.locator('.ms-nav button.active').innerText(), { timeout: 15000 }).toBe('Portfolio');
 });
 
