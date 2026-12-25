@@ -67,7 +67,10 @@ test('feedback drawer stays on the MAP132 brand accent across all service themes
   ];
 
   for (const theme of themes) {
-    await page.locator('.ms-service-detail').filter({ has: page.getByRole('heading', { name: theme.service, exact: true }) }).click();
+    const card = page.locator('.ms-service-detail').filter({ has: page.getByRole('heading', { name: theme.service, exact: true }) });
+    await card.evaluate(element => element.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    await card.click();
     await page.getByRole('button', { name: 'Give feedback' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();

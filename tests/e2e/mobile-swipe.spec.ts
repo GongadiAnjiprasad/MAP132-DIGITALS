@@ -43,11 +43,27 @@ async function dispatchTouchSwipe(
   await session.detach();
 }
 
+// A section has settled under the sticky header when its top sits at the
+// header's bottom edge. The last section (Contact) may be too short for the
+// document to scroll that far; then settling at max scroll is correct too.
+const atHeader = (page: Page, selector: string, fallback = 64) => page.evaluate(({ sel, fb }) => {
+  const top = document.querySelector(sel)!.getBoundingClientRect().top;
+  const headerHeight = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? fb;
+  return Math.abs(top - headerHeight) <= 8;
+}, { sel: selector, fb: fallback });
+
+const settledAtHeader = (page: Page, selector: string, fallback = 64) => page.evaluate(({ sel, fb }) => {
+  const top = document.querySelector(sel)!.getBoundingClientRect().top;
+  const headerHeight = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? fb;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  return Math.abs(top - headerHeight) <= 8 || window.scrollY >= maxScroll - 1;
+}, { sel: selector, fb: fallback });
+
 test('main navigation scrolls vertically to the Portfolio section', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.ms-stage')).toBeVisible();
   await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-work-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76))), { timeout: 15000 }).toBeLessThanOrEqual(8);
+  await expect.poll(() => atHeader(page, '.ms-work-page', 76), { timeout: 15000 }).toBeTruthy();
   await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
   expect(page.url()).toContain('#work');
   await expect(page.locator('.ms-track')).not.toHaveAttribute('style', /translateX/);
@@ -91,13 +107,12 @@ test('hero categories without a published Drive video use a neutral placeholder 
 test('main navigation scrolls to Contact then back to Studio', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const settledAtHeader = (selector: string) => page.evaluate((sel) => Math.abs(document.querySelector(sel)!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 64)), selector);
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
-  await expect.poll(() => settledAtHeader('.ms-contact-page'), { timeout: 15000 }).toBeLessThanOrEqual(8);
+  await expect.poll(() => settledAtHeader(page, '.ms-contact-page'), { timeout: 15000 }).toBeTruthy();
   await expect(page.locator('.ms-nav button.active')).toHaveText('Contact');
   expect(page.url()).toContain('#contact');
   await page.locator('.ms-nav').getByRole('button', { name: 'Studio', exact: true }).click();
-  await expect.poll(() => settledAtHeader('.ms-studio-page'), { timeout: 15000 }).toBeLessThanOrEqual(8);
+  await expect.poll(() => atHeader(page, '.ms-studio-page'), { timeout: 15000 }).toBeTruthy();
   await expect(page.locator('.ms-nav button.active')).toHaveText('Studio');
 });
 
@@ -197,7 +212,7 @@ test('enquiry panel scrolls vertically without changing sections', async ({ page
   await page.setViewportSize({ width: 390, height: 700 });
   await page.goto('/');
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-contact-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 64))), { timeout: 15000 }).toBeLessThanOrEqual(8);
+  await expect.poll(() => settledAtHeader(page, '.ms-contact-page'), { timeout: 15000 }).toBeTruthy();
   await page.locator('.ms-film-enquiry-heading').scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   await dispatchTouchSwipe(page, '.ms-film-enquiry-heading', 'up');
@@ -232,7 +247,7 @@ test('navigation highlights follow clicks and scroll position', async ({ page })
 test('Explore category tabs still select categories after vertical navigation', async ({ page }) => {
   await page.goto('/');
   await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-work-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76))), { timeout: 15000 }).toBeLessThanOrEqual(8);
+  await expect.poll(() => atHeader(page, '.ms-work-page', 76), { timeout: 15000 }).toBeTruthy();
   const firstCategory = page.locator('.work-category-tab').first();
   await expect(firstCategory).toBeVisible();
 
@@ -419,7 +434,8 @@ test('hero page can scroll vertically into Portfolio', async ({ page }) => {
   const hero = page.locator('.ms-home-page');
   await expect(hero).toBeVisible();
   await hero.evaluate(element => {
-    window.scrollTo(0, element.offsetTop + element.offsetHeight - window.innerHeight + 80);
+    const absoluteTop = element.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, absoluteTop + element.offsetHeight - window.innerHeight + 80);
   });
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 700);
@@ -432,7 +448,7 @@ test('main navigation smooth-scrolls and settles below the sticky header', async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-contact-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 64))), { timeout: 15000 }).toBeLessThanOrEqual(8);
+  await expect.poll(() => settledAtHeader(page, '.ms-contact-page'), { timeout: 15000 }).toBeTruthy();
   await expect(page.locator('.ms-nav button.active')).toHaveText('Contact');
   await expect(page.locator('.ms-track')).not.toHaveAttribute('style', /translateX/);
 });

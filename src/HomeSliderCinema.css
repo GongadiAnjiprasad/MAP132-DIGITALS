@@ -584,12 +584,12 @@ html:has(.ms-vertical) body {
 }
 @media (max-width: 760px) {
   .ms-vertical .ms-page {
-    scroll-margin-top: 64px;
+    scroll-margin-top: 108px;
   }
   .ms-vertical .ms-home-page {
     min-height: 0;
   }
   .ms-vertical .ms-work-page .ms-work-category-sticky {
-    top: 64px;
+    top: 108px;
   }
 }

@@ -303,12 +303,19 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   const whatsappDigits = p.whatsapp.replace(/\D/g, '');
   const whatsapp = whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits;
   const whatsappUrl = whatsapp ? 'https://wa.me/' + whatsapp : '';
+  const scrollToSection = (index: number, behavior: ScrollBehavior = 'smooth') => {
+    const element = sectionRefs.current[index];
+    if (!element) return;
+    const headerHeight = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76;
+    const top = element.getBoundingClientRect().top + window.scrollY - headerHeight;
+    window.scrollTo({ top: Math.max(0, top), behavior });
+  };
   const goTo = (index: number) => {
     const next = Math.max(0, Math.min(pages.length - 1, index));
     setActive(next);
     window.dispatchEvent(new Event('map132-page-change'));
     if (window.history?.pushState) window.history.pushState(null, '', '#' + sectionIds[next]);
-    sectionRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToSection(next, 'smooth');
   };
   useEffect(() => {
     const onRequestSample = () => goTo(4);
@@ -316,23 +323,35 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     return () => window.removeEventListener('map132-request-sample', onRequestSample);
   }, []);
   useEffect(() => {
-    const sections = sectionRefs.current;
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const index = sections.indexOf(entry.target as HTMLElement);
-        if (index >= 0) setActive(index);
-      }
-    }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
-    sections.forEach(section => { if (section) observer.observe(section); });
-    return () => observer.disconnect();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const headerHeight = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76;
+      const probe = window.scrollY + headerHeight + 1;
+      let current = 0;
+      sectionRefs.current.forEach((element, index) => {
+        if (!element) return;
+        if (element.getBoundingClientRect().top + window.scrollY <= probe) current = index;
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = sectionIds.length - 1;
+      setActive(previous => (previous === current ? previous : current));
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
   useEffect(() => {
     const syncFromHash = () => {
       const index = (sectionIds as readonly string[]).indexOf(window.location.hash.slice(1));
       if (index < 0) return;
       setActive(index);
-      requestAnimationFrame(() => sectionRefs.current[index]?.scrollIntoView({ block: 'start' }));
+      requestAnimationFrame(() => scrollToSection(index, 'auto'));
     };
     syncFromHash();
     window.addEventListener('hashchange', syncFromHash);
@@ -485,9 +504,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{formatProjectDisplayTitle(item.title)}</h3><p>{item.description}</p></article>)}</div>}
           {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory === 'All Projects' ? 'Selected work is being prepared' : activeProjectCategory + ' · Coming soon'}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Our published projects will appear here as soon as they are ready.' : 'No published projects in this category yet. ' + (workCategoryCards.find(category => category.id === activeProjectCategory)?.description || 'New work is being prepared for this category.') + ' New projects will appear here when published.'}</span></p></div>}
           {activeProjectCategory !== null && orderedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
-            <button type="button" onClick={() => { setActiveProjectPage(page => Math.max(1, page - 1)); workPageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
+            <button type="button" onClick={() => { setActiveProjectPage(page => Math.max(1, page - 1)); scrollToSection(1, 'smooth'); }} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
             <span>Page {activeProjectPage} of {selectedWorkPageCount}</span>
-            <button type="button" onClick={() => { setActiveProjectPage(page => Math.min(selectedWorkPageCount, page + 1)); workPageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} disabled={activeProjectPage === selectedWorkPageCount}>Next <ArrowRight size={14}/></button>
+            <button type="button" onClick={() => { setActiveProjectPage(page => Math.min(selectedWorkPageCount, page + 1)); scrollToSection(1, 'smooth'); }} disabled={activeProjectPage === selectedWorkPageCount}>Next <ArrowRight size={14}/></button>
           </nav>}
         </section>
 

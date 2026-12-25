@@ -133,6 +133,10 @@ test('Portfolio sticky category surface stays above video cards at grid gutters 
     const cards = gridElement?.querySelectorAll('.ms-project-card');
     if (!stickyElement || !gridElement || !cards || cards.length < 2) return false;
 
+    // Cancel any in-flight smooth scroll from the nav click, then position
+    // the grid deterministically relative to the stuck category bar.
+    const gridAbsoluteTop = gridElement.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: gridAbsoluteTop, behavior: 'instant' as ScrollBehavior });
     const stickyRect = stickyElement.getBoundingClientRect();
     const gridRect = gridElement.getBoundingClientRect();
     const targetGridTop = stickyRect.bottom - 32;

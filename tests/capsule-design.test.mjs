@@ -36,7 +36,7 @@ test('navigation scrolls vertically to anchored sections instead of transforming
   const sliderTsx = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
   const cinemaCss = readFileSync(new URL('../src/HomeSliderCinema.css', import.meta.url), 'utf8');
   assert.doesNotMatch(sliderTsx, /className="ms-track"\s+style=/);
-  assert.match(sliderTsx, /scrollIntoView\(\{ behavior: 'smooth', block: 'start' \}\)/);
+  assert.match(sliderTsx, /window\.scrollTo\(\{ top: Math\.max\(0, top\), behavior \}\)/);
   assert.match(cinemaCss, /\.ms-vertical \.ms-track \{[^}]*flex-direction: column/s);
 });
 

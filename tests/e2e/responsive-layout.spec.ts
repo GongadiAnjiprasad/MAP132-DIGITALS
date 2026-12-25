@@ -25,6 +25,13 @@ for (const viewport of viewports) {
       document: document.documentElement.scrollWidth,
       body: document.body.scrollWidth,
       homeColumns: getComputedStyle(document.querySelector('.ms-home-page')!).gridTemplateColumns,
+      overflowers: Array.from(document.body.querySelectorAll('*')).flatMap(element => {
+        const rect = element.getBoundingClientRect();
+        const over = Math.max(rect.right - window.innerWidth, -rect.left);
+        if (over <= 1 || rect.width === 0) return [];
+        const label = element.tagName.toLowerCase() + (typeof element.className === 'string' && element.className.trim() ? '.' + element.className.trim().split(/\s+/).join('.') : '');
+        return [{ label, over: Math.round(over), right: Math.round(rect.right), left: Math.round(rect.left) }];
+      }).sort((a, b) => b.over - a.over).slice(0, 6),
     }));
     expect(homeMetrics.document, `horizontal overflow on Home: ${JSON.stringify(homeMetrics)}`)
       .toBeLessThanOrEqual(viewport.width + 2);
@@ -44,6 +51,13 @@ for (const viewport of viewports) {
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
       body: document.body.scrollWidth,
+      overflowers: Array.from(document.body.querySelectorAll('*')).flatMap(element => {
+        const rect = element.getBoundingClientRect();
+        const over = Math.max(rect.right - window.innerWidth, -rect.left);
+        if (over <= 1 || rect.width === 0) return [];
+        const label = element.tagName.toLowerCase() + (typeof element.className === 'string' && element.className.trim() ? '.' + element.className.trim().split(/\s+/).join('.') : '');
+        return [{ label, over: Math.round(over), right: Math.round(rect.right), left: Math.round(rect.left) }];
+      }).sort((a, b) => b.over - a.over).slice(0, 6),
     }));
     expect(contactMetrics.document, `horizontal overflow on Contact: ${JSON.stringify(contactMetrics)}`)
       .toBeLessThanOrEqual(viewport.width + 2);
@@ -72,8 +86,8 @@ test('Android desktop-site viewport keeps content top-led, readable and balanced
         introSize: parseFloat(getComputedStyle(intro).fontSize),
       };
     });
-    expect(home.columns, 'desktop-site Home should retain a balanced two-column composition').toBe(2);
-    expect(home.alignContent).toBe('start');
+    expect(home.columns, 'desktop-site Home should retain a balanced two-column composition: ' + JSON.stringify(home)).toBe(2);
+    expect(home.alignContent, 'desktop-site Home alignContent: ' + JSON.stringify(home)).toBe('start');
     const viewportFill = await page.evaluate(() => {
       const shell = document.querySelector('.map132-slider-site') as HTMLElement;
       const header = document.querySelector('.ms-header') as HTMLElement;
@@ -99,8 +113,8 @@ test('Android desktop-site viewport keeps content top-led, readable and balanced
         display: getComputedStyle(element).display,
         alignContent: getComputedStyle(element).alignContent,
       }));
-      expect(layout.display, selector).not.toBe('flex');
-      expect(layout.alignContent, selector).toBe('start');
+      expect(layout.display, selector + ': ' + JSON.stringify(layout)).not.toBe('flex');
+      expect(layout.alignContent, selector + ': ' + JSON.stringify(layout)).toBe('start');
     }
   }
 });
@@ -123,7 +137,11 @@ test('shared gold outer frame is absent while the document scrolls vertically', 
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
   const contactPage = page.locator('.ms-contact-page');
   await expect(contactPage).toBeVisible();
-  await expect.poll(() => page.evaluate(() => document.querySelector('.ms-contact-page')!.getBoundingClientRect().top)).toBeLessThanOrEqual(72);
+  await expect.poll(() => page.evaluate(() => {
+    const headerHeight = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return document.querySelector('.ms-contact-page')!.getBoundingClientRect().top <= headerHeight + 8 || window.scrollY >= maxScroll - 1;
+  }), { timeout: 15000 }).toBeTruthy();
   const pageHeight = await contactPage.evaluate(element => (element as HTMLElement).getBoundingClientRect().height);
   expect(pageHeight).toBeGreaterThan(0);
   await page.evaluate(() => window.scrollTo(0, 120));
@@ -144,5 +162,9 @@ test('desktop-site vertical page scrolls at document level below the sticky head
 
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
   await expect(page.locator('.ms-film-enquiry form')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-contact-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76)))).toBeLessThanOrEqual(8);
+  await expect.poll(() => page.evaluate(() => {
+    const headerHeight = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.abs(document.querySelector('.ms-contact-page')!.getBoundingClientRect().top - headerHeight) <= 8 || window.scrollY >= maxScroll - 1;
+  }), { timeout: 15000 }).toBeTruthy();
 });
