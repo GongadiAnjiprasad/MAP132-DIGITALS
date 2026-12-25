@@ -445,7 +445,9 @@ test('hero page can scroll vertically into Portfolio', async ({ page }) => {
   // inside the Portfolio section (instant overrides html scroll-behavior).
   await page.evaluate(() => {
     const workTop = document.querySelector('.ms-work-page')!.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: workTop + 400, behavior: 'instant' });
+    const headerHeight = document.querySelector('.ms-header')!.getBoundingClientRect().height;
+    const probeOffset = headerHeight + Math.max(0, (window.innerHeight - headerHeight) * 0.4) + 1;
+    window.scrollTo({ top: workTop + 150 - probeOffset, behavior: 'instant' });
   });
   await expect.poll(() => page.locator('.ms-nav button.active').innerText(), { timeout: 15000 }).toBe('Portfolio');
 });
