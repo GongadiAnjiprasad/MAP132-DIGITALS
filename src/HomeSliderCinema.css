@@ -9,13 +9,18 @@
   letter-spacing: -0.045em;
   max-width: 560px;
 }
-.map132-slider-site .ms-home-copy h1 em {
-  font-style: italic;
-  font-weight: 700;
-  color: var(--ms-gold2, #f5dca7);
+html .map132-slider-site .ms-page.ms-home-page .ms-home-copy h1 em.em,
+html .map132-slider-site .ms-page.ms-home-page .ms-home-copy h1 > em {
+  font-style: italic !important;
+  font-weight: 700 !important;
+  color: #f5dca7 !important;
+  -webkit-text-fill-color: #f5dca7 !important;
 }
-.map132-slider-site[data-theme="light"] .ms-home-copy h1 em {
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-copy h1 > em {
+  font-style: italic !important;
+  font-weight: 700 !important;
   color: #80551f !important;
+  -webkit-text-fill-color: #80551f !important;
 }
 @media (min-width: 1100px) {
   .map132-slider-site .ms-home-copy h1 {
@@ -29,9 +34,11 @@
   margin: 18px 0 26px;
 }
 .map132-slider-site .ms-home-proof {
-  margin-top: 34px;
-  gap: 20px;
-  opacity: 0.82;
+  margin-top: 28px;
+  row-gap: 8px;
+  column-gap: 18px;
+  line-height: 1.3;
+  opacity: 0.85;
 }
 
 /* 2. Featured Cinema Showreel Stage (Zero extra video bytes on initial paint) */
@@ -77,7 +84,7 @@
   z-index: 1;
   background:
     radial-gradient(circle at 82% 28%, rgba(232, 199, 122, 0.16), transparent 46%),
-    linear-gradient(180deg, rgba(7, 9, 13, 0.14) 0%, rgba(7, 9, 13, 0.48) 54%, rgba(7, 9, 13, 0.92) 100%);
+    linear-gradient(180deg, rgba(7, 9, 13, 0.14) 0%, rgba(7, 9, 13, 0.52) 52%, rgba(7, 9, 13, 0.94) 100%);
   pointer-events: none;
 }
 .map132-slider-site .ms-showreel-content {
@@ -100,18 +107,21 @@
   font-weight: 800;
   letter-spacing: 2.2px;
   color: #f5dca7 !important;
+  -webkit-text-fill-color: #f5dca7 !important;
 }
 .map132-slider-site .ms-showreel-copy strong {
   font: 800 clamp(17px, 1.8vw, 22px)/1.12 'Manrope', sans-serif;
   letter-spacing: -0.4px;
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .map132-slider-site .ms-showreel-copy small {
   font-size: 10px;
-  color: rgba(244, 240, 232, 0.78) !important;
+  color: rgba(244, 240, 232, 0.84) !important;
+  -webkit-text-fill-color: rgba(244, 240, 232, 0.84) !important;
   letter-spacing: 0.3px;
 }
 .map132-slider-site .ms-showreel-play {
@@ -121,11 +131,12 @@
   gap: 7px;
   padding: 9px 15px;
   border-radius: 999px;
-  border: 1px solid rgba(245, 220, 167, 0.58);
-  background: rgba(14, 16, 22, 0.72);
+  border: 1px solid rgba(245, 220, 167, 0.62);
+  background: rgba(14, 16, 22, 0.78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #f5dca7 !important;
+  -webkit-text-fill-color: #f5dca7 !important;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -136,19 +147,28 @@
   background: #e8c77a;
   border-color: #e8c77a;
   color: #15130f !important;
+  -webkit-text-fill-color: #15130f !important;
 }
-html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage,
-html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage :is(*, svg) {
+/* High-specificity Light Mode lock so blanket charcoal rule never dims Showreel text */
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-showcase button.ms-showreel-stage.ms-showreel-stage,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-showcase button.ms-showreel-stage.ms-showreel-stage .ms-showreel-copy strong {
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
-html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage .ms-showreel-kicker,
-html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage .ms-showreel-play,
-html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage .ms-showreel-play svg {
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-showcase button.ms-showreel-stage.ms-showreel-stage .ms-showreel-copy small {
+  color: rgba(246, 242, 234, 0.88) !important;
+  -webkit-text-fill-color: rgba(246, 242, 234, 0.88) !important;
+}
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-showcase button.ms-showreel-stage.ms-showreel-stage .ms-showreel-kicker,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-showcase button.ms-showreel-stage.ms-showreel-stage .ms-showreel-play,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-showcase button.ms-showreel-stage.ms-showreel-stage .ms-showreel-play svg {
   color: #f5dca7 !important;
+  -webkit-text-fill-color: #f5dca7 !important;
 }
-html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage:hover .ms-showreel-play,
-html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage:hover .ms-showreel-play svg {
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-showcase button.ms-showreel-stage.ms-showreel-stage:hover .ms-showreel-play,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-showcase button.ms-showreel-stage.ms-showreel-stage:hover .ms-showreel-play svg {
   color: #15130f !important;
+  -webkit-text-fill-color: #15130f !important;
 }
 
 @keyframes ms-kenburns {
@@ -182,16 +202,17 @@ html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage:hover .
   opacity: 0.68;
 }
 
-/* 4. Calm Desktop Navigation (airy editorial links, no heavy box fatigue) */
+/* 4. Calm Desktop Navigation (borderless airy editorial links + gold underline) */
 @media (min-width: 761px) {
-  .map132-slider-site .ms-nav button {
-    border-color: transparent !important;
+  html .map132-slider-site .ms-header .ms-nav button {
+    border: 0 !important;
+    box-shadow: none !important;
     background: transparent !important;
     padding: 8px 14px !important;
     position: relative;
     letter-spacing: 0.3px;
   }
-  .map132-slider-site .ms-nav button::after {
+  html .map132-slider-site .ms-header .ms-nav button::after {
     content: "";
     position: absolute;
     left: 14px;
@@ -203,8 +224,8 @@ html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage:hover .
     transform: scaleX(0);
     transition: transform 0.25s cubic-bezier(.22,.75,.22,1);
   }
-  .map132-slider-site .ms-nav button.active::after,
-  .map132-slider-site .ms-nav button:hover::after {
+  html .map132-slider-site .ms-header .ms-nav button.active::after,
+  html .map132-slider-site .ms-header .ms-nav button:hover::after {
     transform: scaleX(1);
   }
   /* Keep bottom dock minimalist by removing verbose sentence clutter */
@@ -232,14 +253,36 @@ html .map132-slider-site[data-theme="light"] .ms-page .ms-showreel-stage:hover .
 }
 
 @media (max-width: 760px) {
+  .map132-slider-site .ms-home-proof {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    margin-top: 20px !important;
+    margin-bottom: 16px !important;
+    row-gap: 6px !important;
+    column-gap: 14px !important;
+    line-height: 1.3 !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  .map132-slider-site .ms-home-proof > span {
+    line-height: 1.3 !important;
+    padding: 2px 0 !important;
+    margin: 0 !important;
+  }
   .map132-slider-site .ms-showreel-stage {
-    aspect-ratio: 16 / 9;
-    min-height: 168px;
+    aspect-ratio: 16 / 9.2;
+    min-height: 178px;
     padding: 14px 14px;
     border-radius: 13px;
   }
+  .map132-slider-site .ms-showreel-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
   .map132-slider-site .ms-showreel-play {
-    padding: 7px 11px;
+    padding: 6px 12px;
     font-size: 9px;
   }
   .map132-slider-site .ms-navigation-hint {
