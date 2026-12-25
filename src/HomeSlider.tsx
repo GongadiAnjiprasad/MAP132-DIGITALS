@@ -10,7 +10,7 @@ import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
 import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
 
 const FeedbackTranslation = lazy(() => import('./modules/feedback/FeedbackTranslation'));
-import { sortPortfolioItemsByCategory } from './portfolioOrder';
+import { formatProjectDisplayTitle, prioritizeVisualHeroVideos, sortPortfolioItemsByCategory } from './portfolioOrder';
 
 type PortfolioItem = {
   id: string; title: string; category: string; description: string;
@@ -191,15 +191,17 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   }, [active]);
   const [activePreview, setActivePreview] = useState<number | null>(null);
   const [activePreviewVideoIndex, setActivePreviewVideoIndex] = useState(0);
-  const heroDrivePreviewItems = activePreview === null ? [] : content.items.filter(item =>
+  const heroDrivePreviewItems = activePreview === null ? [] : prioritizeVisualHeroVideos(content.items.filter(item =>
     item.kind === 'video' && item.source === 'drive' && Boolean(item.driveFileId) &&
     servicePortfolioPatterns[activePreview].test(item.category)
-  );
+  ));
   const heroDrivePreview = heroDrivePreviewItems[activePreviewVideoIndex];
-  const heroDriveVideos = serviceCards.map((_, index) => content.items.filter(item =>
+  const heroDriveVideos = serviceCards.map((_, index) => prioritizeVisualHeroVideos(content.items.filter(item =>
     item.kind === 'video' && item.source === 'drive' && Boolean(item.driveFileId) &&
     servicePortfolioPatterns[index].test(item.category)
-  ));
+  )));
+  const featuredShowreelIndex = heroDriveVideos.findIndex(list => list.length > 0);
+  const featuredShowreel = featuredShowreelIndex >= 0 ? heroDriveVideos[featuredShowreelIndex][0] : undefined;
   const [heroTileVideoIndices, setHeroTileVideoIndices] = useState<number[]>(() => serviceCards.map(() => 0));
   const heroTileGesture = useRef<{ index: number; x: number; y: number; pointerId: number } | null>(null);
   const suppressHeroTileClick = useRef(false);
@@ -488,8 +490,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
 
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
-            <h1>MAP132 DIGITALS – Cinematic Video Editing for Trailers, Films, Ads &amp; Social Media</h1>
-            <p className="ms-intro">MAP132 DIGITALS is a cinematic video-editing studio founded by Anji Prasad Gongadi, serving clients across Andhra Pradesh and Telangana, including Hyderabad. We create professional cinematic videos for trailers, films, advertisements, weddings and social media. {p.intro || 'Cinematic edits. Powerful stories. Visuals that stay with you.'}</p>
+            <h1>Every frame.<br/><em>Pure cinema.</em></h1>
+            <p className="ms-intro">Cinematic trailers, brand films, weddings &amp; reels crafted with rhythm, colour and sound — from Hyderabad to everywhere.</p>
             <div className="ms-home-actions">
               <button type="button" className="ms-primary" onClick={() => goTo(1)}>Explore our work <ArrowRight size={16}/></button>
               <button type="button" className="ms-text-button" onClick={() => goTo(4)}>Start a project <ArrowRight size={15}/></button>
@@ -498,7 +500,38 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
 
           </div>
           <div className="ms-home-showcase">
-            <div className="ms-showcase-top"><span>WHAT WE CAN CREATE</span><span>MAP132 / 01—06</span></div>
+            <div className="ms-showcase-top"><span>FEATURED REEL &amp; SERVICES</span><span>MAP132 / 01—06</span></div>
+            {featuredShowreel?.driveFileId && (
+              <button
+                type="button"
+                className="ms-showreel-stage"
+                aria-label={`Play featured showreel: ${formatProjectDisplayTitle(featuredShowreel.title)}`}
+                onClick={() => {
+                  const theme = serviceCards[featuredShowreelIndex]?.theme || 'cinematic';
+                  ambientTheme.pin(theme);
+                  setActivePreviewVideoIndex(0);
+                  setActivePreview(featuredShowreelIndex);
+                }}
+              >
+                <img
+                  className="ms-showreel-media"
+                  src={'/api/portfolio/poster/' + encodeURIComponent(featuredShowreel.driveFileId)}
+                  alt=""
+                  loading="eager"
+                  decoding="async"
+                  aria-hidden="true"
+                />
+                <span className="ms-showreel-scrim" aria-hidden="true" />
+                <div className="ms-showreel-content">
+                  <div className="ms-showreel-copy">
+                    <span className="ms-showreel-kicker">SHOWREEL · {featuredShowreel.category.toUpperCase()}</span>
+                    <strong>{formatProjectDisplayTitle(featuredShowreel.title)}</strong>
+                    <small>Cinematic edit · HD playback</small>
+                  </div>
+                  <span className="ms-showreel-play"><Play size={12} fill="currentColor" /> Watch Reel</span>
+                </div>
+              </button>
+            )}
             <div className="ms-service-bento">
               {serviceCards.map((card, index) => {
                 const driveVideos = heroDriveVideos[index];
@@ -509,7 +542,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
                 </button>;
               })}
             </div>
-            <p className="ms-showcase-foot">Only published MAP132 Google Drive videos appear here. Unpublished categories use a neutral placeholder.</p>
+            <p className="ms-showcase-foot">Curated studio reel · tap any tile to watch.</p>
           </div>
             <section ref={reviewsFeedRef} className="ms-home-review-feed ms-live-feedback-feed" aria-label="Client feedback feed">
               <div className="ms-review-feed-heading"><div><span>CLIENT LOVE / FEEDBACK FEED</span><b>Kind words. Creative stories.</b></div><span className="ms-live-label"><i/> LIVE REVIEWS</span></div>
@@ -522,11 +555,11 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
                   <div className="ms-review-stars" aria-label={review.rating+' out of 5 stars'}>{'★'.repeat(Math.max(0,Math.min(5,review.rating)))}</div>
                   <Suspense fallback={<span className="ms-review-translation-loading">Review</span>}><FeedbackTranslation id={review.id} message={review.message}/></Suspense>
                   {getFeedbackHighlights(review.message,review.kind).length>0&&<div className="feedback-keyword-tags" aria-label="Feedback highlights">{getFeedbackHighlights(review.message,review.kind).map(tag=><span key={tag}>{tag}</span>)}</div>}
-                  <div className="ms-review-by"><span>{review.kind==='Website Experience'?'W':'M'}</span><div><b>{review.service || (review.kind==='Website Experience'?'Website Experience':'Video Editing Service')}</b><small>{review.kind==='Website Experience'?'Website Experience':'Video Editing Service'} · {formatFeedbackTimestamp(review.createdAt)}</small></div></div>
+                  <div className="ms-review-by"><span className="ms-review-icon" aria-hidden="true">{review.kind==='Website Experience'?<Sparkles size={14}/>:<Film size={14}/>}</span><div><b>{review.service || (review.kind==='Website Experience'?'Website Experience':'Video Editing Service')}</b><small>{review.kind==='Website Experience'?'Website Experience':'Video Editing Service'} · {formatFeedbackTimestamp(review.createdAt)}</small></div></div>
                   {review.response&&<div className="ms-review-response"><small>MAP132 DIGITALS RESPONSE</small><p>{review.response}</p></div>}
                 </article>)}
               </div>:<div className="ms-review-empty" aria-live="polite"><b>No published feedback in this category yet.</b><span>Share your genuine experience and help us improve.</span></div>}
-              <div className="ms-review-feed-foot"><span>{visibleHomeReviews.length} published {visibleHomeReviews.length===1?'review':'reviews'} · refreshes automatically</span></div>
+              <div className="ms-review-feed-foot"><span>{visibleHomeReviews.length} verified {visibleHomeReviews.length===1?'review':'reviews'} · refreshes automatically</span></div>
             </section>
         </section>
 
@@ -551,7 +584,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             <div><p className="ms-category-showcase-kicker">{activeProjectCategory === 'All Projects' ? 'COMPLETE PORTFOLIO' : 'CATEGORY GALLERY'}</p><h3>{activeProjectCategory}</h3></div>
             <span>{selectedWorkItems.length} {selectedWorkItems.length === 1 ? 'PROJECT' : 'PROJECTS'}</span>
           </div>}
-          {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{item.title}</h3><p>{item.description}</p></article>)}</div>}
+          {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{formatProjectDisplayTitle(item.title)}</h3><p>{item.description}</p></article>)}</div>}
           {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory === 'All Projects' ? 'Selected work is being prepared' : activeProjectCategory + ' · Coming soon'}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Our published projects will appear here as soon as they are ready.' : 'No published projects in this category yet. ' + (workCategoryCards.find(category => category.id === activeProjectCategory)?.description || 'New work is being prepared for this category.') + ' New projects will appear here when published.'}</span></p></div>}
           {activeProjectCategory !== null && orderedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
             <button type="button" onClick={() => setActiveProjectPage(page => Math.max(1, page - 1))} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
@@ -625,7 +658,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           </>}
         </div>
         <div className="ms-preview-count">{String(heroDrivePreviewItems.length ? activePreviewVideoIndex + 1 : 1).padStart(2, '0')} / {String(heroDrivePreviewItems.length || 1).padStart(2, '0')}</div>
-        <p className="ms-preview-disclaimer">{heroDrivePreview ? [heroDrivePreview.title, heroDrivePreview.category, heroDrivePreview.description].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Use arrows or swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
+        <p className="ms-preview-disclaimer">{heroDrivePreview ? [formatProjectDisplayTitle(heroDrivePreview.title), heroDrivePreview.category, heroDrivePreview.description].filter(Boolean).join(' · ') : 'No published video available'}. {heroDrivePreviewItems.length > 1 ? 'Use arrows or swipe left/right for more published videos in this category.' : heroDrivePreview ? 'Selected work by MAP132 DIGITALS.' : 'Only published Google Drive videos can be previewed here.'}</p>
       </div>
     </div>}
     <div className="ms-controls">

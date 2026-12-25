@@ -6,6 +6,7 @@ import './HomeSlider.css';
 import './HomeSliderPremium.css';
 import './HomeSliderLightPremium.css';
 import './design-system.css';
+import './HomeSliderCinema.css';
 
 type BoundaryState = { error: Error | null };
 
