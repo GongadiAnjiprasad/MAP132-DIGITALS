@@ -63,7 +63,7 @@ test('floating F stays in its original position with a frosted-glass finish and 
       })),
     ]);
     expect(after && before).toBeTruthy();
-    expect(Math.abs(after!.x - before!.x), JSON.stringify({ before, after })).toBeLessThanOrEqual(1);
+    expect(Math.abs(after!.x - before!.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(after!.y - before!.y)).toBeLessThanOrEqual(1);
     expect(style.position).toBe('fixed');
     expect(style.backdrop).toContain('blur');

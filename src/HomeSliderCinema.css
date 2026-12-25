@@ -639,22 +639,27 @@ html:has(.ms-vertical) body {
   background: radial-gradient(ellipse at center, transparent 68%, rgba(84, 64, 32, .10) 100%);
 }
 
-/* Gold dust canvas (hero only; component pauses it offscreen) */
-.ms-gold-dust {
+/* Gold dust canvas (hero only; component pauses it offscreen).
+   Specificity must beat the legacy `.ms-page > *` layering rule in
+   HomeSlider.css (position: relative, z-index: 1) — otherwise the canvas
+   falls into flow and the hero height feeds back through its
+   ResizeObserver, exploding the page. z-index: 0 keeps it above the
+   section background but below the z-index: 1 content. */
+.map132-slider-site .ms-page > .ms-gold-dust {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
 }
 
-/* Giant ghost section numerals behind content */
-.ms-ghost {
+/* Giant ghost section numerals behind content (specificity: see above) */
+.map132-slider-site .ms-page > .ms-ghost {
   position: absolute;
   top: clamp(8px, 2vh, 28px);
   inset-inline-end: clamp(12px, 4vw, 64px);
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   user-select: none;
   font-family: 'Manrope', sans-serif;
@@ -739,14 +744,14 @@ html:has(.ms-vertical) body {
 .ms-reveal.is-revealed { opacity: 1; transform: translateY(0); }
 
 /* Cursor spotlight in the hero (fine-pointer only; JS positions it) */
-.ms-spotlight {
+.map132-slider-site .ms-page > .ms-spotlight {
   position: absolute;
   left: 0;
   top: 0;
   width: 560px;
   height: 560px;
   border-radius: 50%;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   background: radial-gradient(circle, rgba(232, 199, 122, .13) 0%, rgba(232, 199, 122, .05) 38%, transparent 68%);
   opacity: 0;

@@ -51,8 +51,10 @@ export default function GoldDustCanvas() {
     const resize = () => {
       const rect = parent.getBoundingClientRect();
       const scale = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
+      // Safety clamp: a hero is never thousands of px tall. Guards against
+      // any layout feedback loop between the canvas and its parent rect.
+      width = Math.max(1, Math.min(rect.width, 4096));
+      height = Math.max(1, Math.min(rect.height, 4096));
       canvas.width = Math.round(width * scale);
       canvas.height = Math.round(height * scale);
       context.setTransform(scale, 0, 0, scale, 0, 0);
