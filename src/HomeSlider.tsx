@@ -613,9 +613,9 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{formatProjectDisplayTitle(item.title)}</h3><p>{item.description}</p></article>)}</div>}
           {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory === 'All Projects' ? 'Selected work is being prepared' : activeProjectCategory + ' · Coming soon'}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Our published projects will appear here as soon as they are ready.' : 'No published projects in this category yet. ' + (workCategoryCards.find(category => category.id === activeProjectCategory)?.description || 'New work is being prepared for this category.') + ' New projects will appear here when published.'}</span></p></div>}
           {activeProjectCategory !== null && orderedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
-            <button type="button" onClick={() => setActiveProjectPage(page => Math.max(1, page - 1))} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
+            <button type="button" onClick={() => { setActiveProjectPage(page => Math.max(1, page - 1)); workPageRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
             <span>Page {activeProjectPage} of {selectedWorkPageCount}</span>
-            <button type="button" onClick={() => setActiveProjectPage(page => Math.min(selectedWorkPageCount, page + 1))} disabled={activeProjectPage === selectedWorkPageCount}>Next <ArrowRight size={14}/></button>
+            <button type="button" onClick={() => { setActiveProjectPage(page => Math.min(selectedWorkPageCount, page + 1)); workPageRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }} disabled={activeProjectPage === selectedWorkPageCount}>Next <ArrowRight size={14}/></button>
           </nav>}
         </section>
 

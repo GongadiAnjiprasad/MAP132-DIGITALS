@@ -507,6 +507,11 @@ export default {
       headers.set('Cross-Origin-Opener-Policy','same-origin-allow-popups');
       headers.set('Content-Security-Policy',CSP_POLICY);
       if(url.protocol==='https:')headers.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+      if(response.status===200&&url.pathname.startsWith('/assets/')){
+        headers.set('Cache-Control','public, max-age=31536000, immutable');
+      }else if(response.status===200&&url.pathname==='/favicon.ico'){
+        headers.set('Cache-Control','public, max-age=604800');
+      }
       return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
     };
     if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/media/')){

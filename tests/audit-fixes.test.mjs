@@ -78,3 +78,12 @@ test('Worker falls back to branded SVG poster on near-black HD frames and config
   assert.ok(worker.includes('if(bytes.byteLength<22000)return fallbackPoster();'));
   assert.ok(wrangler.includes('not_found_handling = "404-page"'));
 });
+
+test('Worker sets immutable cache headers on hashed /assets/* files and favicon', () => {
+  const worker = read('../worker/index.ts');
+  const cinema = read('../src/HomeSliderCinema.css');
+  assert.ok(worker.includes("headers.set('Cache-Control','public, max-age=31536000, immutable')"));
+  assert.ok(worker.includes("headers.set('Cache-Control','public, max-age=604800')"));
+  assert.ok(cinema.includes('align-items: start;'));
+  assert.ok(cinema.includes('top: calc(-1 * clamp(18px, 3.2vh, 42px)) !important;'));
+});

@@ -401,6 +401,27 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
   -webkit-text-fill-color: #15130f !important;
 }
 
+/* 7. Audit Polish: Sticky Portfolio header seal, compact review cards & mobile launcher clearance */
+@media (min-width: 761px) {
+  .map132-slider-site .ms-work-page .ms-work-category-sticky {
+    top: calc(-1 * clamp(18px, 3.2vh, 42px)) !important;
+    padding-top: clamp(18px, 3.2vh, 42px) !important;
+    padding-bottom: 12px !important;
+  }
+}
+.map132-slider-site .ms-review-grid {
+  align-items: start;
+}
+.map132-slider-site .ms-review-card {
+  height: auto;
+}
+@media (max-width: 760px) {
+  .map132-slider-site .feedback-launch.royal-feedback-launch {
+    right: 10px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map132-slider-site .ms-showreel-media {
     animation: none !important;
