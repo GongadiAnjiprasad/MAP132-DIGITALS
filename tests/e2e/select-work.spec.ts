@@ -136,7 +136,7 @@ test('Portfolio sticky category surface stays above video cards at grid gutters 
     const stickyRect = stickyElement.getBoundingClientRect();
     const gridRect = gridElement.getBoundingClientRect();
     const targetGridTop = stickyRect.bottom - 32;
-    scroller.scrollTop += gridRect.top - targetGridTop;
+    window.scrollBy({ top: gridRect.top - targetGridTop, behavior: 'instant' as ScrollBehavior });
 
     const nextStickyRect = stickyElement.getBoundingClientRect();
     const first = cards[0].getBoundingClientRect();

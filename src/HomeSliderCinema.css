@@ -572,6 +572,10 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
 .ms-vertical .ms-home-page {
   min-height: calc(100svh - 76px);
 }
+html:has(.ms-vertical),
+html:has(.ms-vertical) body {
+  overflow-x: clip;
+}
 .ms-vertical .ms-controls {
   display: none !important;
 }
