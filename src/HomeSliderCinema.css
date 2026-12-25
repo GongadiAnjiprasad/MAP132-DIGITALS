@@ -697,6 +697,11 @@ html:has(.ms-vertical) body {
 
 /* Marquee ticker (transform-only loop, two duplicated groups) */
 .ms-marquee {
+  /* width/min-width: the strip is a flex item of .ms-track; without an
+     explicit width it sizes to the track's max-content and widens the
+     whole document. */
+  width: 100%;
+  min-width: 0;
   overflow: hidden;
   padding: 16px 0;
   border-block: 1px solid var(--ms-line);
