@@ -119,7 +119,7 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-copy
   text-overflow: ellipsis;
 }
 .map132-slider-site .ms-showreel-copy small {
-  font-size: 10px;
+  font-size:11px;
   color: rgba(244, 240, 232, 0.84) !important;
   -webkit-text-fill-color: rgba(244, 240, 232, 0.84) !important;
   letter-spacing: 0.3px;
@@ -137,7 +137,7 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-copy
   -webkit-backdrop-filter: blur(10px);
   color: #f5dca7 !important;
   -webkit-text-fill-color: #f5dca7 !important;
-  font-size: 10px;
+  font-size:11px;
   font-weight: 800;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -196,7 +196,7 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
 }
 .map132-slider-site .ms-showcase-foot {
   margin: 11px 2px 0;
-  font-size: 9px;
+  font-size:11px;
   letter-spacing: 0.9px;
   text-transform: uppercase;
   opacity: 0.68;
@@ -283,7 +283,7 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
   }
   .map132-slider-site .ms-showreel-play {
     padding: 6px 12px;
-    font-size: 9px;
+    font-size:11px;
   }
   .map132-slider-site .ms-navigation-hint {
     display: none !important;
@@ -428,5 +428,179 @@ html .map132-slider-site[data-theme="light"] .ms-page.ms-home-page .ms-home-show
   }
   .map132-slider-site .ms-service-tile > .ms-service-tile-media {
     transition: none !important;
+  }
+}
+
+/* ——— Hero v2 preview (?hero=v2): larger showreel, editorial service strip, serif accents ——— */
+.hero-v2 .ms-home-page {
+  grid-template-columns: minmax(300px, .85fr) minmax(0, 1.3fr);
+}
+.hero-v2 .ms-home-showcase {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hero-v2 .ms-showcase-top,
+.hero-v2 .ms-showcase-foot {
+  display: none;
+}
+.hero-v2 .ms-showreel-stage {
+  aspect-ratio: 16 / 9.5;
+  min-height: 240px;
+  margin: 0;
+  border-radius: 20px;
+  border-color: rgba(232, 199, 122, .18);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+.hero-v2 .ms-showreel-stage:hover,
+.hero-v2 .ms-showreel-stage:focus-visible {
+  transform: none;
+  border-color: rgba(245, 220, 167, .45);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .4);
+}
+.hero-v2 .ms-showreel-kicker {
+  font-size: 11px;
+}
+.hero-v2 .ms-service-bento {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: 1fr;
+  gap: 18px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(232, 199, 122, .18);
+}
+.hero-v2 .ms-service-tile {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  justify-content: flex-start;
+}
+.hero-v2 .ms-service-tile-media,
+.hero-v2 .ms-service-tile-empty,
+.hero-v2 .ms-service-tile::before,
+.hero-v2 .ms-service-tile small,
+.hero-v2 .ms-service-tile-count,
+.hero-v2 .ms-service-tile-sample {
+  display: none;
+}
+.hero-v2 .ms-service-tile > span {
+  color: var(--ms-gold);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.hero-v2 .ms-service-tile b {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ms-text);
+  transition: color .2s ease;
+}
+.hero-v2 .ms-service-tile:hover b,
+.hero-v2 .ms-service-tile:focus-visible b {
+  color: var(--ms-gold2);
+}
+.hero-v2 :is(h1, h2) em {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ms-gold);
+}
+@media (max-width: 1100px) {
+  .hero-v2 .ms-service-bento {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto);
+  }
+}
+@media (max-width: 760px) {
+  .hero-v2 .ms-showreel-stage {
+    aspect-ratio: 4 / 3.4;
+    min-height: 200px;
+    padding: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .hero-v2 .ms-service-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+  }
+}
+
+/* ——— Vertical layout (default): sections stack, the document scrolls vertically ——— */
+#root:has(.ms-vertical) {
+  height: auto !important;
+  overflow: visible !important;
+}
+.ms-vertical {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 100svh;
+  overflow: visible !important;
+}
+.ms-vertical .ms-header {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+}
+.ms-vertical .ms-stage {
+  flex: none !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.ms-vertical .ms-track {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  transform: none !important;
+  transition: none !important;
+  will-change: auto;
+}
+.ms-vertical .ms-page {
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  flex: none !important;
+  overflow: visible !important;
+  scroll-margin-top: 76px;
+}
+/* The category bar bleeds into the page padding with negative margins;
+   clip that bleed at the section edge so it cannot widen the document.
+   overflow-x: clip (unlike hidden/auto) creates no scroll container,
+   so the sticky category bar still sticks to the viewport. */
+.ms-vertical .ms-work-page {
+  overflow-x: clip !important;
+}
+.ms-vertical .ms-home-page {
+  min-height: calc(100svh - 76px) !important;
+}
+html:has(.ms-vertical),
+html:has(.ms-vertical) body {
+  overflow-x: clip;
+}
+.ms-vertical .ms-controls {
+  display: none !important;
+}
+.ms-vertical .ms-work-page .ms-work-category-sticky {
+  top: 76px;
+}
+@media (max-width: 760px) {
+  .ms-vertical .ms-page {
+    scroll-margin-top: 108px;
+  }
+  .ms-vertical .ms-home-page {
+    min-height: 0 !important;
+  }
+  .ms-vertical .ms-work-page .ms-work-category-sticky {
+    top: 108px;
   }
 }

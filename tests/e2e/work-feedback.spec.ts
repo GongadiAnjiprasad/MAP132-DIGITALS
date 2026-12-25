@@ -58,16 +58,19 @@ test('feedback drawer stays on the MAP132 brand accent across all service themes
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Services', exact: true }).click();
   const themes = [
-    { service: 'Cinematic Films', accent: '#FFCB78' },
-    { service: 'Wedding & Celebrations', accent: '#FFB45B' },
-    { service: 'Brand Promotions', accent: '#FFFFFF' },
-    { service: 'AI Video Creation', accent: '#00F2FF' },
-    { service: 'Reels & Shorts', accent: '#BC13FE' },
-    { service: 'YouTube & Podcasts', accent: '#FF0000' },
+    { service: 'Cinematic Films', accent: '#E8C77A' },
+    { service: 'Wedding & Celebrations', accent: '#F0C48C' },
+    { service: 'Brand Promotions', accent: '#EFE7D3' },
+    { service: 'AI Video Creation', accent: '#A8B8A0' },
+    { service: 'Reels & Shorts', accent: '#E9B872' },
+    { service: 'YouTube & Podcasts', accent: '#D9A441' },
   ];
 
   for (const theme of themes) {
-    await page.locator('.ms-service-detail').filter({ has: page.getByRole('heading', { name: theme.service, exact: true }) }).click();
+    const card = page.locator('.ms-service-detail').filter({ has: page.getByRole('heading', { name: theme.service, exact: true }) });
+    await card.evaluate(element => element.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    await card.click();
     await page.getByRole('button', { name: 'Give feedback' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();

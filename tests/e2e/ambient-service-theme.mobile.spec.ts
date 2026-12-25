@@ -9,6 +9,6 @@ test('mobile tap applies service accent without horizontal overflow', async ({ p
   await expect(site.locator('.ms-nav')).toBeVisible({ timeout: 15000 });
   await site.locator('.ms-nav').getByRole('button', { name: 'Services', exact: true }).click();
   await page.locator('.ms-service-detail[data-service-theme="reels"]').tap();
-  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#bc13fe');
+  await expect.poll(async () => (await site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent'))).toLowerCase()).toBe('#e9b872');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
 });

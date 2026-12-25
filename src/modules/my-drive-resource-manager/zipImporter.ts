@@ -31,7 +31,7 @@ function crc32(bytes: Uint8Array): number {
 
 async function inflateRaw(bytes: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') throw new Error('This browser does not support safe ZIP decompression.');
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const stream = new Blob([bytes.slice()]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
@@ -100,7 +100,7 @@ export async function importZip(
       encrypted: Boolean(flags & 1), symlink, directory,
     }, { entries: index, uncompressedBytes: totalUncompressed });
     if (!decision.accepted) {
-      issues.push({ sourceName: file.name, path, code: decision.reason, message: 'Entry rejected by ZIP safety policy.' });
+      issues.push({ sourceName: file.name, path, code: 'reason' in decision ? decision.reason : 'unsafe-path', message: 'Entry rejected by ZIP safety policy.' });
       cursor = next;
       continue;
     }
@@ -144,11 +144,11 @@ export async function importZip(
       const compressed = new Uint8Array(buffer, dataStart, compressedSize);
       const bytes = method === 0 ? new Uint8Array(compressed) : await inflateRaw(compressed);
       if (bytes.byteLength !== uncompressedSize || crc32(bytes) !== expectedCrc) throw new Error('CRC or uncompressed size mismatch.');
-      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const digest = await crypto.subtle.digest('SHA-256', bytes.slice());
       const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
       if (kind === 'archive') {
         const nestedName = decision.normalizedPath.split('/').pop() || 'nested.zip';
-        const nested = await importZip(new File([bytes], nestedName, { type: 'application/zip' }), sourceKind, sourceId, depth + 1, budget);
+        const nested = await importZip(new File([bytes.slice()], nestedName, { type: 'application/zip' }), sourceKind, sourceId, depth + 1, budget);
         for (const nestedAsset of nested.assets) {
           if (seen.has(nestedAsset.candidate.contentSha256 || '')) {
             issues.push({ sourceName: file.name, path: decision.normalizedPath + '/' + nestedAsset.candidate.relativePath, code: 'duplicate', message: 'Duplicate content skipped.' });

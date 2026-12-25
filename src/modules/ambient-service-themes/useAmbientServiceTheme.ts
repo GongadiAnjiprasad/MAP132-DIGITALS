@@ -2,12 +2,12 @@ import { useCallback, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 export const SERVICE_THEME_ACCENTS = {
-  cinematic: '#FFCB78',
-  celebrations: '#FFB45B',
-  advertising: '#FFFFFF',
-  ai: '#00F2FF',
-  reels: '#BC13FE',
-  youtube: '#FF0000',
+  cinematic: '#E8C77A',
+  celebrations: '#F0C48C',
+  advertising: '#EFE7D3',
+  ai: '#A8B8A0',
+  reels: '#E9B872',
+  youtube: '#D9A441',
 } as const;
 
 export type ServiceThemeKey = keyof typeof SERVICE_THEME_ACCENTS;

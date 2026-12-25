@@ -25,27 +25,26 @@ test('slider copy remains selectable for Android native text actions', () => {
   assert.match(sliderCss, /\.ms-page\s*\{[^}]*-webkit-user-select\s*:\s*text/i);
 });
 
-test('slider does not capture pointers originating on selectable page content', () => {
+test('vertical page does not capture stage pointers (native scroll and text selection)', () => {
   const sliderTsx = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
-  assert.match(sliderTsx, /isSelectableContent\s*=\s*!!target\.closest\([^)]*\.ms-page/);
-  assert.match(sliderTsx, /!target\.closest\('button, a'\)\s*&&\s*!isSelectableContent/);
+  assert.doesNotMatch(sliderTsx, /onPointerDownCapture/);
+  assert.doesNotMatch(sliderTsx, /isSelectableContent/);
 });
 
 
-test('slider page navigation uses the original transform animation', () => {
+test('navigation scrolls vertically to anchored sections instead of transforming a track', () => {
   const sliderTsx = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
-  const sliderCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');
-  assert.match(sliderTsx, /className="ms-track"\s+style=\{\{\s*transform:/);
-  assert.doesNotMatch(sliderTsx, /className="ms-track"\s+style=\{\{\s*marginLeft:/);
-  assert.match(sliderCss, /transition:transform\s+\.52s/);
+  const cinemaCss = readFileSync(new URL('../src/HomeSliderCinema.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(sliderTsx, /className="ms-track"\s+style=/);
+  assert.match(sliderTsx, /window\.scrollTo\(\{ top: Math\.max\(0, top\), behavior \}\)/);
+  assert.match(cinemaCss, /\.ms-vertical \.ms-track \{[^}]*flex-direction: column/s);
 });
 
 
-test('native text selection does not trigger slider layout reflow', () => {
+test('native text selection does not trigger layout reflow in the vertical page', () => {
   const sliderCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');
   const sliderTsx = readFileSync(new URL('../src/HomeSlider.tsx', import.meta.url), 'utf8');
-  assert.match(sliderCss, /\.ms-track\s*\{[^}]*transition:transform\s+\.52s/i);
-  assert.match(sliderTsx, /className="ms-track"\s+style=\{\{\s*transform:/);
   assert.doesNotMatch(sliderTsx, /ms-native-selection|selectionchange/);
   assert.doesNotMatch(sliderCss, /ms-native-selection/);
+  assert.match(sliderCss, /\.ms-track\s*\{[^}]*user-select\s*:\s*text/i);
 });

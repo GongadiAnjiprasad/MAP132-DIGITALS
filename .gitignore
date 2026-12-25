@@ -1,0 +1,23 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Local secrets / environment (never commit)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+
+# Test & monitor artifacts
+test-results/
+playwright-report/
+artifacts/
+coverage/
+*.log
+*.tsbuildinfo
+
+# OS / editor noise
+.DS_Store
+*.local

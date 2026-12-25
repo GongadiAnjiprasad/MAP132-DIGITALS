@@ -27,7 +27,7 @@ jobs:
           node-version: 22
 
       - name: Install project dependencies
-        run: npm install --legacy-peer-deps
+        run: npm ci --legacy-peer-deps
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium

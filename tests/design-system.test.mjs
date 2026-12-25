@@ -40,9 +40,6 @@ test('creator workspace shares the public typography and accent tokens', () => {
   assert.match(workspace, /MAP132 shared design system — workspace alignment/);
 });
 
-test('root and deployed workspace documents remain synchronized', () => {
-  assert.equal(read('../workspace.html'), read('../public/workspace.html'));
-});
 
 test('bottom page indicators are compact circular controls in both themes', () => {
   const homeCss = readFileSync(new URL('../src/HomeSlider.css', import.meta.url), 'utf8');

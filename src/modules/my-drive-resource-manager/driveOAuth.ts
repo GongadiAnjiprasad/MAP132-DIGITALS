@@ -56,7 +56,7 @@ async function sha256(value: string): Promise<Uint8Array> {
 }
 
 async function encryptionKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', await sha256(secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return crypto.subtle.importKey('raw', (await sha256(secret)).slice().buffer, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
 async function encrypt(value: unknown, secret: string): Promise<string> {

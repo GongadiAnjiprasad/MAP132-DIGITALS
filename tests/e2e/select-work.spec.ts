@@ -88,22 +88,20 @@ test('Portfolio category controls remain sticky while scrolling project content'
   await expect(sticky.locator('.work-category-tabs button')).toHaveCount(6);
 });
 
-test('main page numbers render as compact circles with a filled active state', async ({ page }) => {
+test('main navigation shows the current section with a pill active state', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const numbers = page.locator('.ms-controls .ms-pagination button');
-  await expect(numbers).toHaveCount(5);
-  await expect(numbers.nth(0)).toContainText('1');
-  const shape = await numbers.nth(0).evaluate(element => {
+  const tabs = page.locator('.ms-nav button');
+  await expect(tabs).toHaveCount(5);
+  await expect(tabs.nth(0)).toContainText('Home');
+  await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page');
+  const shape = await tabs.nth(0).evaluate(element => {
     const style = getComputedStyle(element);
-    return { radius: style.borderRadius, width: style.width, height: style.height };
+    return { radius: style.borderRadius, backgroundImage: style.backgroundImage };
   });
-  expect(shape.radius).toBe('50%');
-  expect(shape.width).toBe(shape.height);
-  const active = await numbers.nth(0).evaluate(element => getComputedStyle(element).backgroundImage);
-  expect(active).toContain('linear-gradient');
+  expect(shape.radius).toBe('999px');
+  expect(shape.backgroundImage).not.toBe('none');
 });
-
 
 test('Portfolio sticky category surface stays above video cards at grid gutters during scroll-up', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -135,10 +133,14 @@ test('Portfolio sticky category surface stays above video cards at grid gutters 
     const cards = gridElement?.querySelectorAll('.ms-project-card');
     if (!stickyElement || !gridElement || !cards || cards.length < 2) return false;
 
+    // Cancel any in-flight smooth scroll from the nav click, then position
+    // the grid deterministically relative to the stuck category bar.
+    const gridAbsoluteTop = gridElement.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: gridAbsoluteTop, behavior: 'instant' as ScrollBehavior });
     const stickyRect = stickyElement.getBoundingClientRect();
     const gridRect = gridElement.getBoundingClientRect();
     const targetGridTop = stickyRect.bottom - 32;
-    scroller.scrollTop += gridRect.top - targetGridTop;
+    window.scrollBy({ top: gridRect.top - targetGridTop, behavior: 'instant' as ScrollBehavior });
 
     const nextStickyRect = stickyElement.getBoundingClientRect();
     const first = cards[0].getBoundingClientRect();

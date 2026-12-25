@@ -47,8 +47,8 @@ test('public pages use distinct, context-appropriate visual treatments', () => {
   assert.ok(contactStart >= 0 && contactRule.includes('radial-gradient') && !contactRule.includes('images.unsplash.com'), 'Contact should keep a calm, non-stock-photo enquiry backdrop');
   assert.ok(css.includes('prefers-reduced-motion: reduce'));
   const component = read('../src/HomeSlider.tsx');
-  for (const [name, index] of [['ms-home-page', 0], ['ms-work-page', 1], ['ms-services-page', 2], ['ms-studio-page', 3], ['ms-contact-page', 4]]) {
-    assert.ok(component.includes(`className=\"ms-page ${name}\" data-active={active === ${index}}`), `${name} should expose the active section for deferred imagery`);
+  for (const [name, id] of [['ms-home-page', 'home'], ['ms-work-page', 'work'], ['ms-services-page', 'services'], ['ms-studio-page', 'studio'], ['ms-contact-page', 'contact']]) {
+    assert.ok(component.includes(`id="${id}"`) && component.includes(`ms-page ${name}`) && component.includes('data-active="true"'), `${name} should be an addressable vertical section exposing its visual treatment`);
   }
   assert.ok(css.includes('.ms-work-page[data-active=\"true\"] .work-category-tab:nth-child(1)'));
   assert.ok(css.includes('.ms-services-page[data-active=\"true\"] .ms-service-detail[data-service-theme=\"cinematic\"]'));

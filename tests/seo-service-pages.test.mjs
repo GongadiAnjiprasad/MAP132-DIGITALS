@@ -6,10 +6,11 @@ const base = 'https://map132-digitals.anji-gongadi.workers.dev';
 const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
 const serviceSlugs = ['cinematic-trailers','wedding-birthday-films','advertisements','ai-services','instagram-reels','youtube-content'];
 
-test('sitemap lists only canonical homepage, Anji profile and service URLs', () => {
-  const expected = ['/', '/about/anji-gongadi', ...serviceSlugs.map(slug => '/services/' + slug)];
+test('sitemap lists only canonical homepage, Anji profile, service and privacy URLs', () => {
+  const expected = ['/', '/about/anji-gongadi', ...serviceSlugs.map(slug => '/services/' + slug), '/privacy/'];
   for (const path of expected) assert.ok(sitemap.includes('<loc>' + base + path + '</loc>'), 'missing sitemap URL: ' + path);
-  assert.equal((sitemap.match(/<loc>/g)||[]).length, 8);
+  assert.equal((sitemap.match(/<loc>/g)||[]).length, 9);
+  assert.ok(sitemap.includes('<lastmod>'), 'sitemap entries should carry lastmod dates');
   assert.doesNotMatch(sitemap, /\.html<\/loc>/);
 });
 

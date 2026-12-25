@@ -16,6 +16,7 @@ const nonBlockingStyles = {
 };
 
 export default defineConfig({
+  server: { allowedHosts: true },
   plugins: [react(), nonBlockingStyles],
   build: { outDir: 'dist' },
 });

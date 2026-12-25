@@ -34,8 +34,8 @@
   position:relative;
   border:1px solid var(--ms-premium-rim);
   border-radius:20px;
-  background:linear-gradient(145deg,rgba(232,199,122,.075),rgba(255,255,255,.018) 42%,rgba(255,255,255,.008));
-  box-shadow:0 24px 65px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.11),0 0 0 1px rgba(255,255,255,.025);
+  background:rgba(255,255,255,.025);
+  box-shadow:0 12px 30px rgba(0,0,0,.28);
 }
 .ms-service-tile{
   border:1px solid rgba(232,199,122,.22);
@@ -88,8 +88,8 @@
 .ms-contact-panel{
   border:1px solid var(--ms-premium-rim);
   border-radius:20px;
-  background:linear-gradient(145deg,rgba(232,199,122,.07),rgba(255,255,255,.018) 38%,rgba(255,255,255,.012));
-  box-shadow:0 24px 65px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);
+  background:rgba(255,255,255,.025);
+  box-shadow:0 12px 30px rgba(0,0,0,.28);
 }
 .ms-contact-links a,.ms-review-feed-foot button,.ms-home-review-invite button{
   min-height:42px;

@@ -31,11 +31,12 @@ test('font stylesheet is preloaded without a stock image request', () => {
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
 
-test('website does not include a graphic logo or favicon', () => {
+test('website does not include a discontinued graphic logo; only a generic play-button favicon is linked', () => {
   const app=read('../src/App.tsx');
   const html=read('../index.html');
   assert.ok(!app.includes('map132-favicon.svg'));
-  assert.ok(!html.includes('rel="icon"'));
+  assert.ok(html.includes('rel="icon" type="image/svg+xml" href="/favicon.svg"'));
+  assert.ok(!html.includes('map132-favicon.svg'));
   assert.ok(!app.includes('<BrandLogo'));
 });
 
@@ -64,10 +65,11 @@ test('font CSS is non-blocking and LCP stylesheet is preloaded without stock ima
   assert.ok(!html.includes('https://images.unsplash.com'));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
-test('HTML does not link a graphic favicon', () => {
+test('HTML links only the generic play-button favicon, not a logo favicon file', () => {
   const html=read('../index.html');
   assert.ok(!html.includes('map132-favicon.svg'));
-  assert.ok(!html.includes('rel="icon"'));
+  assert.ok(html.includes('href="/favicon.svg"'));
+  assert.ok(html.includes('href="/apple-touch-icon.png"'));
 });
 
 test('Drive portfolio descriptions never expose raw folder paths', () => {
@@ -111,11 +113,10 @@ test('hero showcase uses cached poster images and keeps video streams out of ini
   assert.ok(css.includes('w=480&q=50'));
   assert.ok(css.includes('w=320&q=48'));
   assert.ok(!css.includes('w=1800&q=82'));
-  assert.ok(source.includes('data-active={active === 0}'));
-  assert.ok(source.includes('data-active={active === 1}'));
-  assert.ok(source.includes('data-active={active === 2}'));
-  assert.ok(source.includes('data-active={active === 3}'));
-  assert.ok(source.includes('data-active={active === 4}'));
+  for (const id of ['home', 'work', 'services', 'studio', 'contact']) {
+    assert.ok(source.includes(`id="${id}"`), `vertical section ${id} should be addressable`);
+  }
+  assert.equal((source.match(/data-active="true"/g) || []).length, 5, 'every vertical section exposes its visual treatment');
   assert.ok(!css.includes('w=1800&q=80'));
 });
 
