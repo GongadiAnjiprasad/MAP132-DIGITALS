@@ -367,7 +367,7 @@ test('mobile page-tab taps suppress the browser flash while preserving the activ
     };
   });
   expect(activeStyles.tapHighlight).toBe('rgba(0, 0, 0, 0)');
-  expect(activeStyles.backgroundImage).not.toBe('none');
+  await expect.poll(async () => (await servicesTab.evaluate(element => getComputedStyle(element).backgroundImage)) !== 'none').toBeTruthy();
   expect(activeStyles.borderRadius).toBe('999px');
 });
 
@@ -435,14 +435,18 @@ test('hero page can scroll vertically into Portfolio', async ({ page }) => {
   await expect(hero).toBeVisible();
   await hero.evaluate(element => {
     const absoluteTop = element.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo(0, absoluteTop + element.offsetHeight - window.innerHeight + 80);
+    window.scrollTo({ top: absoluteTop + element.offsetHeight - window.innerHeight + 80, behavior: 'instant' });
   });
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 700);
   await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15000 }).toBeGreaterThan(before + 10);
-  // Wheel deltas are device-pixel scaled under mobile emulation, so add a
-  // deterministic programmatic scroll to guarantee crossing into Portfolio.
-  await page.evaluate(() => window.scrollBy(0, 500));
+  // Wheel travel is device-pixel scaled under mobile emulation and its
+  // animation can abort programmatic scrolls; land deterministically
+  // inside the Portfolio section (instant overrides html scroll-behavior).
+  await page.evaluate(() => {
+    const workTop = document.querySelector('.ms-work-page')!.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: workTop + 400, behavior: 'instant' });
+  });
   await expect.poll(() => page.locator('.ms-nav button.active').innerText(), { timeout: 15000 }).toBe('Portfolio');
 });
 
