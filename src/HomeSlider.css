@@ -41,7 +41,7 @@
 .ms-service-tile[data-service-theme="celebrations"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1547911139-c06c87da7115?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
 .ms-service-tile[data-service-theme="youtube"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
 .ms-service-tile[data-service-theme="ai"] .ms-service-tile-empty{background-image:linear-gradient(180deg,#080a0d20,#080a0dd9),url("https://images.unsplash.com/photo-1778319300794-f5ba30645c06?auto=format&fit=crop&w=320&q=48");background-position:center;background-size:cover}
-.ms-service-tile-sample{position:absolute!important;top:31px!important;left:10px!important;z-index:2!important;padding:5px 8px;border:1px solid rgba(245,220,167,.45);border-radius:999px;background:rgba(7,10,15,.76);color:#f5dca7!important;font-size:8px!important;font-weight:800;letter-spacing:1px;line-height:1.2;white-space:nowrap}
+.ms-service-tile-sample{position:absolute!important;top:10px!important;right:10px!important;left:auto!important;z-index:2!important;padding:4px 7px;border:1px solid rgba(245,220,167,.45);border-radius:999px;background:rgba(7,10,15,.82);color:#f5dca7!important;font-size:7px!important;font-weight:800;letter-spacing:.9px;line-height:1.2;white-space:nowrap}
 .ms-service-tile[aria-disabled="true"]{cursor:default}
 .ms-service-tile::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#090b0e08 5%,#090b0edb 100%);pointer-events:none}
 .ms-service-tile>span{z-index:2}
@@ -553,7 +553,8 @@
 /* Swipe-first showcase navigation: desktop mouse-drag / trackpad and mobile touch. */
 .ms-preview-dialog{touch-action:pan-y;overscroll-behavior:contain}
 .ms-preview-stage{position:relative;width:100%;touch-action:pan-y}
-.ms-preview-swipe-hint{position:absolute;z-index:2;top:50%;display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(232,199,122,.58);border-radius:50%;background:rgba(5,8,13,.72);color:#f5dca7;box-shadow:0 5px 20px #0009;pointer-events:none;transform:translateY(-50%);opacity:.82}
+.ms-preview-swipe-hint{position:absolute;z-index:2;top:50%;display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid rgba(232,199,122,.58);border-radius:50%;background:rgba(5,8,13,.78);color:#f5dca7;box-shadow:0 5px 20px #0009;pointer-events:auto;cursor:pointer;transform:translateY(-50%);opacity:.88;transition:opacity .2s,background .2s,border-color .2s}
+.ms-preview-swipe-hint:hover,.ms-preview-swipe-hint:focus-visible{opacity:1;background:rgba(18,22,30,.94);border-color:#f5dca7;outline:2px solid #f5dca7;outline-offset:2px}
 .ms-preview-swipe-left{left:14px}
 .ms-preview-swipe-right{right:14px}
 .ms-preview-count{margin-top:10px;text-align:center;color:var(--ms-muted);font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:1px}
@@ -2650,4 +2651,32 @@
 .map132-slider-site[data-theme="dark"] .ms-footer .ms-studio-link:hover,
 .map132-slider-site[data-theme="dark"] .ms-footer .ms-studio-link:focus-visible {
   color: #ffffff !important;
+}
+
+/* Live audit responsive layout fixes: hero above-the-fold fit, arrow gutters,
+   balanced Services/Reviews grids, compact 2-row mobile header, footer breathing room. */
+@media (min-width: 761px) {
+  .map132-slider-site .ms-home-copy h1 {
+    font-size: clamp(36px, 4.1vw, 56px);
+    line-height: 1.04;
+    letter-spacing: -1.8px;
+  }
+  .map132-slider-site .ms-home-copy .ms-intro {
+    margin: 14px 0 20px;
+    line-height: 1.65;
+  }
+}
+@media (min-width: 900px) {
+  .map132-slider-site .ms-page {
+    padding-left: clamp(72px, 6.8vw, 112px);
+    padding-right: clamp(72px, 6.8vw, 112px);
+  }
+}
+@media (min-width: 1024px) {
+  .map132-slider-site .ms-services-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .map132-slider-site .ms-review-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

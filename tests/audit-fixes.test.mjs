@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('public /media/* route runs before the admin auth gate and restricts key prefixes', () => {
+  const worker = read('../worker/index.ts');
+  const mediaIndex = worker.indexOf("if(path.startsWith('/media/')&&method==='GET')");
+  const authGateIndex = worker.indexOf("if(!await validSession(req,env))return json({error:'Admin session required.'},401);");
+  assert.ok(mediaIndex > -1, 'missing /media/ GET handler');
+  assert.ok(authGateIndex > -1, 'missing admin auth gate');
+  assert.ok(mediaIndex < authGateIndex, '/media/ GET must execute before the admin auth gate');
+  assert.ok(worker.includes("key.startsWith('portfolio/logos/')||key.startsWith('portfolio/uploads/')"));
+  assert.ok(worker.includes("key.includes('..')"));
+  assert.equal(worker.lastIndexOf("if(path.startsWith('/media/')&&method==='GET')"), mediaIndex, 'no duplicate gated /media/ handler should remain');
+});
+
+test('/api/reviews requires published===true and paginates KV entries', () => {
+  const worker = read('../worker/index.ts');
+  const reviewsLine = worker.split('\n').find(line => line.startsWith("if(path==='/api/reviews'&&method==='GET')")) || '';
+  assert.ok(reviewsLine.includes('item.published===true'), 'reviews must require published===true');
+  assert.ok(reviewsLine.includes('listed.cursor'), 'reviews must paginate KV cursor');
+});
+
+test('public enquiries, translate, and admin login endpoints apply IP rate limiting', () => {
+  const worker = read('../worker/index.ts');
+  assert.ok(worker.includes("enforceRateLimit(req,env,'enquiries'"));
+  assert.ok(worker.includes("enforceRateLimit(req,env,'translate'"));
+  assert.ok(worker.includes("enforceRateLimit(req,env,'admin-login'"));
+});
+
+test('Worker sets Content-Security-Policy and avoids leaking internal API exception details', () => {
+  const worker = read('../worker/index.ts');
+  assert.ok(worker.includes("headers.set('Content-Security-Policy',CSP_POLICY)"));
+  assert.ok(!worker.includes('Worker API exception ('));
+  assert.ok(!worker.includes('Admin login failed at stage'));
+});
+
+test('Worker upgrades Google Drive poster thumbnails and serves festival greeting image as binary', () => {
+  const worker = read('../worker/index.ts');
+  assert.ok(worker.includes("'=s1280'"));
+  assert.ok(worker.includes("if(path==='/api/festival-greeting/image'&&method==='GET')"));
+  assert.ok(worker.includes("imageUrl:image?'/api/festival-greeting/image?date='"));
+});
+
+test('IndianFestivalAtmosphere calls hooks before conditional returns', () => {
+  const component = read('../src/modules/seasonal/IndianFestivalAtmosphere.tsx');
+  const firstHook = component.indexOf('useState(');
+  const earlyReturn = component.indexOf('if (!logoUrl || !campaign) return null;');
+  assert.ok(firstHook > -1 && earlyReturn > -1);
+  assert.ok(firstHook < earlyReturn, 'hooks must run unconditionally before any return');
+});
+
+test('AdminApp only deletes R2 media after portfolio KV save succeeds', () => {
+  const admin = read('../src/AdminApp.tsx');
+  assert.ok(admin.includes('const saved=await save(next);if(saved&&item.path)'));
+});
+
+test('fallback Logo.webp, favicon.ico, and custom 404.html exist and stay lightweight', () => {
+  const logoWebp = new URL('../public/resources/Logo.webp', import.meta.url);
+  const favicon = new URL('../public/favicon.ico', import.meta.url);
+  const notFound = new URL('../public/404.html', import.meta.url);
+  assert.ok(existsSync(logoWebp), 'public/resources/Logo.webp must exist');
+  assert.ok(statSync(logoWebp).size < 100 * 1024, 'Logo.webp should be optimized (< 100 KB)');
+  assert.ok(existsSync(favicon), 'public/favicon.ico must exist');
+  assert.ok(existsSync(notFound), 'public/404.html must exist');
+});

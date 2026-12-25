@@ -7,11 +7,11 @@ type GreetingResponse = {
   active: boolean;
   ready?: boolean;
   image?: string | null;
+  imageUrl?: string | null;
   festival?: { name: string; message: string; emoji: string; theme: string };
 };
 
 function IndianFestivalAtmosphere({ logoUrl = '/resources/Logo.png' }: { logoUrl?: string }) {
-  if (!logoUrl) return null;
   const [todayKey, setTodayKey] = useState(() => getIndiaDateKey());
   const [greeting, setGreeting] = useState<GreetingResponse | null>(null);
   const [dismissed, setDismissed] = useState(false);
@@ -30,13 +30,13 @@ function IndianFestivalAtmosphere({ logoUrl = '/resources/Logo.png' }: { logoUrl
 
   // Keep the festival greeting brief; the visitor can still dismiss it immediately.
   useEffect(() => {
-    if (!campaign?.isFestivalDay || dismissed) return;
+    if (!logoUrl || !campaign?.isFestivalDay || dismissed) return;
     const autoCloseTimer = window.setTimeout(() => setDismissed(true), 8_000);
     return () => window.clearTimeout(autoCloseTimer);
-  }, [campaign?.festival.date, campaign?.isFestivalDay, dismissed]);
+  }, [logoUrl, campaign?.festival.date, campaign?.isFestivalDay, dismissed]);
 
   useEffect(() => {
-    if (!campaign?.isFestivalDay) {
+    if (!logoUrl || !campaign?.isFestivalDay) {
       setGreeting(null);
       setDismissed(false);
       return;
@@ -59,19 +59,20 @@ function IndianFestivalAtmosphere({ logoUrl = '/resources/Logo.png' }: { logoUrl
       active = false;
       if (timer) window.clearInterval(timer);
     };
-  }, [campaign?.festival.date, campaign?.isFestivalDay]);
+  }, [logoUrl, campaign?.festival.date, campaign?.isFestivalDay]);
 
-  if (!campaign) return null;
+  if (!logoUrl || !campaign) return null;
 
   const { festival, isFestivalDay } = campaign;
+  const greetingSrc = greeting?.imageUrl || (greeting?.image ? 'data:image/jpeg;base64,' + greeting.image : '');
   return (
     <>
       {isFestivalDay && !dismissed && (
         <aside className="ff-greeting" aria-label={'Festival wishes from MAP132 DIGITALS: ' + festival.name}>
-          {greeting?.image && (
+          {greetingSrc && (
             <img
               className="ff-greeting-background"
-              src={'data:image/jpeg;base64,' + greeting.image}
+              src={greetingSrc}
               alt=""
               aria-hidden="true"
             />

@@ -526,3 +526,71 @@
 ) {
   color:#FFFFFF !important;
 }
+
+/* Targeted Light Mode contrast fixes for photo-backed pills, sample banner,
+   reviews container, primary CTAs, contact eyebrow, and footer workspace button. */
+html .map132-slider-site[data-theme="light"] .ms-footer .ms-studio-link {
+  background:#F6EFE2 !important;
+  border-color:#C9A66E !important;
+  color:#5C3A10 !important;
+  opacity:1 !important;
+}
+html .map132-slider-site[data-theme="light"] .ms-footer .ms-studio-link:hover,
+html .map132-slider-site[data-theme="light"] .ms-footer .ms-studio-link:focus-visible {
+  background:#EFE3CC !important;
+  border-color:#9C6F2E !important;
+  color:#3E2508 !important;
+}
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .work-category-tabs .work-category-tab {
+  background-size:cover !important;
+  background-position:center !important;
+  background-repeat:no-repeat !important;
+  border-color:rgba(128,85,31,.42) !important;
+  color:#FFFFFF !important;
+  text-shadow:0 1px 3px rgba(0,0,0,.75);
+}
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .work-category-tabs .work-category-tab span,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .work-category-tabs .work-category-tab b,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .work-category-tabs .work-category-tab strong {
+  color:#FFFFFF !important;
+  text-shadow:0 1px 3px rgba(0,0,0,.75);
+}
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .work-category-tabs .work-category-tab small {
+  color:#F5DCA7 !important;
+  text-shadow:0 1px 3px rgba(0,0,0,.75);
+}
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .ms-sample-banner {
+  background:#FFFFFF !important;
+  border-color:#DFE4E9 !important;
+  color:#303741 !important;
+}
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .ms-sample-banner b,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .ms-sample-banner span,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-work-page .ms-sample-banner p {
+  color:#303741 !important;
+}
+html .map132-slider-site[data-theme="light"] .ms-page .ms-public-reviews {
+  background:linear-gradient(145deg,#FFFFFF,#F5EFE4) !important;
+  border-color:#DFD2BA !important;
+  box-shadow:0 14px 36px rgba(29,39,53,.06);
+}
+html .map132-slider-site[data-theme="light"] .ms-page .ms-public-reviews .ms-review-card {
+  background:#FFFFFF !important;
+  border-color:#E5DCCB !important;
+}
+html .map132-slider-site[data-theme="light"] .ms-page .ms-public-reviews .ms-review-heading > span,
+html .map132-slider-site[data-theme="light"] .ms-page .ms-public-reviews .ms-kicker,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-contact-page .ms-contact-copy::before,
+html .map132-slider-site[data-theme="light"] .ms-page.ms-contact-page .ms-kicker,
+html .map132-slider-site[data-theme="light"] .ms-page .ms-film-enquiry-heading span {
+  color:#704719 !important;
+}
+html .map132-slider-site[data-theme="light"] .ms-page :is(.ms-primary,.ms-enquiry-submit) {
+  background:linear-gradient(135deg,#F0D28B,#E0B968) !important;
+  border-color:#B88B3D !important;
+  color:#20242B !important;
+  box-shadow:0 6px 18px rgba(128,85,31,.18);
+}
+html .map132-slider-site[data-theme="light"] .ms-page :is(.ms-primary,.ms-enquiry-submit):hover:not(:disabled) {
+  background:linear-gradient(135deg,#F5DC9F,#E6C378) !important;
+}

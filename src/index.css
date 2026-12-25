@@ -3155,4 +3155,12 @@ main:not(:has(> section:target))>#work .work-card:nth-child(n+4){display:none}
  .ms-review-feed-grid{gap:13px}
 }
 
+/* Keep the mobile feedback launcher from covering the open modal's disclaimer text. */
+@media(max-width:760px){
+  .feedback-launch.royal-feedback-launch.is-form-open{
+    opacity:0 !important;
+    pointer-events:none !important;
+  }
+}
+
 
