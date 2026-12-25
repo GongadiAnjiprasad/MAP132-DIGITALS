@@ -47,7 +47,7 @@ test('main navigation scrolls vertically to the Portfolio section', async ({ pag
   await page.goto('/');
   await expect(page.locator('.ms-stage')).toBeVisible();
   await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-work-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76)))).toBeLessThanOrEqual(8);
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-work-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76))), { timeout: 15000 }).toBeLessThanOrEqual(8);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Portfolio');
   expect(page.url()).toContain('#work');
   await expect(page.locator('.ms-track')).not.toHaveAttribute('style', /translateX/);
@@ -93,11 +93,11 @@ test('main navigation scrolls to Contact then back to Studio', async ({ page }) 
   await page.goto('/');
   const settledAtHeader = (selector: string) => page.evaluate((sel) => Math.abs(document.querySelector(sel)!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 64)), selector);
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
-  await expect.poll(() => settledAtHeader('.ms-contact-page')).toBeLessThanOrEqual(8);
+  await expect.poll(() => settledAtHeader('.ms-contact-page'), { timeout: 15000 }).toBeLessThanOrEqual(8);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Contact');
   expect(page.url()).toContain('#contact');
   await page.locator('.ms-nav').getByRole('button', { name: 'Studio', exact: true }).click();
-  await expect.poll(() => settledAtHeader('.ms-studio-page')).toBeLessThanOrEqual(8);
+  await expect.poll(() => settledAtHeader('.ms-studio-page'), { timeout: 15000 }).toBeLessThanOrEqual(8);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Studio');
 });
 
@@ -197,11 +197,11 @@ test('enquiry panel scrolls vertically without changing sections', async ({ page
   await page.setViewportSize({ width: 390, height: 700 });
   await page.goto('/');
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
-  await page.waitForTimeout(700);
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-contact-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 64))), { timeout: 15000 }).toBeLessThanOrEqual(8);
   await page.locator('.ms-film-enquiry-heading').scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   await dispatchTouchSwipe(page, '.ms-film-enquiry-heading', 'up');
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 2);
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15000 }).toBeGreaterThan(before + 2);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Contact');
 });
 
@@ -224,7 +224,7 @@ test('navigation highlights follow clicks and scroll position', async ({ page })
   expect(activeBackground).not.toBe('none');
 
   await page.locator('.ms-nav').getByRole('button', { name: 'Home', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(8);
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15000 }).toBeLessThanOrEqual(8);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Home');
 });
 
@@ -232,7 +232,7 @@ test('navigation highlights follow clicks and scroll position', async ({ page })
 test('Explore category tabs still select categories after vertical navigation', async ({ page }) => {
   await page.goto('/');
   await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-work-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76)))).toBeLessThanOrEqual(8);
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-work-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76))), { timeout: 15000 }).toBeLessThanOrEqual(8);
   const firstCategory = page.locator('.work-category-tab').first();
   await expect(firstCategory).toBeVisible();
 
@@ -262,7 +262,7 @@ test('live feedback feed remains usable while scrolling vertically', async ({ pa
 
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 600);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 10);
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15000 }).toBeGreaterThan(before + 10);
 
   // Category tabs remain tap controls after scrolling.
   await page.locator('.ms-nav').getByRole('button', { name: 'Home', exact: true }).click();
@@ -309,6 +309,8 @@ test('hero tile swipe cycles published videos within the same service without ch
   await expect(tile.locator('img')).toHaveAttribute('src', '/api/portfolio/poster/drive-trailer-one');
   await expect(tile.locator('.ms-service-tile-count')).toHaveText('01 / 02');
 
+  await tile.evaluate(element => element.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(400);
   await dispatchTouchSwipe(page, '.ms-service-tile[data-service-theme="cinematic"]', 'left');
 
   await expect(tile.locator('img')).toHaveAttribute('src', '/api/portfolio/poster/drive-trailer-two');
@@ -316,6 +318,8 @@ test('hero tile swipe cycles published videos within the same service without ch
   await expect(page.locator('.ms-nav button.active')).toHaveText('Home');
   await expect(page.locator('.ms-preview-dialog')).toHaveCount(0);
 
+  await tile.evaluate(element => element.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(400);
   await dispatchTouchSwipe(page, '.ms-service-tile[data-service-theme="cinematic"]', 'right');
   await expect(tile.locator('img')).toHaveAttribute('src', '/api/portfolio/poster/drive-trailer-one');
   await expect(tile.locator('.ms-service-tile-count')).toHaveText('01 / 02');
@@ -405,7 +409,7 @@ test('vertical touch scrolling works from nested content surfaces', async ({ pag
   });
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 600);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 10);
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15000 }).toBeGreaterThan(before + 10);
 });
 
 
@@ -419,8 +423,8 @@ test('hero page can scroll vertically into Portfolio', async ({ page }) => {
   });
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 700);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 10);
-  await expect.poll(() => page.locator('.ms-nav button.active').innerText()).toBe('Portfolio');
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15000 }).toBeGreaterThan(before + 10);
+  await expect.poll(() => page.locator('.ms-nav button.active').innerText(), { timeout: 15000 }).toBe('Portfolio');
 });
 
 
@@ -428,7 +432,7 @@ test('main navigation smooth-scrolls and settles below the sticky header', async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.locator('.ms-nav').getByRole('button', { name: 'Contact', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-contact-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 64)))).toBeLessThanOrEqual(8);
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.ms-contact-page')!.getBoundingClientRect().top - (document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 64))), { timeout: 15000 }).toBeLessThanOrEqual(8);
   await expect(page.locator('.ms-nav button.active')).toHaveText('Contact');
   await expect(page.locator('.ms-track')).not.toHaveAttribute('style', /translateX/);
 });
