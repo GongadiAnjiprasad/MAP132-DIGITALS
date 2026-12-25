@@ -327,7 +327,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     const update = () => {
       frame = 0;
       const headerHeight = document.querySelector('.ms-header')?.getBoundingClientRect().height ?? 76;
-      const probe = window.scrollY + headerHeight + 1;
+      const probe = window.scrollY + headerHeight + Math.max(0, (window.innerHeight - headerHeight) * 0.4) + 1;
       let current = 0;
       sectionRefs.current.forEach((element, index) => {
         if (!element) return;
