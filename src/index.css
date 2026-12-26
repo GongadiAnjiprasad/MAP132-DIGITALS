@@ -12,6 +12,12 @@ footer{padding:26px 7.2%;display:flex;align-items:center;justify-content:space-b
 :root{--brand-bg:#080B12;--brand-panel:#121824;--brand-panel-soft:#1B2431;--brand-amber:#FFB45B;--brand-coral:#FF654F;--brand-ice:#F3EEE6;--brand-muted:#AAB3C2;--brand-line:rgba(243,238,230,.14);background:var(--brand-bg);color:var(--brand-ice)}body,.site{background:#090D18;color:#F2F5FF}.nav{background:rgba(9,13,24,.94);border-color:var(--brand-line)}.hero{background:radial-gradient(ellipse at 78% 42%,#4c3d9b48,transparent 40%),radial-gradient(ellipse at 8% 88%,#D9AD7015,transparent 34%),linear-gradient(118deg,#090d18,#11182a 58%,#0a1020)}.hero h1 em,.statement h2 em,.section-head h2 em,.about-section h2 em,.contact-copy h2 em{color:var(--brand-cyan)}footer{background:#080b14;border-color:var(--brand-line)}
 
 /* Royal scroll opening and subtle seasonal atmosphere */
+.festival-greeting{position:relative;right:auto;bottom:auto;width:min(360px,100%);padding:14px 18px;border:1px solid #e7bd7660;border-radius:3px;background:linear-gradient(135deg,#111827f2,#251b18f2);color:#f7f0e4;box-shadow:0 12px 34px #0005;backdrop-filter:blur(12px);animation:festival-pop .45s ease-out both}
+.festival-greeting strong{display:block;margin-top:8px;font:800 22px Manrope,sans-serif;color:#ffd18a}
+.festival-greeting p{margin:5px 0 0;color:#e1d7c8;font-size:11px;line-height:1.6}
+@keyframes festival-pop{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.festival-greeting{animation:none}}
+@media(max-width:600px){.festival-greeting{width:min(340px,100%);padding:12px 14px}.festival-greeting strong{font-size:18px}}
 
 /* Premium 3D studio and clear service showcase */
 
@@ -132,16 +138,22 @@ body,.site{background:#0A0B0E;color:#F5F0E7}.nav{height:82px;background:rgba(9,1
 .hero{padding:64px 7% 75px}.hero h1{font-size:clamp(44px,11vw,64px);letter-spacing:-2.8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 /* MAP132 cinematic intro and short logo export builder */
+.festival-advance .festival-greeting{border-color:#DDB57966}.festival-today .festival-greeting{width:min(430px,100%);padding:20px 22px;border-color:#E7BD76;background:linear-gradient(135deg,#20170Ff5,#352315f5);box-shadow:0 18px 48px #0008}
+.festival-today .festival-greeting strong{font-size:27px}.festival-today .festival-greeting p{font-size:12px}
 
 
 
 /* MAP132 festival greeting and locally-rendered share poster */
+.festival-greeting{z-index:8;position:fixed;right:22px;bottom:22px;width:min(410px,calc(100vw - 32px));padding:18px 20px;border:1px solid #e7bd7660;border-radius:5px;background:linear-gradient(135deg,#111827f5,#251b18f5);color:#f7f0e4;box-shadow:0 16px 44px #0008;backdrop-filter:blur(14px)}
+.festival-greeting strong{font-size:22px}
+@media(max-width:600px){.festival-greeting{right:12px;bottom:12px;width:calc(100vw - 24px);padding:14px}.festival-greeting strong{font-size:19px}}
 
 /* Festival countdown phases: gentle atmosphere first, advance wishes in final 48h */
 
 
 /* MAP132 festival ambience: background-only, never a floating banner */
 .site{position:relative;isolation:isolate}
+.festival-greeting{display:none!important}
 
 
 /* MAP132 premium studio navigation + page-like section routing */
@@ -256,12 +268,10 @@ body,.site{background:#0A0B0E;color:#F5F0E7}.nav{height:82px;background:rgba(9,1
 
 /* MAP132 premium feedback drawer */
 @keyframes feedback-in{from{transform:translateX(35px);opacity:.4}to{transform:translateX(0);opacity:1}}
-.feedback-stars button.active{color:#d5aa66}
 /* Restore the original floating Feedback launcher position. */
 
 
 /* MAP132 cinematic parchment feedback — isolated visual treatment */
-.feedback-stars button.active{color:#a56c23;text-shadow:0 1px #fff8}
 
 
 /* MAP132 feedback success: cinematic wax-seal landing */
@@ -343,22 +353,14 @@ body,.site{background:#0A0B0E;color:#F5F0E7}.nav{height:82px;background:rgba(9,1
 
 
 /* Feedback form inherits the active service accent from the shared site theme root. */
-.feedback-stars button.active { color: var(--feedback-accent); }
 
 
 /* MAP132 cinematic feedback redesign — match the site's midnight studio visual system. */
-.feedback-stars button.active {
-  color: var(--feedback-accent);
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--feedback-accent) 55%, transparent));
-}
 
 /* The submitted state keeps the same studio palette instead of switching to parchment/red wax. */
 
 
 /* MAP132 Holographic Glass finish — restrained iridescence, not a gaming/neon panel. */
-.feedback-stars button.active {
-  text-shadow: 0 0 15px color-mix(in srgb, var(--feedback-accent) 55%, transparent);
-}
 @keyframes feedback-glass-arrive {
   from { opacity: 0; transform: translate3d(18px, 0, 0) scale(.985); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
@@ -379,7 +381,6 @@ body,.site{background:#0A0B0E;color:#F5F0E7}.nav{height:82px;background:rgba(9,1
 /* Feedback header optical alignment: lower logo and close control slightly together. */
 
 /* Feedback Studio: dimensional glass category icons and neutral rating start. */
-.feedback-studio .feedback-stars button.active{color:#e8bd7a;opacity:1;text-shadow:0 0 14px #e8bd7a70}
 
 .ms-public-reviews{margin-top:38px;padding:26px;border:1px solid #d9b47735;border-radius:20px;background:linear-gradient(145deg,#17130f88,#0c0d10cc)}.ms-review-heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin-bottom:18px}.ms-review-heading h3{margin:5px 0 0;font-size:clamp(22px,3vw,32px)}.ms-review-heading h3 em{color:var(--brand-amber,#E8BD7A);font-style:normal}.ms-review-heading>span{font-size:10px;letter-spacing:.12em;color:var(--brand-amber,#E8BD7A)}.ms-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.ms-review-card{padding:18px;border:1px solid #d9b47728;border-radius:14px;background:#ffffff06}.ms-review-stars{color:#E8BD7A;letter-spacing:3px}.ms-review-card p{margin:12px 0 16px;line-height:1.65;color:inherit}.ms-review-card>span{font-size:11px;color:var(--brand-amber,#E8BD7A)}@media(max-width:600px){.ms-public-reviews{padding:16px;margin-top:24px}.ms-review-heading{align-items:flex-start;flex-direction:column}}
 
@@ -388,6 +389,10 @@ body,.site{background:#0A0B0E;color:#F5F0E7}.nav{height:82px;background:rgba(9,1
 
 
 /* MAP132 Feedback Studio: consistent control sizing, visible textarea border and compact consent/action spacing. */
+
+
+.feedback-keyword-tags{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 13px}
+.feedback-keyword-tags span{display:inline-flex;align-items:center;max-width:100%;padding:6px 9px;border:1px solid rgba(232,189,122,.35);border-radius:999px;background:linear-gradient(110deg,rgba(232,189,122,.13),rgba(255,255,255,.035));color:#f0d2a5;font-size:9px;font-weight:700;letter-spacing:.25px;line-height:1.35}
 .ms-review-card .feedback-keyword-tags{margin:0 0 14px}
 
 
@@ -418,26 +423,11 @@ body,.site{background:#0A0B0E;color:#F5F0E7}.nav{height:82px;background:rgba(9,1
 
 /* MAP132 Feedback Studio — accessible typography and control contrast in Light Theme.
    Keep the dark-theme styling unchanged; scope every correction to the light theme. */
-.map132-slider-site[data-theme="light"] .feedback-studio .feedback-drawer-head .kicker,
-.map132-slider-site[data-theme="light"] .feedback-studio .feedback-label,
-.map132-slider-site[data-theme="light"] .feedback-studio .feedback-seal-eyebrow,
-.map132-slider-site[data-theme="light"] .feedback-studio .feedback-seal-signoff,
-.map132-slider-site[data-theme="light"] .feedback-studio .feedback-auto-reply > span {
-  color: #80551f;
+.map132-slider-site[data-theme="light"] .feedback-studio .feedback-public-consent {
+  color: #454952;
 }
-.map132-slider-site[data-theme="light"] .feedback-studio .feedback-category-grid button.selected {
-  color: #24262b;
-  background: linear-gradient(135deg, rgba(154,107,44,.16), rgba(255,255,255,.9));
-  border-color: #936326;
-}
-.map132-slider-site[data-theme="light"] .feedback-studio .feedback-aspects button.selected {
-  color: #684719;
-  background: rgba(154,107,44,.13);
-  border-color: #936326;
-}
-.map132-slider-site[data-theme="light"] .feedback-studio .feedback-stars button.active {
-  color: #936326;
-  text-shadow: 0 0 10px rgba(147,99,38,.2);
+.map132-slider-site[data-theme="light"] .feedback-studio .feedback-public-consent input[type="checkbox"] {
+  accent-color: #80551f;
 }
 
 

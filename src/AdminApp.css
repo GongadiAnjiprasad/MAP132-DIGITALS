@@ -618,7 +618,6 @@ main:not(:has(> section:target))>#work .work-card:nth-child(n+4){display:none}
 .logo-settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 18px; }
 .logo-settings-actions .quiet-link { border: 0; background: transparent; color: #D8C9B7; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .logo-settings-actions button:disabled { cursor: not-allowed; opacity: .55; }
-.feedback-inbox-item .feedback-translation-text{margin-top:10px}
 .workspace-live-search,.workspace-live-search *{min-width:0;box-sizing:border-box}
 .workspace-live-search{width:100%;max-width:100%;overflow-x:clip}
 .workspace-live-search .workspace-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -640,6 +639,9 @@ main:not(:has(> section:target))>#work .work-card:nth-child(n+4){display:none}
 .workspace-card-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:12px}
 .workspace-card-actions a,.workspace-card-actions button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;max-width:100%;overflow-wrap:anywhere}
 .login-password-field .password-visibility{border:0!important;outline:0;background:transparent!important;box-shadow:none!important}.login-password-field .password-visibility:hover{border:0!important;background:transparent!important;box-shadow:none!important}.login-password-field .password-visibility:focus-visible{outline:1px solid #d5aa66!important;outline-offset:2px}
+.drive-portfolio-sync {
+  min-width: 0;
+}
 .drive-portfolio-sync .card-heading {
   align-items: flex-start;
 }
@@ -650,18 +652,69 @@ main:not(:has(> section:target))>#work .work-card:nth-child(n+4){display:none}
   max-width: 78ch;
   margin: 16px 0;
 }
+.drive-portfolio-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 24px;
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid rgba(151, 166, 210, .18);
+  border-radius: 6px;
+  background: rgba(11, 18, 33, .48);
+}
+.drive-portfolio-folder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+.drive-portfolio-folder-label {
+  color: var(--brand-cyan, #7cebdc);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+.drive-portfolio-folder > b {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #f2f5ff;
+  font-size: 13px;
+  line-height: 1.5;
+}
 .drive-portfolio-folder .admin-hint {
   margin: 0;
+}
+.drive-portfolio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
 }
 .drive-portfolio-actions .gold-button {
   min-height: 42px;
   padding: 11px 16px;
   white-space: nowrap;
 }
+.drive-portfolio-actions .drive-sync-secondary {
+  border: 1px solid rgba(124, 235, 220, .48);
+  background: transparent;
+  color: var(--brand-cyan, #7cebdc);
+}
 .drive-portfolio-actions .gold-button:disabled {
   cursor: wait;
   opacity: .58;
   transform: none;
+}
+.drive-portfolio-sync [role="status"] {
+  margin: 14px 0 0;
+  padding: 11px 13px;
+  border-left: 2px solid var(--brand-cyan, #7cebdc);
+  background: rgba(124, 235, 220, .06);
+  overflow-wrap: anywhere;
 }
 @media (max-width:950px){.statement,.work-section,.skills-section,.about-section,.contact-section{padding-left:7%;padding-right:7%}.work-grid{grid-template-columns:repeat(2,1fr)}.nav-workspace{display:none!important}}
 @media (max-width:700px){.hero-visual{height:320px}.monitor{height:245px;width:82%}.orbit-a{width:330px;height:180px}.orbit-b{width:360px;height:220px}.note-one{top:23px}.note-two{bottom:20px}.hero-meta{margin-top:48px}.statement,.work-section,.skills-section,.about-section,.contact-section{padding:72px 7%}.statement-grid,.about-section,.contact-section{grid-template-columns:1fr;gap:25px}.section-head{display:block}.section-head>p{margin-top:16px}.statement h2,.section-head h2,.about-section h2{font-size:40px}.work-grid{grid-template-columns:1fr}.media-frame{height:230px}.about-label{gap:15px}.contact-copy h2{font-size:50px}.admin-shell{grid-template-columns:1fr}.admin-side{position:relative;height:auto;min-height:0;padding:18px 6%;border-right:0;border-bottom:1px solid #ffffff20}.admin-eyebrow{margin:20px 0 8px}.admin-nav{width:auto;display:inline-flex;margin-right:5px;padding:10px 8px}.side-bottom{margin-top:15px;flex-direction:row;justify-content:space-between;padding:10px 0}.admin-main{padding:27px 6%}.admin-top{align-items:flex-start;flex-direction:column}.admin-top h1{font-size:28px}.admin-card{padding:20px}.form-row{grid-template-columns:1fr}.login-card{padding:30px 24px} .hero-emblem { width:min(62%,220px); } .toolkit-stage { gap:18px; } .toolkit-stack { grid-template-columns:1fr;transform:none; } .tool-layer { min-height:64px;border-right:0; } .toolkit-detail { transform:none;padding:26px; } .motion-lab { padding:75px 7%; } .motion-lab-head { flex-direction:column; } .motion-lab-head h2 { letter-spacing:-2px; } .lab-stamp { align-self:flex-start; } .motion-lab-grid { gap:15px; } .title-preview { min-height:250px; } .motion-controls { padding:20px; } .hero-emblem img { width:100%; }.nav-workspace{padding:9px 8px;font-size:8px}.nav-hire{padding:9px 10px;font-size:9px}.hero-visual{height:300px}.monitor{height:245px;width:88%}.hero-emblem img{max-height:160px;width:min(100%,210px)}
@@ -769,6 +822,16 @@ main:not(:has(> section:target))>#work .work-card:nth-child(n+4){display:none}
  .workspace-resource-card{padding:10px!important}
  .workspace-card-actions{grid-template-columns:1fr}}
 @media (max-width: 760px){
+  .drive-portfolio-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    padding: 15px;
+  }
+  .drive-portfolio-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
   .drive-portfolio-actions .gold-button {
     width: 100%;
     min-width: 0;
@@ -779,4 +842,7 @@ main:not(:has(> section:target))>#work .work-card:nth-child(n+4){display:none}
 @media (max-width: 420px){
   .drive-portfolio-sync.admin-card {
     padding: 16px;
+  }
+  .drive-portfolio-actions {
+    grid-template-columns: minmax(0, 1fr);
   }}
