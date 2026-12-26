@@ -36,6 +36,7 @@ const REVEAL_SELECTOR = [
   '.ms-process-grid article',
   '.ms-studio-extra article',
   '.ms-skills',
+  '.ms-skill-list span',
   '.ms-studio-brief',
   '.ms-service-includes',
   '.ms-sample-banner',
@@ -66,14 +67,15 @@ class Premium3DSite {
   private sweepFrame = 0;
   private lightFrame = 0;
   private lightPoint = { x: 0, y: 0 };
-  private light = { last: { x: Number.NaN, y: Number.NaN } };
+  private lightApplied = { x: Number.NaN, y: Number.NaN };
+  private lightElement: HTMLElement | null = null;
   private destroyed = false;
 
   constructor(site: HTMLElement, options: LayerOptions) {
     this.site = site;
     this.options = options;
 
-    if (options.ambient) this.bind(site, 'pointermove', this.onAmbientMove as EventListener);
+    if (options.ambient) this.setupLight(options.tilt);
     if (options.tilt) this.bind(site, 'pointerover', this.onDelegateOver as EventListener);
     if (options.reveal) site.classList.add('p3d-ready');
 
@@ -110,8 +112,8 @@ class Premium3DSite {
       element.classList.remove('p3d-tilt', 'is-tilting');
       for (const prop of ['--tilt-x', '--tilt-y', '--px', '--py']) element.style.removeProperty(prop);
     }
-    this.site.style.removeProperty('--p3d-mx');
-    this.site.style.removeProperty('--p3d-my');
+    this.lightElement?.remove();
+    this.lightElement = null;
   }
 
   /** Re-scan after React mounted new cards or re-rendered the site element. */
@@ -126,25 +128,47 @@ class Premium3DSite {
     this.bindings.push({ target, type, handler });
   }
 
-  /* ---------- ambient gold light ---------- */
+  /* ---------- moving key light (GPU transform, never a repaint) ---------- */
+
+  /**
+   * A pointer-following gradient written into a full-stage background would repaint the
+   * whole site on every move. Instead the light is its own element and only its transform
+   * changes, which the compositor can do without touching paint. Touch visitors get the
+   * parked variant (is-static) so the hero still carries a key light with no listeners.
+   */
+  private setupLight(trackPointer: boolean) {
+    const element = document.createElement('div');
+    element.className = trackPointer ? 'p3d-light' : 'p3d-light is-static';
+    element.setAttribute('aria-hidden', 'true');
+    this.site.appendChild(element);
+    this.lightElement = element;
+    if (!trackPointer) return;
+    this.bind(this.site, 'pointermove', this.onAmbientMove as EventListener);
+    this.bind(this.site, 'pointerleave', this.onAmbientLeave as EventListener);
+  }
+
+  private onAmbientLeave = () => {
+    this.lightElement?.classList.remove('is-live');
+  };
 
   private onAmbientMove = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return;
     this.lightPoint.x = event.clientX;
     this.lightPoint.y = event.clientY;
     if (this.lightFrame || this.destroyed) return;
     this.lightFrame = requestAnimationFrame(() => {
       this.lightFrame = 0;
-      if (this.destroyed) return;
+      const element = this.lightElement;
+      if (!element || this.destroyed) return;
       const rect = this.site.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const x = ((this.lightPoint.x - rect.left) / rect.width) * 100;
-      const y = ((this.lightPoint.y - rect.top) / rect.height) * 100;
-      // The light pool is a full-stage repaint, so only move it when the pointer
-      // has travelled a visible distance.
-      if (Math.abs(x - this.light.last.x) < 0.8 && Math.abs(y - this.light.last.y) < 0.8) return;
-      this.light.last = { x, y };
-      this.site.style.setProperty('--p3d-mx', `${x.toFixed(1)}%`);
-      this.site.style.setProperty('--p3d-my', `${y.toFixed(1)}%`);
+      const x = this.lightPoint.x - rect.left;
+      const y = this.lightPoint.y - rect.top;
+      // Sub-pixel travel is invisible: skip the write entirely.
+      if (Math.abs(x - this.lightApplied.x) < 2 && Math.abs(y - this.lightApplied.y) < 2) return;
+      this.lightApplied = { x, y };
+      element.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      element.classList.add('is-live');
     });
   };
 

@@ -25,8 +25,7 @@ test('premium 3D layer is the last style sheet and is activated from the entry p
 
 test('3D layer keeps the background dark and adds ambient depth, tilt and glass', () => {
   const css = read('../src/HomeSlider3D.css');
-  assert.match(css, /\.map132-slider-site:not\(\[data-theme="light"\]\)::before/, 'gold ambient spotlight on the dark stage');
-  assert.match(css, /\.map132-slider-site:not\(\[data-theme="light"\]\)::after/, 'film grain overlay');
+  assert.match(css, /\.map132-slider-site:not\(\[data-theme="light"\]\)::after/, 'grain + vignette wash on the dark stage');
   assert.match(css, /\.p3d-tilt\{[\s\S]*?transform:\s*perspective\(/, 'cards tilt in perspective');
   assert.match(css, /\.p3d-tilt\.is-tilting[\s\S]*?--tilt-z/, 'tilting cards lift toward the viewer');
   assert.match(css, /backdrop-filter:blur\(24px\)/, 'frosted glass header');
@@ -115,4 +114,50 @@ test('3D layer guards light mode and reduced-motion fallbacks', () => {
   const css = read('../src/HomeSlider3D.css');
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)/, 'reduced motion block present');
   assert.match(css, /\.map132-slider-site\[data-theme="light"\]/, 'light theme neutralises the dark glass');
+});
+
+
+test('the moving key light is compositor-only, never a full-stage repaint', () => {
+  const css = read('../src/HomeSlider3D.css');
+  const js = read('../src/premium3d.ts');
+  // No pointer custom property may remain in the depth layer: changing a gradient in a
+  // stage-sized background repaints the whole site on every pointer move.
+  assert.equal(css.includes('--p3d-mx'), false, 'pointer-driven background gradient removed');
+  assert.equal(css.includes('--p3d-my'), false, 'pointer-driven background gradient removed');
+  assert.match(css, /\.p3d-light\{[\s\S]*?will-change:transform/, 'light layer is promoted for transform animation');
+  assert.match(js, /element\.style\.transform = `translate3d\(/, 'the light moves with translate3d');
+  assert.match(js, /Math\.abs\(x - this\.lightApplied\.x\) < 2/, 'sub-pixel travel writes nothing');
+  assert.match(js, /className = trackPointer \? 'p3d-light' : 'p3d-light is-static'/, 'touch visitors get a parked light, not listeners');
+});
+
+test('touch and low-power devices keep the look without the compositing tax', () => {
+  const css = read('../src/HomeSlider3D.css');
+  const mobile = css.match(/@media \(max-width:760px\),\(pointer:coarse\)\{([\s\S]*?)\n\}/);
+  assert.ok(mobile, 'coarse/mobile degradation block must exist');
+  assert.match(mobile[1], /::after\{[\s\S]*?mix-blend-mode:normal/, 'no full-stage blend layer on mobile');
+  assert.match(mobile[1], /background-image:\s*radial-gradient/, 'depth is rebuilt from plain gradients');
+  assert.doesNotMatch(mobile[1].split('::after')[1].split('}')[0], /svg\+xml/, 'the noise bitmap is not decoded on phones');
+  assert.match(css, /@media \(update:slow\)/, 'slow-update displays drop blur entirely');
+  const reduced = css.match(/@media \(prefers-reduced-motion:reduce\)\{([\s\S]*?)\n\}/g).join('');
+  assert.match(reduced, /\.p3d-light\{display:none\}/, 'no key light when motion is off');
+});
+
+test('build splits the stable runtime so immutable caching actually pays off', () => {
+  const vite = read('../vite.config.ts');
+  assert.match(vite, /manualChunks/, 'chunk policy must exist');
+  assert.match(vite, /return 'react-vendor'/, 'react/react-dom/scheduler share one stable chunk');
+  assert.match(vite, /return 'icons'/, 'icon set is split out of the app chunk');
+  // The worker marks /assets/* immutable, so a split chunk survives content-only deploys.
+  const worker = read('../worker/index.ts');
+  assert.match(worker, /\/assets\/'\)[\s\S]{0,160}max-age=31536000, immutable/);
+});
+
+test('first-viewport artwork is prioritised for LCP', () => {
+  const slider = read('../src/HomeSlider.tsx');
+  const poster = slider.slice(slider.indexOf('className="ms-showreel-media"'), slider.indexOf('className="ms-showreel-media"') + 320);
+  assert.match(poster, /loading="eager"/);
+  assert.match(poster, /fetchPriority="high"/, 'the featured reel poster must not queue behind lazy tiles');
+  assert.match(poster, /decoding="async"/);
+  const tile = slider.slice(slider.indexOf('className="ms-service-tile-media"'), slider.indexOf('className="ms-service-tile-media"') + 320);
+  assert.match(tile, /fetchPriority="low"/, 'below-the-fold tiles stay quiet');
 });

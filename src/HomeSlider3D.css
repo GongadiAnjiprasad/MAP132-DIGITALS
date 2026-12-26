@@ -16,25 +16,13 @@
   position:relative;
 }
 
-/* ---------- 2. Ambient depth below the content: warm pools of light ---------- */
-.map132-slider-site:not([data-theme="light"])::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:0;
-  pointer-events:none;
-  background:
-    radial-gradient(46% 42% at var(--p3d-mx,80%) var(--p3d-my,14%),rgba(232,199,122,.13),transparent 62%),
-    radial-gradient(52% 44% at 4% 96%,rgba(126,92,40,.12),transparent 64%),
-    radial-gradient(40% 34% at 96% 78%,rgba(64,84,116,.10),transparent 66%);
-}
-.map132-slider-site > .ms-stage{position:relative;z-index:1}
-.map132-slider-site .ms-header{position:relative}
-
-/* ---------- 3. Ambient light + film grain over the stage (under the header, under modals) ----------
+/* ---------- 2. Ambient depth + film grain, one composited layer ----------
    The five pages paint opaque backgrounds, so the depth wash has to sit above them.
    soft-light keeps it a light treatment instead of a veil, and pointer-events:none keeps
-   every control clickable. */
+   every control clickable. Nothing here depends on the pointer: a pointer-driven gradient
+   would repaint the whole stage on every move, so the moving light is a separate
+   transform-animated element (.p3d-light, created by premium3d.ts) that the GPU can move
+   without repainting. */
 .map132-slider-site:not([data-theme="light"])::after{
   content:"";
   position:absolute;
@@ -45,9 +33,32 @@
   mix-blend-mode:soft-light;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='p3dGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23p3dGrain)'/%3E%3C/svg%3E"),
-    radial-gradient(38% 34% at var(--p3d-mx,80%) var(--p3d-my,12%),rgba(255,228,164,.34),transparent 66%),
-    radial-gradient(130% 110% at 50% 38%,rgba(255,255,255,.10) 46%,rgba(0,0,0,.55) 100%);
+    radial-gradient(52% 44% at 4% 96%,rgba(126,92,40,.5),transparent 64%),
+    radial-gradient(40% 34% at 96% 78%,rgba(96,120,150,.4),transparent 66%),
+    radial-gradient(130% 110% at 50% 38%,rgba(255,255,255,.1) 46%,rgba(0,0,0,.55) 100%);
 }
+.map132-slider-site > .ms-stage{position:relative;z-index:1}
+.map132-slider-site .ms-header{position:relative}
+
+/* ---------- 3. Moving gold key light: GPU transform, never a repaint ---------- */
+.map132-slider-site .p3d-light{
+  position:absolute;
+  left:0;
+  top:0;
+  z-index:3;
+  width:58vmax;
+  height:58vmax;
+  margin:-29vmax 0 0 -29vmax;
+  pointer-events:none;
+  opacity:0;
+  mix-blend-mode:soft-light;
+  background:radial-gradient(closest-side,rgba(255,229,170,.62),rgba(255,214,120,.16) 52%,transparent 76%);
+  transition:opacity .5s ease;
+  will-change:transform;
+}
+.map132-slider-site .p3d-light.is-live{opacity:.6}
+/* No pointer to track (touch/keyboard): park the light over the hero instead. */
+.map132-slider-site .p3d-light.is-static{opacity:.42;transform:translate3d(72%,18%,0)}
 
 /* ---------- 4. 3D tilt cards (JS adds .p3d-tilt / .is-tilting) ---------- */
 .map132-slider-site .p3d-tilt{
@@ -318,4 +329,101 @@
 .map132-slider-site[data-theme="light"] .ms-text-button:hover{
   border-color:rgba(128,85,31,.72);
   background:linear-gradient(112deg,rgba(232,199,122,.28),rgba(246,238,220,.6));
+}
+
+/* ---------- 15. Touch and low-power devices: same look, less GPU cost ----------
+   The audience is mobile-first (Android), where a full-stage mix-blend layer and three
+   stacked backdrop-filter surfaces cost real scroll frames. Below 761px / on coarse
+   pointers the depth is rebuilt from plain gradients (no blend, no noise bitmap) so the
+   stage stays dark and dimensional without the compositing tax. */
+@media (max-width:760px),(pointer:coarse){
+  .map132-slider-site:not([data-theme="light"])::after{
+    opacity:1;
+    mix-blend-mode:normal;
+    background-image:
+      radial-gradient(120% 66% at 50% 0%,transparent 58%,rgba(0,0,0,.3) 100%),
+      radial-gradient(96% 60% at 50% 100%,rgba(0,0,0,.34),transparent 60%),
+      radial-gradient(64% 44% at 96% 6%,rgba(232,199,122,.1),transparent 62%);
+  }
+  .map132-slider-site .p3d-light{width:96vmax;height:96vmax;margin:-48vmax 0 0 -48vmax}
+  .map132-slider-site .p3d-light.is-static{opacity:.34;transform:translate3d(64%,14%,0)}
+  .map132-slider-site:not([data-theme="light"]) .ms-header{backdrop-filter:blur(14px);box-shadow:0 14px 30px -28px rgba(0,0,0,.9)}
+  .map132-slider-site:not([data-theme="light"]) .ms-preview-modal{backdrop-filter:blur(16px)}
+  .map132-slider-site:not([data-theme="light"]) :is(.ms-arrow,.ms-preview-close,.ms-theme-toggle){backdrop-filter:none}
+  .map132-slider-site:not([data-theme="light"]) .ms-home-showcase{box-shadow:0 26px 52px -34px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.1)}
+  .map132-slider-site.p3d-ready .p3d-reveal{translate:0 14px;transition-duration:.42s,.5s}
+}
+/* Slow-update displays (e-ink / battery saver): drop blur entirely, keep the rims. */
+@media (update:slow){
+  .map132-slider-site .ms-header,
+  .map132-slider-site .ms-preview-modal,
+  .map132-slider-site :is(.ms-arrow,.ms-preview-close,.ms-theme-toggle){backdrop-filter:none}
+  .map132-slider-site .p3d-light{display:none}
+}
+
+/* ---------- 16. Page-level premium polish (Portfolio / Services / Studio / Contact) ---------- */
+/* Portfolio: the frame lifts, the artwork pushes in, the category chip turns to gold. */
+.map132-slider-site .ms-project-frame :is(img,video,.ms-project-media){transition:transform .55s cubic-bezier(.22,.75,.22,1),filter .4s ease}
+.map132-slider-site .ms-project-card:hover .ms-project-frame,
+.map132-slider-site .ms-project-card:focus-within .ms-project-frame{
+  border-color:var(--p3d-rim-strong);
+  box-shadow:0 30px 54px -26px rgba(0,0,0,.95),0 0 26px -10px rgba(232,199,122,.34),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.map132-slider-site .ms-project-card:hover .ms-project-frame :is(img,video){transform:scale(1.05);filter:brightness(1.06)}
+.map132-slider-site .ms-project-frame>span{
+  border:1px solid rgba(232,199,122,.34);
+  border-radius:999px;
+  padding:5px 9px;
+  background:linear-gradient(150deg,rgba(16,20,27,.94),rgba(6,8,12,.88));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+  letter-spacing:1.1px;
+}
+.map132-slider-site .ms-project-card h3{transition:color .25s ease}
+.map132-slider-site .ms-project-card:hover h3{color:var(--p3d-gold)}
+/* Services: the artwork card zooms and the title takes the gold. */
+.map132-slider-site .ms-service-detail-image{transition:transform .6s cubic-bezier(.22,.75,.22,1),filter .4s ease}
+.map132-slider-site .ms-service-detail:hover .ms-service-detail-image,
+.map132-slider-site .ms-service-detail:focus-visible .ms-service-detail-image{transform:scale(1.06);filter:brightness(1.08)}
+.map132-slider-site .ms-service-detail h3{transition:color .25s ease}
+.map132-slider-site .ms-service-detail:hover h3{color:var(--p3d-gold-hi)}
+/* Studio: tools become gold capsules. */
+.map132-slider-site:not([data-theme="light"]) .ms-skill-list span{
+  border:1px solid var(--p3d-rim);
+  border-radius:999px;
+  padding:8px 12px;
+  background:linear-gradient(150deg,rgba(232,199,122,.12),rgba(255,255,255,.02));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+  color:#ddd6c9;
+  letter-spacing:.4px;
+  transition:transform .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease;
+}
+.map132-slider-site:not([data-theme="light"]) .ms-skill-list span:hover{
+  border-color:var(--p3d-rim-strong);
+  color:var(--p3d-gold-hi);
+  transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 20px -14px rgba(0,0,0,.95);
+}
+/* Pagination: pills read as controls, disabled states stay quiet. */
+.map132-slider-site .ms-work-pagination button:not(:disabled):hover{
+  border-color:var(--p3d-rim-strong);
+  background:linear-gradient(150deg,rgba(232,199,122,.16),rgba(232,199,122,.05));
+  box-shadow:0 10px 22px -14px rgba(0,0,0,.95),0 0 18px -8px rgba(232,199,122,.4),inset 0 1px 0 rgba(255,255,255,.16);
+  transform:translateY(-1px);
+}
+.map132-slider-site .ms-work-pagination button:disabled{opacity:.42;box-shadow:none;transform:none}
+/* Contact: the sent-state seal gets the same gold bloom as the rest of the system. */
+.map132-slider-site:not([data-theme="light"]) .ms-enquiry-success-icon{
+  border-color:rgba(245,220,167,.6);
+  background:radial-gradient(circle at 40% 30%,rgba(232,199,122,.3),rgba(232,199,122,.08));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 0 26px -8px rgba(232,199,122,.55);
+}
+@media (prefers-reduced-motion:reduce){
+  .map132-slider-site .ms-project-frame :is(img,video,.ms-project-media),
+  .map132-slider-site .ms-service-detail-image,
+  .map132-slider-site .ms-skill-list span,
+  .map132-slider-site .ms-project-card h3,
+  .map132-slider-site .ms-service-detail h3{transition:none}
+  .map132-slider-site .ms-project-card:hover .ms-project-frame :is(img,video),
+  .map132-slider-site .ms-service-detail:hover .ms-service-detail-image{transform:none}
+  .map132-slider-site .p3d-light{display:none}
 }

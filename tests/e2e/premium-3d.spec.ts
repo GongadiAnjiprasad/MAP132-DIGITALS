@@ -13,23 +13,39 @@ test('dark stage keeps a fully dark base while the depth layer sits on top', asy
 
   const depth = await site.evaluate(element => {
     const root = getComputedStyle(element);
-    const below = getComputedStyle(element, '::before');
     const above = getComputedStyle(element, '::after');
+    const light = element.querySelector<HTMLElement>('.p3d-light');
     return {
       base: root.backgroundColor,
-      belowPointerEvents: below.pointerEvents,
       abovePointerEvents: above.pointerEvents,
       aboveBlend: above.mixBlendMode,
       aboveGrain: above.backgroundImage.includes('svg+xml'),
-      ambientX: root.getPropertyValue('--p3d-mx').trim(),
+      ambientVars: root.getPropertyValue('--p3d-mx').trim(),
+      lightCount: light ? 1 : 0,
+      lightPointerEvents: light ? getComputedStyle(light).pointerEvents : 'none',
+      lightBlend: light ? getComputedStyle(light).mixBlendMode : 'normal',
+      lightWillChange: light ? getComputedStyle(light).willChange : 'auto',
     };
   });
   expect(depth.base).toBe('rgb(9, 11, 16)');
-  expect(depth.belowPointerEvents).toBe('none');
   expect(depth.abovePointerEvents).toBe('none');
   expect(depth.aboveBlend).toBe('soft-light');
   expect(depth.aboveGrain).toBe(true);
-  expect(depth.ambientX).toBe('');
+  // The stage background must be static: a pointer-dependent gradient there would repaint
+  // the whole site on every mouse move.
+  expect(depth.ambientVars).toBe('');
+  expect(depth.lightCount).toBe(1);
+  expect(depth.lightPointerEvents).toBe('none');
+  expect(depth.lightBlend).toBe('soft-light');
+  expect(depth.lightWillChange).toBe('transform');
+
+  // Moving the pointer must only change the light element's transform.
+  const before = await site.locator('.p3d-light').evaluate(element => element.style.transform);
+  await page.mouse.move(1100, 620);
+  await expect
+    .poll(() => site.locator('.p3d-light').evaluate(element => element.style.transform))
+    .not.toBe(before);
+  await expect(site.locator('.p3d-light')).toHaveClass(/is-live/);
 });
 
 test('service tiles tilt in 3D under the cursor and release cleanly', async ({ page }) => {

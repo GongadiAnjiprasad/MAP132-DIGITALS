@@ -519,6 +519,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
                   alt=""
                   loading="eager"
                   decoding="async"
+                  fetchPriority="high"
                   aria-hidden="true"
                 />
                 {reelInlineMounted && (
