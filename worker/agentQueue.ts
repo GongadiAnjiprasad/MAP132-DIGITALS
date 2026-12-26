@@ -51,9 +51,10 @@ function fallbackCoordinatorPlan(prompt: string): Array<{ role: string; prompt: 
   const text = prompt.toLowerCase();
   const roles: string[] = [];
   const add = (role: string) => { if (roles.length < 4 && !roles.includes(role)) roles.push(role); };
+  const comprehensiveHealthCheck = /health check|complete health|comprehensive audit|full audit/.test(text);
   if (/health|website|site|mobile|qa|bug|performance|accessibility/.test(text)) add("website_qa");
-  if (/seo|search|discover|index|ranking/.test(text)) add("seo_discovery");
-  if (/design|visual|ui|ux|brand/.test(text)) add("design_research");
+  if (comprehensiveHealthCheck || /seo|search|discover|index|ranking/.test(text)) add("seo_discovery");
+  if (comprehensiveHealthCheck || /design|visual|ui|ux|brand/.test(text)) add("design_research");
   if (/video|edit|trailer|creative|story|script/.test(text)) add("creative_lab");
   if (/asset|font|music|image|template|licen[cs]e/.test(text)) add("asset_licence");
   if (/quota|free|budget|cost|usage|health check|complete/.test(text)) add("quota_guard");
