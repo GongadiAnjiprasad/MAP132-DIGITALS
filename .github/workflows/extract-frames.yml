@@ -1,0 +1,54 @@
+name: Extract video frames (one-off)
+on:
+  push:
+    branches: [arena/8e91f006-map132-digitals]
+    paths: ['.github/workflows/extract-frames.yml']
+permissions:
+  contents: write
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download videos and extract frames
+        run: |
+          set -u
+          pip install -q gdown
+          mkdir -p frames
+          declare -A VIDEOS=(
+            [magadheera-recreate-2]=1XuMy3ptXNMaeH3f9B5YtWa2PqOGGlvEx
+            [magadheera-recreate]=1JuptcLjoVDy6vnjtVmg9IkKPk8x2ryxW
+            [brand-ad-film-02]=1Q8BxrBFA0u5yXCP46f5gBFFDJcPNRx_p
+            [brand-promotion]=1cZpaYwko-CHgjYOYgxg2dGgJ1uHP2CB6
+            [featured-reel]=1eYvtwuXNena0-EUpKyOV30Je4OlwSyky
+            [motion-graphics-reel]=1yPTYTK1-g3jQ1alr-ljMjtlFeJhrarl9
+            [saree-tips]=1A5mbZI7rcmKi9SBSLE_KQxy4ZxCRWydI
+            [instagram-reel-01]=1ep13po-AA8ZQGjcLmuBXvxfMbSNCVvYD
+            [mouunam-song-01]=1U8mRpyy-UuNpxkmVrnaDzD8L_i5Cpca5
+            [cinematic-cut-01]=1_cyhigMZm4RLioYp3_VA_ud4OuW25M6Z
+          )
+          for slug in "${!VIDEOS[@]}"; do
+            id="${VIDEOS[$slug]}"
+            echo "== $slug $id"
+            mkdir -p "frames/$slug"
+            gdown --id "$id" -O "/tmp/$slug.mp4" || curl -sL "https://drive.google.com/uc?export=download&id=$id&confirm=t" -o "/tmp/$slug.mp4"
+            size=$(stat -c%s "/tmp/$slug.mp4" 2>/dev/null || echo 0)
+            echo "downloaded $size bytes"
+            dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "/tmp/$slug.mp4" 2>/dev/null || echo "")
+            if [ -z "$dur" ]; then echo "probe failed $slug"; rm -f "/tmp/$slug.mp4"; continue; fi
+            echo "duration $dur"
+            for pct in 10 25 45 65; do
+              t=$(awk -v d="$dur" -v p="$pct" 'BEGIN{printf "%.2f", d*p/100}')
+              ffmpeg -v error -ss "$t" -i "/tmp/$slug.mp4" -frames:v 1 -vf "scale=1280:-2" -q:v 3 "frames/$slug/${pct}.jpg" -y
+            done
+            rm -f "/tmp/$slug.mp4"
+          done
+          find frames -type f | sort
+      - name: Commit extracted frames
+        run: |
+          git config user.email "frames-bot@users.noreply.github.com"
+          git config user.name "frames-bot"
+          git add frames
+          git commit -m "Extracted video frames (bot)" --allow-empty
+          git push origin HEAD:arena/8e91f006-map132-digitals
