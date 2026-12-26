@@ -14,30 +14,38 @@ test('dark stage keeps a fully dark base while the depth layer sits on top', asy
   const depth = await site.evaluate(element => {
     const root = getComputedStyle(element);
     const above = getComputedStyle(element, '::after');
+    const clip = element.querySelector<HTMLElement>('.p3d-light-clip');
     const light = element.querySelector<HTMLElement>('.p3d-light');
     return {
       base: root.backgroundColor,
       abovePointerEvents: above.pointerEvents,
       aboveBlend: above.mixBlendMode,
       aboveGrain: above.backgroundImage.includes('svg+xml'),
+      // A pointer-dependent gradient would repaint the whole site on every mouse move.
       ambientVars: root.getPropertyValue('--p3d-mx').trim(),
-      lightCount: light ? 1 : 0,
-      lightPointerEvents: light ? getComputedStyle(light).pointerEvents : 'none',
-      lightBlend: light ? getComputedStyle(light).mixBlendMode : 'normal',
+      clipCount: clip ? 1 : 0,
+      clipPosition: clip ? getComputedStyle(clip).position : 'static',
+      clipOverflow: clip ? getComputedStyle(clip).overflow : 'visible',
+      clipBlend: clip ? getComputedStyle(clip).mixBlendMode : 'normal',
+      clipPointerEvents: clip ? getComputedStyle(clip).pointerEvents : 'auto',
       lightWillChange: light ? getComputedStyle(light).willChange : 'auto',
+      lightParked: light ? light.style.transform || getComputedStyle(light).transform : 'none',
     };
   });
   expect(depth.base).toBe('rgb(9, 11, 16)');
   expect(depth.abovePointerEvents).toBe('none');
   expect(depth.aboveBlend).toBe('soft-light');
   expect(depth.aboveGrain).toBe(true);
-  // The stage background must be static: a pointer-dependent gradient there would repaint
-  // the whole site on every mouse move.
   expect(depth.ambientVars).toBe('');
-  expect(depth.lightCount).toBe(1);
-  expect(depth.lightPointerEvents).toBe('none');
-  expect(depth.lightBlend).toBe('soft-light');
+  // The glow is oversized by design, so it must live in a viewport-fixed, clipped wrapper:
+  // the vertical layout is overflow:visible and an unclipped child widens document.body.
+  expect(depth.clipCount).toBe(1);
+  expect(depth.clipPosition).toBe('fixed');
+  expect(depth.clipOverflow).toBe('hidden');
+  expect(depth.clipBlend).toBe('soft-light');
+  expect(depth.clipPointerEvents).toBe('none');
   expect(depth.lightWillChange).toBe('transform');
+  expect(depth.lightParked).not.toBe('none');
 
   // Moving the pointer must only change the light element's transform.
   const before = await site.locator('.p3d-light').evaluate(element => element.style.transform);
@@ -46,6 +54,10 @@ test('dark stage keeps a fully dark base while the depth layer sits on top', asy
     .poll(() => site.locator('.p3d-light').evaluate(element => element.style.transform))
     .not.toBe(before);
   await expect(site.locator('.p3d-light')).toHaveClass(/is-live/);
+
+  // The decoration must never become a layout problem.
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(1442);
 });
 
 test('service tiles tilt in 3D under the cursor and release cleanly', async ({ page }) => {
@@ -93,7 +105,7 @@ test('cards still work: tilt never blocks a click or the page slider', async ({ 
     .not.toBe('#080d18');
 });
 
-test('revealed content ends fully opaque on every visited page and the stage keeps its width', async ({ page }) => {
+test('revealed content actually appears on scroll, at every viewport', async ({ page }) => {
   for (const viewport of [
     { width: 320, height: 640 },
     { width: 390, height: 844 },
@@ -104,22 +116,60 @@ test('revealed content ends fully opaque on every visited page and the stage kee
     await page.goto('/');
     await expect(page.locator('.ms-home-showcase')).toBeVisible();
 
+    // Regression: the merged vertical layout scrolls the document, not .ms-page. Scroll
+    // listeners bound to the page never fired, so below-the-fold blocks stayed at opacity 0.
     const settled = (pageSelector: string) =>
       expect
-        .poll(() =>
-          page.evaluate(selector => {
-            const targets = [...document.querySelectorAll<HTMLElement>(`${selector} .p3d-reveal`)];
-            return targets.every(element => element.classList.contains('p3d-in') && getComputedStyle(element).opacity === '1');
-          }, pageSelector)
+        .poll(
+          () =>
+            page.evaluate(selector => {
+              const targets = [...document.querySelectorAll<HTMLElement>(`${selector} .p3d-reveal`)];
+              const stuck = targets.filter(element => !element.classList.contains('p3d-in'));
+              return { total: targets.length, stuck: stuck.length };
+            }, pageSelector),
+          { message: `content hidden below the fold at ${viewport.width}px` }
         )
-        .toBe(true);
+        .toEqual({ total: expect.any(Number), stuck: 0 });
 
     await settled('.ms-home-page');
+
+    // Everything visible without scrolling must already be revealed on load.
+    const inView = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.ms-home-page .p3d-reveal')]
+        .filter(element => {
+          const rect = element.getBoundingClientRect();
+          return rect.top < window.innerHeight * 0.8 && rect.bottom > 0 && rect.width > 0;
+        })
+        .every(element => element.classList.contains('p3d-in') && getComputedStyle(element).opacity === '1')
+    );
+    expect(inView).toBe(true);
+
+    // Walk the whole document so every block passes through the viewport.
+    await page.evaluate(async () => {
+      const step = Math.round(window.innerHeight * 0.6);
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
+        window.scrollTo(0, y);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise(resolve => setTimeout(resolve, 120));
+    });
+    await settled('.ms-home-page');
+
     await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
+    await page.evaluate(async () => {
+      const step = Math.round(window.innerHeight * 0.6);
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
+        window.scrollTo(0, y);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }
+      await new Promise(resolve => setTimeout(resolve, 120));
+    });
     await settled('.ms-work-page');
 
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width).toBeLessThanOrEqual(viewport.width + 2);
+    await page.evaluate(() => window.scrollTo(0, 0));
   }
 });
 
@@ -194,12 +244,16 @@ test('light theme surfaces keep their locked palette', async ({ page }) => {
       const style = getComputedStyle(document.querySelector(selector)!);
       return { background: style.backgroundColor, radius: style.borderRadius };
     };
-    const root = getComputedStyle(document.querySelector('.map132-slider-site')!);
+    const site = document.querySelector('.map132-slider-site')!;
+    const root = getComputedStyle(site);
+    const clip = site.querySelector<HTMLElement>('.p3d-light-clip');
     return {
       primary: read('.ms-primary'),
+      service: read('.ms-service-detail'),
       showcase: read('.ms-home-showcase'),
       header: read('.ms-header'),
-      grain: getComputedStyle(document.querySelector('.map132-slider-site')!, '::after').mixBlendMode,
+      grain: getComputedStyle(site, '::after').mixBlendMode,
+      clipShown: clip ? getComputedStyle(clip).display !== 'none' : false,
       ambient: root.getPropertyValue('--p3d-mx').trim(),
     };
   });
@@ -209,5 +263,7 @@ test('light theme surfaces keep their locked palette', async ({ page }) => {
   expect(palette.header.background).toContain('250');
   // Light mode keeps no grain/ambient wash, so nothing darkens the ivory surfaces.
   expect(palette.grain).toBe('normal');
+  expect(palette.clipShown).toBe(false);
+  expect(palette.service.radius).toBe('17px');
   void palette.ambient;
 });

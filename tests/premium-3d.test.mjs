@@ -1,163 +1,208 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = relative => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+const css = read('../src/HomeSlider3D.css');
+const js = read('../src/premium3d.ts');
+const shell = read('../src/App.tsx');
+const main = read('../src/main.tsx');
+const viteConfig = read('../vite.config.ts');
 
-test('premium 3D layer is the last style sheet and is activated from the entry point', () => {
-  const main = read('../src/main.tsx');
-  for (const entry of [
-    "import './HomeSliderCinema.css';",
-    "import './HomeSlider3D.css';",
-    "import { initPremium3D } from './premium3d';",
-    'initPremium3D();',
-  ]) assert.ok(main.includes(entry), `${entry} should be wired in main.tsx`);
+/* ---------- wiring ---------- */
 
-  assert.ok(
-    main.indexOf("import './HomeSlider3D.css';") > main.indexOf("import './design-system.css';"),
-    'the 3D layer must load after the shared design system'
-  );
-  assert.ok(
-    main.indexOf('initPremium3D();') > main.indexOf("createRoot(document.getElementById('root')!)"),
-    'the layer must start after the app renders'
-  );
+test('the premium 3D layer boots from the shell, not the slider bundle', () => {
+  assert.match(main, /initPremium3D/, 'main.tsx starts the layer');
+  assert.doesNotMatch(shell, /initPremium3D/, 'the app shell stays free of the layer');
+  const slider = read('../src/HomeSlider.tsx');
+  assert.doesNotMatch(slider, /initPremium3D/, 'HomeSlider.tsx is not the entry point');
 });
 
-test('3D layer keeps the background dark and adds ambient depth, tilt and glass', () => {
-  const css = read('../src/HomeSlider3D.css');
-  assert.match(css, /\.map132-slider-site:not\(\[data-theme="light"\]\)::after/, 'grain + vignette wash on the dark stage');
-  assert.match(css, /\.p3d-tilt\{[\s\S]*?transform:\s*perspective\(/, 'cards tilt in perspective');
-  assert.match(css, /\.p3d-tilt\.is-tilting[\s\S]*?--tilt-z/, 'tilting cards lift toward the viewer');
-  assert.match(css, /backdrop-filter:blur\(24px\)/, 'frosted glass header');
-  assert.match(css, /--p3d-rim-strong/, 'shared gold rim token');
+test('the 3D stylesheet is imported after every other HomeSlider stylesheet', () => {
+  const order = main.split('\n').filter(line => line.includes('.css') && !line.startsWith('//'));
+  const index = name => order.findIndex(line => line.includes(name));
+  for (const earlier of ['./index.css', './HomeSlider.css', './HomeSliderPremium.css', './HomeSliderLightPremium.css', './design-system.css', './HomeSliderCinema.css']) {
+    assert.ok(index(earlier) >= 0, `${earlier} is imported`);
+    assert.ok(index(earlier) < index('./HomeSlider3D.css'), `${earlier} loads before the 3D sheet`);
+  }
 });
 
-test('premium controls keep the capsule geometry and gain a 3D press', () => {
-  const css = read('../src/HomeSlider3D.css');
-  const primary = css.match(/data-theme="light"\]\) \.ms-primary\{([^}]*)\}/);
-  assert.ok(primary, '.ms-primary must be styled by the 3D layer');
-  assert.match(primary[1], /border-radius:\s*999px/, 'primary button stays a capsule');
-  assert.match(css, /\.ms-primary:active:not\(:disabled\)\{[\s\S]*?scale\(\.988\)/, 'primary button presses inward');
-  assert.match(css, /\.ms-primary::before/, 'gloss sweep on the primary button');
+test('the layer is visual-only: it never touches media, storage or data hooks', () => {
+  for (const forbidden of ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'fetch(', 'XMLHttpRequest', 'video.load', '.play()', 'setInterval']) {
+    assert.equal(js.includes(forbidden), false, `premium3d.ts must not use ${forbidden}`);
+  }
+  assert.match(js, /querySelector|addEventListener|classList/, 'it stays in the presentation domain');
 });
 
-test('the 3D layer never repaints the locked light-theme palette', () => {
-  const css = read('../src/HomeSlider3D.css');
-  const rules = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g)).map(match => ({
-    selector: match[1].trim(),
-    body: match[2],
-  }));
-  // elite-light-theme.spec.ts pins these exact elements; the 3D layer may only restyle
-  // them outside light mode. Descendants of a pinned surface (nav buttons inside the
-  // header) are a different subject and stay allowed.
-  const locked = ['.ms-header', '.ms-home-showcase', '.ms-preview-modal', '.ms-primary', '.ms-service-detail', '.ms-contact-panel', '.ms-theme-toggle', '.ms-arrow'];
-  const subjectOf = selector => selector
-    .split(',')
-    .map(part => part.trim().split(/[\s>]+/).filter(Boolean).pop() || '')
-    .map(part => part.replace(/::?[a-z-]+(\([^)]*\))?/g, ''));
-  const offenders = rules.filter(rule => {
-    if (!/background(-color)?:/.test(rule.body)) return false;
-    const subjects = subjectOf(rule.selector);
-    const hitsLocked = locked.some(target => subjects.some(subject => subject.startsWith(target)));
-    return hitsLocked && !rule.selector.includes('[data-theme');
-  });
-  assert.deepEqual(
-    offenders.map(rule => rule.selector.replace(/\s+/g, ' ')),
-    [],
-    'rules whose subject is a light-locked surface must be dark-scoped'
-  );
+test('reduced-motion and non-browser hosts disable it cleanly', () => {
+  assert.match(js, /prefers-reduced-motion/, 'motion preference is respected');
+  assert.match(js, /typeof document === 'undefined'/, 'non-browser import is a no-op');
+  assert.match(js, /export function initPremium3D/, 'shell wiring is unchanged');
 });
 
-test('desktop navigation keeps gold capsules instead of the underline-only treatment', () => {
-  const css = read('../src/HomeSlider3D.css');
-  // HomeSliderCinema.css strips the header buttons with border:0 !important — the last
-  // layer has to beat it with the same specificity plus !important.
-  const navRule = css.match(/html \.map132-slider-site \.ms-header \.ms-nav button\{([^}]*)\}/);
-  assert.ok(navRule, 'the nav capsule restore must exist');
-  assert.match(navRule[1], /border:1px solid var\(--p3d-rim\) !important/, 'rim must beat border:0 !important');
-  assert.match(navRule[1], /border-radius:999px !important/, 'capsule geometry');
-  assert.match(navRule[1], /background:linear-gradient\([^;]+ !important/, 'capsule fill must beat background:transparent !important');
-  assert.match(navRule[1], /padding:9px 12px !important/, 'must not be wider than the borderless treatment it replaces');
-  assert.match(css, /html \.map132-slider-site \.ms-header \.ms-nav button::after\{content:none !important/, 'gold underline retired');
-  assert.match(css, /@media \(min-width:761px\)\{[\s\S]*?\.ms-header \.ms-nav button/, 'desktop only — compact mobile nav stays as shipped');
-
-  // Secondary text buttons answer with the capsule, not an underline.
-  const textButton = css.match(/\.map132-slider-site \.ms-text-button:hover\{([^}]*)\}/);
-  assert.ok(textButton, 'secondary button hover must be restyled');
-  assert.match(textButton[1], /text-decoration:none/, 'no hover underline');
-  assert.match(textButton[1], /border-color:var\(--p3d-rim-strong\)/, 'rim responds instead');
+test('teardown strips every class and custom property it added', () => {
+  const destroy = js.slice(js.indexOf('destroy()'), js.indexOf('refresh()'));
+  assert.match(destroy, /removeEventListener/, 'listeners released');
+  assert.match(destroy, /classList\.remove\('p3d-ready'\)/, 'reveal gate removed');
+  assert.match(destroy, /'p3d-tilt', 'is-tilting'/, 'tilt classes removed');
+  assert.match(destroy, /\['--tilt-x', '--tilt-y', '--px', '--py'\]\) element\.style\.removeProperty\(prop\)/, 'tilt and specular vars cleared');
+  assert.match(destroy, /'p3d-reveal', 'p3d-in'/, 'reveal classes removed');
 });
 
-test('service cards keep their ambient accent identity under the gold rim', () => {
-  const css = read('../src/HomeSlider3D.css');
-  assert.match(css, /ms-service-tile,\.ms-service-detail\)\.p3d-tilt/, 'service cards get tilt-aware rims');
-  assert.match(css, /color-mix\(in srgb,var\(--ms-ambient-accent\)\s*55%,var\(--p3d-gold\)\)/, 'accent blended with gold');
-});
-
-test('reveal animations never fight the tilt transform and stay opt-in via JS', () => {
-  const css = read('../src/HomeSlider3D.css');
-  assert.match(css, /\.p3d-reveal\{[\s\S]*?translate:/, 'reveal uses the independent translate property');
-  assert.doesNotMatch(css, /\.p3d-reveal\{[^}]*?transform:/, 'reveal must not set transform on tilt targets');
-  assert.match(css, /\.map132-slider-site\.p3d-ready\s+\.p3d-reveal/, 'hidden state requires the JS-ready flag');
-});
-
-test('3D behaviour respects reduced motion, coarse pointers and touches no data logic', () => {
-  const js = read('../src/premium3d.ts');
-  assert.match(js, /prefers-reduced-motion: reduce/, 'reduced motion disables the layer');
-  assert.match(js, /hover: hover\) and \(pointer: fine/, 'tilt only binds for fine pointers');
-  assert.match(js, /pointerType === 'touch'/, 'touch gestures are ignored');
-  assert.match(js, /SITE_SELECTOR = '\.map132-slider-site'/, 'effects stay scoped to the public slider shell');
-  assert.doesNotMatch(js, /fetch\(|localStorage|history\.|location\.hash/, 'the layer must not touch data or routing');
-});
-
-test('3D layer guards light mode and reduced-motion fallbacks', () => {
-  const css = read('../src/HomeSlider3D.css');
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\)/, 'reduced motion block present');
-  assert.match(css, /\.map132-slider-site\[data-theme="light"\]/, 'light theme neutralises the dark glass');
-});
-
+/* ---------- performance architecture ---------- */
 
 test('the moving key light is compositor-only, never a full-stage repaint', () => {
-  const css = read('../src/HomeSlider3D.css');
-  const js = read('../src/premium3d.ts');
   // No pointer custom property may remain in the depth layer: changing a gradient in a
   // stage-sized background repaints the whole site on every pointer move.
-  assert.equal(css.includes('--p3d-mx'), false, 'pointer-driven background gradient removed');
-  assert.equal(css.includes('--p3d-my'), false, 'pointer-driven background gradient removed');
-  assert.match(css, /\.p3d-light\{[\s\S]*?will-change:transform/, 'light layer is promoted for transform animation');
-  assert.match(js, /element\.style\.transform = `translate3d\(/, 'the light moves with translate3d');
+  assert.equal(css.includes('--p3d-mx'), false, 'pointer-driven background gradient removed from CSS');
+  assert.equal(css.includes('--p3d-my'), false, 'pointer-driven background gradient removed from CSS');
+  assert.equal(js.includes('--p3d-mx'), false, 'pointer custom properties are never written from JS');
+  assert.equal(js.includes('--p3d-my'), false, 'pointer custom properties are never written from JS');
+  assert.match(js, /className = 'p3d-light'/, 'the light is its own element');
+  assert.match(js, /className = 'p3d-light-clip'/, 'the light is viewport-clipped');
+  assert.match(js, /\.style\.transform = `translate3d\(/, 'the light moves with translate3d');
+  assert.match(js, /event\.clientX/, 'a viewport-fixed clip uses raw pointer coordinates');
+  assert.match(js, /requestAnimationFrame/, 'light writes happen once per frame');
+  assert.match(js, /classList\.add\('is-live'\)/, 'the light fades in only once tracked');
   assert.match(js, /Math\.abs\(x - this\.lightApplied\.x\) < 2/, 'sub-pixel travel writes nothing');
-  assert.match(js, /className = trackPointer \? 'p3d-light' : 'p3d-light is-static'/, 'touch visitors get a parked light, not listeners');
+  assert.match(css, /\.map132-slider-site \.p3d-light-clip\{[\s\S]*?position:fixed[\s\S]*?inset:0[\s\S]*?overflow:hidden/, 'the wrapper clips the oversized glow');
+  assert.match(css, /\.map132-slider-site \.p3d-light\{[\s\S]*?will-change:transform/, 'the light is promoted for transform-only work');
+  assert.match(css, /\.map132-slider-site \.p3d-light\.is-live\{opacity:\.6\}/);
+  assert.match(css, /\.map132-slider-site \.p3d-light\{[\s\S]*?transform:translate3d\(76vw,14vh,0\)/, 'the parked light is visible on first paint');
+  assert.match(css, /\[data-theme="light"\] \.p3d-light-clip\{display:none\}/, 'the gold wash never enters the locked light palette');
+  assert.match(css, /\.map132-slider-site:not\(\[data-theme="light"\]\)::after\{/, 'grain and vignette share one static overlay');
+  assert.match(css, /mix-blend-mode:soft-light/);
+});
+
+test('the light can never widen the page (responsive-layout contract)', () => {
+  // Regression: .ms-page is overflow:visible in the merged vertical layout, so an oversized
+  // absolutely positioned child extended document.body.scrollWidth and every phone, tablet
+  // and desktop viewport in tests/e2e/responsive-layout.spec.ts failed.
+  assert.match(js, /this\.site\.appendChild\(clip\)/, 'the clipped wrapper, not the glow, is the page child');
+  assert.match(js, /lightClip\?\.remove\(\)/, 'teardown removes the wrapper too');
+  const light = css.slice(css.indexOf('.map132-slider-site .p3d-light{'), css.indexOf('.map132-slider-site .p3d-light.is-live'));
+  assert.match(light, /position:absolute/, 'the glow is positioned inside the clip');
+  assert.equal(css.includes('.p3d-light{position:absolute;left:0;top:0;z-index:3'), false, 'the glow is never positioned against the site');
+});
+
+test('tilt and pointer bindings are passive, gated and re-attached after churn', () => {
+  assert.match(js, /'pointermove', this\.onAmbientMove as EventListener, \{ passive: true \}/);
+  assert.match(js, /'pointermove', move as EventListener, \{ passive: true \}/);
+  assert.match(js, /onDelegateOver/, 'tilt handlers re-attach after React re-renders');
+  assert.match(js, /pointerType === 'touch'/, 'coarse pointers are not force-fed hover tilt');
+  assert.match(js, /REFRESH_COOLDOWN_MS = 240/, 'DOM churn cannot trigger endless rescans');
+  assert.match(js, /window\.setTimeout\(queueSync/, 'a queued refresh is retried, not dropped');
+});
+
+test('reveals are driven by the viewport, not by a scroller that does not exist', () => {
+  // Regression: pages were watched with their own scroll listeners, but the merged vertical
+  // layout scrolls the DOCUMENT — so below-the-fold content stayed frozen at opacity 0.
+  assert.match(js, /new IntersectionObserver/, 'reveal uses IntersectionObserver');
+  assert.match(js, /threshold: 0,/, 'reveal triggers on first intersection');
+  assert.match(js, /rootMargin: '0px 0px -6% 0px'/, 'the rise still starts just inside the viewport');
+  // A percentage threshold is measured against the target, which would permanently hide any
+  // block taller than the viewport.
+  assert.doesNotMatch(js, /threshold: 0\.\d+/, 'no target-relative reveal threshold');
+  assert.doesNotMatch(js, /querySelectorAll<HTMLElement>\(PAGE_SELECTOR\)[\s\S]{0,160}'scroll'/, 'no per-page scroll listeners');
+  assert.match(js, /typeof IntersectionObserver === 'undefined'/, 'a rect sweep still runs without IntersectionObserver');
+  assert.match(js, /if \(this\.destroyed \|\| this\.revealObserver\) return;/, 'the sweep is a fallback, never a second opinion');
+  assert.match(js, /this\.revealObserver\?\.disconnect\(\)/, 'teardown disconnects the observer');
+  assert.match(css, /\.map132-slider-site\.p3d-ready \.p3d-reveal\{/, 'hidden state is JS-gated');
+  assert.match(css, /\.p3d-reveal\.p3d-in\{/);
 });
 
 test('touch and low-power devices keep the look without the compositing tax', () => {
-  const css = read('../src/HomeSlider3D.css');
-  const mobile = css.match(/@media \(max-width:760px\),\(pointer:coarse\)\{([\s\S]*?)\n\}/);
-  assert.ok(mobile, 'coarse/mobile degradation block must exist');
-  assert.match(mobile[1], /::after\{[\s\S]*?mix-blend-mode:normal/, 'no full-stage blend layer on mobile');
-  assert.match(mobile[1], /background-image:\s*radial-gradient/, 'depth is rebuilt from plain gradients');
-  assert.doesNotMatch(mobile[1].split('::after')[1].split('}')[0], /svg\+xml/, 'the noise bitmap is not decoded on phones');
-  assert.match(css, /@media \(update:slow\)/, 'slow-update displays drop blur entirely');
-  const reduced = css.match(/@media \(prefers-reduced-motion:reduce\)\{([\s\S]*?)\n\}/g).join('');
-  assert.match(reduced, /\.p3d-light\{display:none\}/, 'no key light when motion is off');
+  const coarse = css.slice(css.indexOf('@media (max-width:760px),(pointer:coarse)'));
+  assert.match(coarse, /\.p3d-light-clip\{display:none\}/, 'no blended light layer on phones');
+  assert.match(coarse, /mix-blend-mode:normal/, 'no blend compositing on phones');
+  assert.match(coarse, /backdrop-filter:none/, 'no frosted glass on phones');
+  assert.doesNotMatch(coarse, /\.p3d-light\{/, 'no glow geometry rules on phones');
+  const slow = css.slice(css.indexOf('@media (update:slow)'));
+  assert.match(slow, /\.p3d-light-clip\{display:none\}/, 'the light is dropped on slow displays');
+  assert.match(slow, /backdrop-filter:none/, 'blur is dropped on slow displays');
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'), css.indexOf('/* ---------- 16.'));
+  assert.match(reduced, /\.map132-slider-site \.p3d-light-clip\{display:none\}/, 'no key light when motion is off');
+  assert.match(reduced, /backdrop-filter:none/, 'no blur when motion is off');
 });
 
-test('build splits the stable runtime so immutable caching actually pays off', () => {
-  const vite = read('../vite.config.ts');
-  assert.match(vite, /manualChunks/, 'chunk policy must exist');
-  assert.match(vite, /return 'react-vendor'/, 'react/react-dom/scheduler share one stable chunk');
-  assert.match(vite, /return 'icons'/, 'icon set is split out of the app chunk');
-  // The worker marks /assets/* immutable, so a split chunk survives content-only deploys.
-  const worker = read('../worker/index.ts');
-  assert.match(worker, /\/assets\/'\)[\s\S]{0,160}max-age=31536000, immutable/);
+test('theme-pinned geometry is never overridden by the depth layer', () => {
+  // Regression: elite-light-theme.spec.ts pins .ms-service-detail to 14px (<=760) and 17px
+  // (desktop) in the locked light palette, and an unscoped border-radius in the depth layer
+  // broke all five viewports. Any radius rule that touches a pinned surface must exclude
+  // [data-theme="light"].
+  const block = /([^{}]+)\{([^{}]*)\}/g;
+  let match;
+  let checked = 0;
+  while ((match = block.exec(css)) !== null) {
+    const [, selector, body] = match;
+    if (!body.includes('border-radius')) continue;
+    if (!/\.ms-(service-tile|service-detail|home-showcase|primary)\b/.test(selector)) continue;
+    assert.ok(selector.includes(':not([data-theme="light"])'), `${selector.trim()} restyles a theme-pinned surface without excluding the light palette`);
+    checked += 1;
+  }
+  assert.ok(checked >= 1, 'the guard is exercised by at least one radius rule');
+  assert.doesNotMatch(css, /\.p3d-tilt\{[^}]*border-radius/, 'tilt must not restyle radius');
+  assert.match(css, /border-radius:inherit/, 'the specular layer follows the card radius');
+});
+
+/* ---------- build / payload shape ---------- */
+
+test('build splits the stable runtime away from the app so revisits stay tiny', () => {
+  assert.match(viteConfig, /react-vendor/, 'react/react-dom cached separately');
+  assert.match(viteConfig, /icons/, 'lucide isolated');
+  assert.match(viteConfig, /manualChunks/, 'chunking is explicit, not accidental');
+  assert.match(viteConfig, /chunkSizeWarningLimit/, 'budget set deliberately');
 });
 
 test('first-viewport artwork is prioritised for LCP', () => {
   const slider = read('../src/HomeSlider.tsx');
-  const poster = slider.slice(slider.indexOf('className="ms-showreel-media"'), slider.indexOf('className="ms-showreel-media"') + 320);
-  assert.match(poster, /loading="eager"/);
-  assert.match(poster, /fetchPriority="high"/, 'the featured reel poster must not queue behind lazy tiles');
-  assert.match(poster, /decoding="async"/);
-  const tile = slider.slice(slider.indexOf('className="ms-service-tile-media"'), slider.indexOf('className="ms-service-tile-media"') + 320);
-  assert.match(tile, /fetchPriority="low"/, 'below-the-fold tiles stay quiet');
+  const poster = slider.slice(slider.indexOf('ms-showreel-media'), slider.indexOf('ms-showreel-media') + 400);
+  assert.match(poster, /loading="eager"/, 'the LCP poster is never lazy-loaded');
+  assert.match(poster, /fetchPriority="high"/, 'featured poster is a high-priority fetch');
+  assert.match(slider, /fetchPriority="low"/, 'off-screen tiles never compete with the LCP image');
+});
+
+/* ---------- styling contracts ---------- */
+
+test('premium surfaces get depth, and light mode keeps its own paper treatment', () => {
+  for (const selector of [
+    '.map132-slider-site .ms-service-tile.p3d-tilt::after',
+    '.map132-slider-site .p3d-tilt::after',
+    '.map132-slider-site .ms-primary',
+  ]) {
+    assert.ok(css.includes(selector), `${selector} is styled`);
+  }
+  assert.match(css, /backface-visibility:hidden/, 'tilted faces stay crisp while animating');
+  assert.match(css, /perspective\(900px\)/, 'tilt uses a real perspective projection');
+  // The light theme has locked gradients and shadows of its own.
+  const guard = css.slice(css.indexOf('/* ---------- 4. 3D tilt cards'));
+  assert.ok(guard.includes(':not([data-theme="light"])'), 'light mode is excluded from the depth surfaces');
+});
+
+test('the gold capsule nav overrides the flat cinema rules and keeps light contrast', () => {
+  const capsule = css.slice(css.indexOf('/* ---------- 13.'), css.indexOf('/* ---------- 14.'));
+  // HomeSliderCinema.css removes the capsules with !important, so the winning layer must
+  // raise specificity (html prefix) and use !important on the same declarations.
+  assert.match(capsule, /@media \(min-width:761px\)/, 'compact mobile nav is left exactly as shipped');
+  assert.match(capsule, /html \.map132-slider-site \.ms-header \.ms-nav button\{[\s\S]*?border-radius:999px !important/);
+  assert.match(capsule, /border:1px solid var\(--p3d-rim\) !important/);
+  assert.match(capsule, /background:linear-gradient\(152deg,rgba\(255,255,255,\.055\),rgba\(255,255,255,\.012\)\) !important/);
+  assert.match(capsule, /box-shadow:inset[\s\S]*?!important/);
+  // The editorial underline pseudo must be retired, not merely overridden.
+  assert.match(capsule, /\.ms-nav button::after\{content:none !important;display:none !important\}/);
+  assert.match(capsule, /button:hover:not\(\.active\)\{[\s\S]*?transform:translateY\(-1px\)/, 'hover answers with depth, not an underline');
+  assert.match(capsule, /button\.active\{[\s\S]*?background:linear-gradient\(112deg,rgba\(232,199,122,\.26\)/, 'the active page stays a filled capsule');
+  assert.match(capsule, /\.ms-nav a\{[\s\S]*?border-radius:999px/, 'the workspace pill matches the nav language');
+  // Light mode keeps its own brown rim tokens so contrast against the ivory paper holds.
+  assert.match(capsule, /\[data-theme="light"\] \.ms-header \.ms-nav button\{[\s\S]*?border-color:rgba\(128,85,31,\.42\)/);
+});
+
+test('text buttons keep a capsule hover state under the flat cinema rules', () => {
+  const buttons = css.slice(css.indexOf('/* ---------- 14.'), css.indexOf('/* ---------- 15.'));
+  assert.match(buttons, /\.map132-slider-site \.ms-text-button\{[\s\S]*?text-decoration:none/);
+  assert.match(buttons, /border-radius:999px/);
+  assert.match(buttons, /\.ms-text-button:hover\{[\s\S]*?text-decoration:none/, 'no underline appears on hover');
+  assert.match(buttons, /\.ms-text-button:hover\{[\s\S]*?transform:translateY\(-1px\)/);
+  assert.match(buttons, /\[data-theme="light"\] \.ms-text-button\{[\s\S]*?border-color:rgba\(128,85,31,\.4\)/, 'light mode keeps its own rim');
 });

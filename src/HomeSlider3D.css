@@ -40,25 +40,37 @@
 .map132-slider-site > .ms-stage{position:relative;z-index:1}
 .map132-slider-site .ms-header{position:relative}
 
-/* ---------- 3. Moving gold key light: GPU transform, never a repaint ---------- */
+/* ---------- 3. Moving gold key light: GPU transform, never a repaint, never page overflow ----------
+   The vertical layout sets .map132-slider-site{overflow:visible}, so an oversized absolutely
+   positioned child would extend document.body.scrollWidth (the responsive-layout contract).
+   The light therefore lives inside a fixed, viewport-clipped wrapper. The blend mode sits on
+   the wrapper — a blended child of an isolated/overflowing parent would lose its backdrop — so
+   the whole layer blends into the page exactly like the grain wash does. */
+.map132-slider-site .p3d-light-clip{
+  position:fixed;
+  inset:0;
+  z-index:3;
+  overflow:hidden;
+  pointer-events:none;
+  mix-blend-mode:soft-light;
+}
 .map132-slider-site .p3d-light{
   position:absolute;
   left:0;
   top:0;
-  z-index:3;
-  width:58vmax;
-  height:58vmax;
-  margin:-29vmax 0 0 -29vmax;
-  pointer-events:none;
-  opacity:0;
-  mix-blend-mode:soft-light;
+  width:56vmax;
+  height:56vmax;
+  margin:-28vmax 0 0 -28vmax;
+  /* Parked position: the hero is lit from the upper right before the cursor ever moves. */
+  transform:translate3d(76vw,14vh,0);
+  opacity:.38;
+  will-change:transform;
   background:radial-gradient(closest-side,rgba(255,229,170,.62),rgba(255,214,120,.16) 52%,transparent 76%);
   transition:opacity .5s ease;
-  will-change:transform;
 }
 .map132-slider-site .p3d-light.is-live{opacity:.6}
-/* No pointer to track (touch/keyboard): park the light over the hero instead. */
-.map132-slider-site .p3d-light.is-static{opacity:.42;transform:translate3d(72%,18%,0)}
+/* The locked light palette has no gold wash of its own, so the key light stays out of it. */
+.map132-slider-site[data-theme="light"] .p3d-light-clip{display:none}
 
 /* ---------- 4. 3D tilt cards (JS adds .p3d-tilt / .is-tilting) ---------- */
 .map132-slider-site .p3d-tilt{
@@ -94,8 +106,6 @@
     linear-gradient(135deg,rgba(232,199,122,.13),transparent 48%),
     radial-gradient(46% 46% at var(--px,50%) var(--py,50%),rgba(255,246,224,.2),transparent 72%);
 }
-.map132-slider-site .ms-service-tile.p3d-tilt{border-radius:13px}
-.map132-slider-site .ms-service-detail.p3d-tilt{border-radius:16px}
 /* Service cards keep their ambient accent identity while tilting — the accent is
    blended with gold instead of being replaced by it. */
 .map132-slider-site :is(.ms-service-tile,.ms-service-detail).p3d-tilt:is(.is-tilting,:focus-visible){
@@ -240,6 +250,7 @@
   .map132-slider-site .p3d-tilt.is-tilting{transform:none;transition:box-shadow .3s ease,border-color .3s ease;will-change:auto}
   .map132-slider-site .p3d-tilt::after,.map132-slider-site .p3d-tilt.is-tilting::after{opacity:0}
   .map132-slider-site.p3d-ready .p3d-reveal{opacity:1;translate:none;transition:none}
+  .map132-slider-site .p3d-light-clip{display:none}
   .map132-slider-site .ms-primary::before{display:none}
   .map132-slider-site .ms-primary:hover:not(:disabled),
   .map132-slider-site .ms-primary:active:not(:disabled),
@@ -345,8 +356,7 @@
       radial-gradient(96% 60% at 50% 100%,rgba(0,0,0,.34),transparent 60%),
       radial-gradient(64% 44% at 96% 6%,rgba(232,199,122,.1),transparent 62%);
   }
-  .map132-slider-site .p3d-light{width:96vmax;height:96vmax;margin:-48vmax 0 0 -48vmax}
-  .map132-slider-site .p3d-light.is-static{opacity:.34;transform:translate3d(64%,14%,0)}
+  .map132-slider-site .p3d-light-clip{display:none}
   .map132-slider-site:not([data-theme="light"]) .ms-header{backdrop-filter:blur(14px);box-shadow:0 14px 30px -28px rgba(0,0,0,.9)}
   .map132-slider-site:not([data-theme="light"]) .ms-preview-modal{backdrop-filter:blur(16px)}
   .map132-slider-site:not([data-theme="light"]) :is(.ms-arrow,.ms-preview-close,.ms-theme-toggle){backdrop-filter:none}
@@ -355,10 +365,10 @@
 }
 /* Slow-update displays (e-ink / battery saver): drop blur entirely, keep the rims. */
 @media (update:slow){
+  .map132-slider-site .p3d-light-clip{display:none}
   .map132-slider-site .ms-header,
   .map132-slider-site .ms-preview-modal,
   .map132-slider-site :is(.ms-arrow,.ms-preview-close,.ms-theme-toggle){backdrop-filter:none}
-  .map132-slider-site .p3d-light{display:none}
 }
 
 /* ---------- 16. Page-level premium polish (Portfolio / Services / Studio / Contact) ---------- */
@@ -425,5 +435,4 @@
   .map132-slider-site .ms-service-detail h3{transition:none}
   .map132-slider-site .ms-project-card:hover .ms-project-frame :is(img,video),
   .map132-slider-site .ms-service-detail:hover .ms-service-detail-image{transform:none}
-  .map132-slider-site .p3d-light{display:none}
 }

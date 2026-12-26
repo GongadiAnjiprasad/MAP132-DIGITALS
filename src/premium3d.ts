@@ -1,11 +1,10 @@
 /**
  * MAP132 DIGITALS — premium 3D interaction layer (visual only).
  *
- * Adds pointer-driven tilt, a specular highlight that tracks the cursor,
- * ambient gold light following the pointer, and reveal-on-scroll for the
- * public HomeSlider. Nothing here changes markup, routing, media or data
- * behaviour; every effect degrades to a plain static render when JavaScript
- * is unavailable or the visitor prefers reduced motion.
+ * Adds pointer-driven tilt, a specular highlight that tracks the cursor, a GPU-moved
+ * gold key light, and reveal-on-scroll for the public HomeSlider. Nothing here changes
+ * markup, routing, media or data behaviour; every effect degrades to a plain static
+ * render when JavaScript is unavailable or the visitor prefers reduced motion.
  *
  * Styles live in HomeSlider3D.css (loaded last).
  */
@@ -23,7 +22,7 @@ const TILT_TARGETS: ReadonlyArray<readonly [string, number]> = [
   ['.ms-project-frame', 6],
 ];
 
-/** Blocks that fade + rise into view as their page is scrolled. */
+/** Blocks that fade + rise into view as they reach the viewport. */
 const REVEAL_SELECTOR = [
   '.ms-page-heading',
   '.ms-intro',
@@ -45,8 +44,10 @@ const REVEAL_SELECTOR = [
   '.ms-contact-panel',
 ].join(',');
 
+/** DOM churn on this app is constant (feeds, sliders); re-scan at most this often. */
 const REFRESH_COOLDOWN_MS = 240;
 
+type LayerOptions = { tilt: boolean; reveal: boolean; ambient: boolean };
 type Binding = { target: EventTarget; type: string; handler: EventListener };
 
 const tiltMaxFor = (element: Element): number | null => {
@@ -56,26 +57,28 @@ const tiltMaxFor = (element: Element): number | null => {
   return null;
 };
 
-type LayerOptions = { tilt: boolean; reveal: boolean; ambient: boolean };
-
 class Premium3DSite {
   readonly site: HTMLElement;
 
   private readonly options: LayerOptions;
   private readonly bindings: Binding[] = [];
   private readonly tiltBound = new WeakSet<Element>();
+  private readonly revealed = new WeakSet<Element>();
+  private revealObserver: IntersectionObserver | null = null;
   private sweepFrame = 0;
   private lightFrame = 0;
   private lightPoint = { x: 0, y: 0 };
   private lightApplied = { x: Number.NaN, y: Number.NaN };
   private lightElement: HTMLElement | null = null;
+  private lightClip: HTMLElement | null = null;
   private destroyed = false;
 
   constructor(site: HTMLElement, options: LayerOptions) {
     this.site = site;
     this.options = options;
 
-    if (options.ambient) this.setupLight(options.tilt);
+    // The key light only tracks a pointer that exists, so it shares the fine-pointer gate.
+    if (options.ambient && options.tilt) this.setupLight();
     if (options.tilt) this.bind(site, 'pointerover', this.onDelegateOver as EventListener);
     if (options.reveal) site.classList.add('p3d-ready');
 
@@ -83,22 +86,25 @@ class Premium3DSite {
     this.scanReveal();
     this.sweep();
 
-    // Each page scrolls in its own column, so watch every page plus the
-    // horizontal track slide instead of the document.
-    for (const page of Array.from(site.querySelectorAll<HTMLElement>(PAGE_SELECTOR))) {
-      this.bind(page, 'scroll', this.onScroll as EventListener);
-    }
-    // Sliding between pages is a transform transition on the track; transitionend
-    // bubbles, so listening on the shell also covers a re-created track.
+    // The merged vertical layout scrolls the DOCUMENT (.ms-page is auto-height and
+    // overflow:visible), so a per-page scroll listener would never fire and below-the-fold
+    // content would stay at opacity 0. Reveals are driven by IntersectionObserver against
+    // the viewport — the one scroller both layouts agree on — and these events only re-run
+    // the fallback sweep for engines without IntersectionObserver.
+    this.bind(window, 'scroll', this.onScroll as EventListener, { passive: true });
+    this.bind(document, 'scroll', this.onScroll as EventListener, { passive: true });
+    // Horizontal page slides are transform transitions; transitionend bubbles, so the
+    // shell also covers a track that React re-created since binding.
     this.bind(site, 'transitionend', this.onScroll as EventListener);
     this.bind(window, 'resize', this.onScroll as EventListener);
   }
-
 
   destroy() {
     this.destroyed = true;
     for (const { target, type, handler } of this.bindings) target.removeEventListener(type, handler);
     this.bindings.length = 0;
+    this.revealObserver?.disconnect();
+    this.revealObserver = null;
     if (this.sweepFrame) cancelAnimationFrame(this.sweepFrame);
     if (this.lightFrame) cancelAnimationFrame(this.lightFrame);
     this.sweepFrame = 0;
@@ -112,8 +118,9 @@ class Premium3DSite {
       element.classList.remove('p3d-tilt', 'is-tilting');
       for (const prop of ['--tilt-x', '--tilt-y', '--px', '--py']) element.style.removeProperty(prop);
     }
-    this.lightElement?.remove();
     this.lightElement = null;
+    this.lightClip?.remove();
+    this.lightClip = null;
   }
 
   /** Re-scan after React mounted new cards or re-rendered the site element. */
@@ -123,27 +130,34 @@ class Premium3DSite {
     this.sweep();
   }
 
-  private bind(target: EventTarget, type: string, handler: EventListener) {
-    target.addEventListener(type, handler);
+  private bind(target: EventTarget, type: string, handler: EventListener, options?: AddEventListenerOptions) {
+    target.addEventListener(type, handler, options);
     this.bindings.push({ target, type, handler });
   }
 
-  /* ---------- moving key light (GPU transform, never a repaint) ---------- */
+  /* ---------- moving key light (compositor work, no repaint) ---------- */
 
   /**
-   * A pointer-following gradient written into a full-stage background would repaint the
-   * whole site on every move. Instead the light is its own element and only its transform
-   * changes, which the compositor can do without touching paint. Touch visitors get the
-   * parked variant (is-static) so the hero still carries a key light with no listeners.
+   * A pointer-following gradient written into a stage-sized background repaints the whole
+   * site on every move, so the light is its own element and only its transform changes.
+   * It sits inside a fixed, viewport-clipped wrapper: the vertical layout makes the site
+   * overflow:visible, and an oversized absolutely positioned child would otherwise extend
+   * document.body.scrollWidth. The blend mode lives on the wrapper so the light keeps the
+   * page as its backdrop (a blended child of an isolating parent would lose it).
    */
-  private setupLight(trackPointer: boolean) {
+  private setupLight() {
+    const clip = document.createElement('div');
+    clip.className = 'p3d-light-clip';
+    clip.setAttribute('aria-hidden', 'true');
     const element = document.createElement('div');
-    element.className = trackPointer ? 'p3d-light' : 'p3d-light is-static';
-    element.setAttribute('aria-hidden', 'true');
-    this.site.appendChild(element);
+    element.className = 'p3d-light';
+    // Parked before the first pointer event: the hero reads as lit on first paint, and the
+    // transform is overwritten in viewport pixels as soon as the cursor moves.
+    clip.appendChild(element);
+    this.site.appendChild(clip);
+    this.lightClip = clip;
     this.lightElement = element;
-    if (!trackPointer) return;
-    this.bind(this.site, 'pointermove', this.onAmbientMove as EventListener);
+    this.bind(this.site, 'pointermove', this.onAmbientMove as EventListener, { passive: true });
     this.bind(this.site, 'pointerleave', this.onAmbientLeave as EventListener);
   }
 
@@ -152,33 +166,32 @@ class Premium3DSite {
   };
 
   private onAmbientMove = (event: PointerEvent) => {
-    if (event.pointerType === 'touch') return;
+    if (!this.lightElement || event.pointerType === 'touch') return;
     this.lightPoint.x = event.clientX;
     this.lightPoint.y = event.clientY;
     if (this.lightFrame || this.destroyed) return;
     this.lightFrame = requestAnimationFrame(() => {
       this.lightFrame = 0;
-      const element = this.lightElement;
-      if (!element || this.destroyed) return;
-      const rect = this.site.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x = this.lightPoint.x - rect.left;
-      const y = this.lightPoint.y - rect.top;
+      const target = this.lightElement;
+      if (!target || this.destroyed) return;
+      const { x, y } = this.lightPoint;
       // Sub-pixel travel is invisible: skip the write entirely.
       if (Math.abs(x - this.lightApplied.x) < 2 && Math.abs(y - this.lightApplied.y) < 2) return;
       this.lightApplied = { x, y };
-      element.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-      element.classList.add('is-live');
+      target.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      target.classList.add('is-live');
     });
   };
 
   /* ---------- 3D tilt ---------- */
 
   /** If React rewrote a card's className mid-session, re-attach on hover. */
-  private onDelegateOver = (event: PointerEvent) => {
-    if (!this.options.tilt || event.pointerType === 'touch') return;
-    const target = event.target instanceof Element ? event.target.closest(this.tiltSelectorList()) : null;
-    if (target) this.attachTilt(target as HTMLElement, tiltMaxFor(target) ?? 5);
+  private onDelegateOver = (event: Event) => {
+    if (!this.options.tilt) return;
+    const pointer = event as PointerEvent;
+    if (pointer.pointerType === 'touch') return;
+    const origin = event.target instanceof Element ? event.target.closest(this.tiltSelectorList()) : null;
+    if (origin) this.attachTilt(origin as HTMLElement, tiltMaxFor(origin) ?? 5);
   };
 
   private tiltSelectorList() {
@@ -202,17 +215,18 @@ class Premium3DSite {
 
     let rect: DOMRect | null = null;
 
-    const enter = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') return;
+    const enter = (event: Event) => {
+      if ((event as PointerEvent).pointerType === 'touch') return;
       rect = element.getBoundingClientRect();
       element.classList.add('is-tilting');
     };
-    const move = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') return;
+    const move = (event: Event) => {
+      const pointer = event as PointerEvent;
+      if (pointer.pointerType === 'touch') return;
       if (!rect) rect = element.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const x = (event.clientX - rect.left) / rect.width;
-      const y = (event.clientY - rect.top) / rect.height;
+      const x = (pointer.clientX - rect.left) / rect.width;
+      const y = (pointer.clientY - rect.top) / rect.height;
       element.style.setProperty('--tilt-y', `${((x - 0.5) * 2 * max).toFixed(2)}deg`);
       element.style.setProperty('--tilt-x', `${((0.5 - y) * 2 * max).toFixed(2)}deg`);
       element.style.setProperty('--px', `${(x * 100).toFixed(1)}%`);
@@ -226,7 +240,7 @@ class Premium3DSite {
     };
 
     this.bind(element, 'pointerenter', enter as EventListener);
-    this.bind(element, 'pointermove', move as EventListener);
+    this.bind(element, 'pointermove', move as EventListener, { passive: true });
     this.bind(element, 'pointerleave', leave as EventListener);
     this.bind(element, 'pointercancel', leave as EventListener);
   }
@@ -237,7 +251,41 @@ class Premium3DSite {
     if (!this.options.reveal) return;
     for (const element of Array.from(this.site.querySelectorAll<HTMLElement>(REVEAL_SELECTOR))) {
       if (!element.classList.contains('p3d-reveal')) element.classList.add('p3d-reveal');
+      this.observeReveal(element);
     }
+  }
+
+  private observeReveal(element: HTMLElement) {
+    if (this.revealed.has(element)) return;
+    if (!this.revealObserver) {
+      if (typeof IntersectionObserver === 'undefined') return;
+      this.revealObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const target = entry.target as HTMLElement;
+          this.revealed.add(target);
+          this.markRevealed(target);
+          this.revealObserver?.unobserve(target);
+        }
+      }, {
+        // Threshold is a fraction of the TARGET, so a percentage would strand any block
+        // taller than the viewport (long review feeds on phones) at opacity 0 forever.
+        // Fire on first intersection, nudged in a little so the rise still reads.
+        threshold: 0,
+        rootMargin: '0px 0px -6% 0px',
+      });
+    }
+    this.revealObserver.observe(element);
+  }
+
+  /** One row of siblings enters together, offset by its position in that row. */
+  private markRevealed(element: HTMLElement) {
+    const siblings = element.parentElement
+      ? Array.from(element.parentElement.children).filter(node => node.classList.contains('p3d-reveal'))
+      : [];
+    const index = siblings.indexOf(element);
+    element.style.setProperty('--p3d-delay', `${Math.min(Math.max(index, 0), 8) * 55}ms`);
+    element.classList.add('p3d-in');
   }
 
   private onScroll = () => this.sweep();
@@ -251,23 +299,16 @@ class Premium3DSite {
   }
 
   private revealVisible() {
-    if (this.destroyed) return;
-    const siteRect = this.site.getBoundingClientRect();
+    if (this.destroyed || this.revealObserver) return;
+    // Fallback path only (no IntersectionObserver): reuse the same marking so the two
+    // engines can never disagree about what has been revealed.
     for (const element of Array.from(this.site.querySelectorAll<HTMLElement>('.p3d-reveal'))) {
-      if (element.classList.contains('p3d-in')) continue;
+      if (this.revealed.has(element)) continue;
       const rect = element.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
-      const page = element.closest<HTMLElement>(PAGE_SELECTOR) ?? this.site;
-      const pageRect = page.getBoundingClientRect();
-      const inPage = rect.top < pageRect.bottom - 24 && rect.bottom > pageRect.top + 24;
-      const onStage = rect.left < siteRect.right - 24 && rect.right > siteRect.left + 24;
-      if (!inPage || !onStage) continue;
-      const siblings = element.parentElement
-        ? Array.from(element.parentElement.children).filter(node => node.classList.contains('p3d-reveal'))
-        : [];
-      const index = siblings.indexOf(element);
-      element.style.setProperty('--p3d-delay', `${Math.min(Math.max(index, 0), 8) * 55}ms`);
-      element.classList.add('p3d-in');
+      if (rect.top >= window.innerHeight - 24 || rect.bottom <= 24) continue;
+      this.revealed.add(element);
+      this.markRevealed(element);
     }
   }
 }
