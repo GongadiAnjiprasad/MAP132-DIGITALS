@@ -3,6 +3,12 @@ on:
   push:
     branches: [arena/8e91f006-map132-digitals]
     paths: ['.github/workflows/mobile-perf.yml']
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'URL to audit (default production)'
+        required: false
+        default: 'https://map132-digitals.anji-gongadi.workers.dev/'
 permissions:
   contents: write
 jobs:
@@ -20,7 +26,10 @@ jobs:
       - name: Run Lighthouse mobile audit on production
         run: |
           set -u
-          lighthouse "https://map132-digitals.anji-gongadi.workers.dev/" \
+          TARGET_URL="${{ inputs.target_url }}"
+          TARGET_URL="${TARGET_URL:-https://map132-digitals.anji-gongadi.workers.dev/}"
+          echo "Auditing: $TARGET_URL"
+          lighthouse "$TARGET_URL" \
             --output=json --output-path=/tmp/lh.json \
             --chrome-path=$(which google-chrome) \
             --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
