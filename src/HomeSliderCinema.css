@@ -654,7 +654,15 @@ html:has(.ms-vertical) body {
   pointer-events: none;
 }
 
-/* Giant ghost section numerals behind content (specificity: see above) */
+/* The locked light palette never had drifting bloom-gold speckle, and #e8c77a at 18-60% alpha is
+   a wash over ivory paper rather than a highlight. Keep the dust for the dark stage; the component
+   also parks its rAF loop when the theme is light, so this is not just a hidden repaint. */
+.map132-slider-site[data-theme="light"] .ms-page > .ms-gold-dust {
+  display: none;
+}
+
+/* Giant ghost section numerals behind content (specificity: see above). The light twin has to
+   survive HomeSliderLightPremium.css's blanket text rule - see the :not(.ms-ghost) there. */
 .map132-slider-site .ms-page > .ms-ghost {
   position: absolute;
   top: clamp(8px, 2vh, 28px);
@@ -670,7 +678,7 @@ html:has(.ms-vertical) body {
   color: rgba(232, 199, 122, .055);
   -webkit-text-stroke: 1px rgba(232, 199, 122, .13);
 }
-.map132-slider-site[data-theme="light"] .ms-ghost {
+.map132-slider-site[data-theme="light"] .ms-page > .ms-ghost {
   color: rgba(154, 107, 44, .06);
   -webkit-text-stroke-color: rgba(154, 107, 44, .14);
 }

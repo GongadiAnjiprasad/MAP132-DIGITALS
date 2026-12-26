@@ -27,6 +27,11 @@ export default function GoldDustCanvas() {
     const context = canvas.getContext('2d');
     if (!context) return;
 
+    const site = canvas.closest<HTMLElement>('.map132-slider-site');
+    // The locked light palette never carried drifting gold speckle, and bloom gold on ivory is a
+    // wash rather than a highlight, so the loop must not just be hidden - it must not run.
+    const isLight = () => site?.dataset.theme === 'light';
+
     let particles: Particle[] = [];
     let width = 0;
     let height = 0;
@@ -82,13 +87,14 @@ export default function GoldDustCanvas() {
     };
 
     const sync = () => {
-      const shouldRun = heroVisible && !document.hidden;
+      const shouldRun = heroVisible && !document.hidden && !isLight();
       if (shouldRun && !running) {
         running = true;
         frame = requestAnimationFrame(tick);
       } else if (!shouldRun && running) {
         running = false;
         cancelAnimationFrame(frame);
+        context.clearRect(0, 0, width, height);
       }
     };
 
@@ -103,6 +109,12 @@ export default function GoldDustCanvas() {
     const resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(() => resize()) : null;
     resizeObserver?.observe(parent);
 
+    // A theme toggle must not require a reload.
+    const themeObserver = site && 'MutationObserver' in window
+      ? new MutationObserver(() => sync())
+      : null;
+    themeObserver?.observe(site as Node, { attributes: true, attributeFilter: ['data-theme'] });
+
     const onVisibilityChange = () => sync();
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('resize', resize);
@@ -114,6 +126,7 @@ export default function GoldDustCanvas() {
       if (running) cancelAnimationFrame(frame);
       visibilityObserver?.disconnect();
       resizeObserver?.disconnect();
+      themeObserver?.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resize);
     };

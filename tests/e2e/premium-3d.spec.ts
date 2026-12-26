@@ -425,3 +425,70 @@ test('dark theme keeps its bloom golds untouched by the light lock', async ({ pa
   // dark keeps the white screen-blend specular
   expect(tokens.tiltBlend).toBe('screen');
 });
+
+const alphaOf = (color: string) => {
+  const parts = (color.match(/[\d.]+/g) || []).map(Number);
+  return parts.length >= 4 ? parts[3] : 1; // rgb() with no alpha is fully opaque
+};
+
+test('light theme keeps the motion pack decorations off the paper palette', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const site = page.locator('.map132-slider-site');
+  if (await site.getAttribute('data-theme') !== 'light') await site.locator('.ms-theme-toggle').click();
+  await expect(site).toHaveAttribute('data-theme', 'light');
+  const ink = await site.evaluate(element => {
+    const ghost = element.querySelector<HTMLElement>('.ms-ghost')!;
+    const dust = element.querySelector<HTMLElement>('.ms-gold-dust')!;
+    const ghostStyle = getComputedStyle(ghost);
+    return {
+      ghosts: element.querySelectorAll('.ms-ghost').length,
+      ghostColor: ghostStyle.color,
+      ghostAlpha: (ghostStyle.color.match(/[\d.]+/g) || []).map(Number).slice(-1)[0],
+      dustDisplay: getComputedStyle(dust).display,
+      marqueeText: getComputedStyle(element.querySelector<HTMLElement>('.ms-marquee-item')!).color,
+    };
+  });
+  expect(ink.ghosts).toBe(5);
+  // HomeSliderLightPremium.css forces #303741 !important on every text element inside .ms-page;
+  // the numerals must be exempt or 300px charcoal digits sit behind every light section.
+  expect(ink.ghostColor, JSON.stringify(ink)).not.toBe('rgb(48, 55, 65)');
+  expect(alphaOf(ink.ghostColor)).toBeLessThan(0.2);
+  expect(ink.dustDisplay).toBe('none');
+  expect(ink.marqueeText).toBe('rgb(95, 102, 114)');
+});
+
+test('dark theme keeps the ghost whisper, the dust loop and a page the pack cannot widen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const site = page.locator('.map132-slider-site');
+  if (await site.getAttribute('data-theme') !== 'dark') await site.locator('.ms-theme-toggle').click();
+  await expect(site).toHaveAttribute('data-theme', 'dark');
+  const stage = await site.evaluate(element => {
+    const ghost = element.querySelector<HTMLElement>('.ms-ghost')!;
+    const dust = element.querySelector<HTMLCanvasElement>('.ms-gold-dust')!;
+    const strips = Array.from(element.querySelectorAll<HTMLElement>('.ms-marquee'));
+    const ghostRect = ghost.getBoundingClientRect();
+    const hostRect = ghost.closest<HTMLElement>('.ms-page')!.getBoundingClientRect();
+    return {
+      ghostAlpha: (getComputedStyle(ghost).color.match(/[\d.]+/g) || []).map(Number).slice(-1)[0],
+      ghostPointerEvents: getComputedStyle(ghost).pointerEvents,
+      ghostInside: ghostRect.left >= hostRect.left - 1 && ghostRect.right <= hostRect.right + 1,
+      dust: { display: getComputedStyle(dust).display, pointerEvents: getComputedStyle(dust).pointerEvents },
+      strips: strips.length,
+      stripsContained: strips.every(node => node.getBoundingClientRect().right <= document.documentElement.clientWidth + 1),
+      scrollWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+    };
+  });
+  expect(stage.strips).toBe(2);
+  expect(stage.stripsContained).toBe(true);
+  expect(stage.ghostInside).toBe(true);
+  expect(stage.ghostPointerEvents).toBe('none');
+  expect(stage.ghostAlpha).toBeGreaterThan(0.02);
+  expect(stage.ghostAlpha).toBeLessThan(0.12);
+  // the UA sheet renders <canvas> inline; the point is that it is painted, not hidden
+  expect(stage.dust.pointerEvents).toBe('none');
+  expect(stage.dust.display).not.toBe('none');
+  expect(stage.scrollWidth).toBeLessThanOrEqual(stage.viewportWidth + 2);
+});

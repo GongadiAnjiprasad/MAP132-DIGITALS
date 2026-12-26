@@ -493,11 +493,15 @@
 
 /* Whole-site Light Theme text contrast correction.
    White text on light surfaces becomes ink/charcoal; preserve white only where
-   the existing surface is intentionally dark (media tiles, video preview, modal). */
+   the existing surface is intentionally dark (media tiles, video preview, modal).
+   :not(.ms-ghost) is required for the motion pack's section numerals: they are aria-hidden
+   paint, not text. Note the specificity accounting - every :not() argument counts, so this
+   selector is (0,6,1) and beats the ghost's own light rule, which would otherwise leave
+   300px numerals burned in opaque charcoal behind every light-theme section. */
 .map132-slider-site[data-theme="light"] .ms-page :is(
   h1,h2,h3,h4,h5,h6,p,li,label,small,strong,b,em,i,span,a,button,
   figcaption,blockquote,summary,dt,dd,legend,output
-):not(.ms-service-tile *):not(.ms-project-frame *):not(.ms-preview-modal *) {
+):not(.ms-service-tile *):not(.ms-project-frame *):not(.ms-preview-modal *):not(.ms-ghost) {
   color:#303741 !important;
 }
 .map132-slider-site[data-theme="light"] .ms-page :is(
