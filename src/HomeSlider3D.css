@@ -449,7 +449,6 @@
    1.06:1 on the filled active-nav capsule. The locked light golds give 5.11:1 / 6.38:1
    (#80551f) and 7.49:1 / 9.51:1 (#5f3f14). Re-declaring the layer's own tokens keeps a single
    source of truth, so no individual rule needs a light twin. */
-.map132-slider-site[data-theme="light"] .ms-header .ms-nav button.active{color:var(--p3d-gold-text) !important}
 .map132-slider-site[data-theme="light"]{
   --p3d-gold:var(--ms-gold);
   --p3d-gold-hi:#5f3f14;
@@ -461,6 +460,12 @@
 }
 /* A white specular screen-blend disappears on ivory, so the tilt highlight becomes a warm
    gold multiply tint — same directional cue, actually visible on paper. */
+/* Literals with an html prefix on purpose: (0,5,2) cannot be outranked by the dark rule at
+   (0,4,2), and no inherited custom property is involved. #704719 / #80551f are the accents the
+   locked light sheet already uses for nav active/hover, so nothing new is invented here. */
+html .map132-slider-site[data-theme="light"] .ms-header .ms-nav button.active{color:#704719 !important}
+html .map132-slider-site[data-theme="light"] .ms-project-card:hover h3{color:#80551f !important}
+html .map132-slider-site[data-theme="light"] .ms-service-detail:hover h3{color:#704719 !important}
 .map132-slider-site[data-theme="light"] .p3d-tilt::after{
   background:radial-gradient(44% 44% at var(--px,50%) var(--py,50%),rgba(128,85,31,.14),transparent 70%);
   mix-blend-mode:multiply;

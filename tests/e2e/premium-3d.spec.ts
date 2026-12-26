@@ -241,6 +241,7 @@ test('capsule nav never widens the header on desktop or compact widths', async (
 test('light theme surfaces keep their locked palette', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  const site = page.locator('.map132-slider-site');
   // Key off the attribute the CSS uses, and wait for it: a pre-hydration click dispatches
   // without a handler attached, which silently leaves the previous palette in place.
   if (await site.getAttribute('data-theme') !== 'light') await site.locator('.ms-theme-toggle').click();
@@ -317,13 +318,14 @@ test('light theme keeps every gold the layer paints readable on paper', async ({
       }
       const walk = (list: CSSRuleList, media: string) => {
         for (const rule of Array.from(list)) {
-          const grouped = rule as CSSMediaRule;
-          if (grouped.cssRules) {
-            walk(grouped.cssRules, media + (grouped.conditionText || ''));
+          const styleRule = rule as CSSStyleRule;
+          // CSSStyleRule.cssRules exists (nesting), so it must not be treated as grouping.
+          if (!styleRule.selectorText) {
+            const grouped = rule as CSSMediaRule;
+            if (grouped.cssRules) walk(grouped.cssRules, media + (grouped.conditionText || ''));
             continue;
           }
-          const styleRule = rule as CSSStyleRule;
-          if (!styleRule.selectorText || !styleRule.style) continue;
+          if (!styleRule.style) continue;
           const value = styleRule.style.getPropertyValue('color');
           if (!value) continue;
           const parts = styleRule.selectorText.split(',');
@@ -365,14 +367,17 @@ test('light theme keeps every gold the layer paints readable on paper', async ({
     return out;
   });
 
+  // One message carries every diagnostic, so a failure is self-explanatory.
+  const diag = JSON.stringify({
+    theme: ink.theme, navLabel: ink.navLabel, navToken: ink.navToken, navMsGold: ink.navMsGold,
+    navPath: ink.navPath, tiltBlend: ink.tiltBlend, matches: ink.navMatches,
+  });
   // Regression: the active nav label inherited #f5dca7, 1.06:1 on the ivory capsule fill.
-  expect(ink.theme).toBe('light');
-  expect(ink.navMatches, JSON.stringify(ink.navMatches)).toContainEqual(
-    expect.stringContaining('color: var(--p3d-gold-text) !important')
-  );
-  expect(ink.navToken).toBe('#80551f');
+  expect(ink.theme, diag).toBe('light');
+  expect(ink.navMatches.length, `no colour declaration matched the nav label: ${diag}`).toBeGreaterThan(0);
+  expect(ink.navMatches, diag).toContainEqual(expect.stringContaining('color: #704719 !important'));
   expect(ink).toEqual(expect.objectContaining({
-    navLabel: 'rgb(128, 85, 31)',
+    navLabel: 'rgb(112, 71, 25)',
     goldText: 'rgb(128, 85, 31)',
     goldTextStrong: 'rgb(95, 63, 20)',
     goldHi: 'rgb(95, 63, 20)',

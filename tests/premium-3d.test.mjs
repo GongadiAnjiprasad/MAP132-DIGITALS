@@ -192,8 +192,9 @@ test('the light theme keeps every gold the layer paints readable on paper', () =
     assert.ok(match, `${name} is re-declared for the light palette`);
     return match[1].toLowerCase();
   };
-  const paper = '#f5f2eb';
-  const card = '#fffdf8';
+  // HomeSliderLightPremium.css (loaded after HomeSlider.css) locks the real light surfaces.
+  const paper = '#f7f8fa';
+  const card = '#ffffff';
   // the filled active-nav capsule, composited over the paper
   const capsule = over('#f6eedc', 0.65, paper);
   const capsuleFill = over('#e8c77a', 0.3, capsule);
@@ -234,6 +235,30 @@ test('light-mode corrections load after the rules they override', () => {
   assert.ok(lock > polish, 'the light palette lock sits after the page-polish rules');
   assert.match(css.slice(lock), /\[data-theme="light"\] \.ms-project-card:hover .ms-project-frame/, 'it overrides the hover artwork treatment');
   assert.match(css.slice(lock), /\.p3d-tilt::after\{[\s\S]*?mix-blend-mode:multiply/, 'the specular highlight is visible on ivory');
+});
+
+test('every literal colour the light lock paints is AA on the locked surfaces', () => {
+  const lock = css.slice(css.indexOf('/* ---------- 17.'));
+  const paper = '#f7f8fa';
+  const card = '#ffffff';
+  const capsule = over('#e8c77a', 0.3, over('#f6eedc', 0.65, paper));
+  const literals = [...lock.matchAll(/(?:^|[;\s{])color:\s*(#[0-9a-fA-F]{6})/g)].map(m => m[1].toLowerCase());
+  assert.ok(literals.length >= 3, `expected the light lock to pin literal accents, found ${literals.length}`);
+  for (const value of new Set(literals)) {
+    for (const [name, surface] of [['card', card], ['paper', paper], ['capsule', capsule]]) {
+      assert.ok(contrast(value, surface) >= 4.5, `${value} on ${name} ${surface} is only ${contrast(value, surface)}:1`);
+    }
+  }
+});
+
+test('the light lock outranks the dark nav rule without inheriting a token', () => {
+  // Deliberate belt-and-braces: the light accents are literals under an html prefix, so the
+  // painted result cannot depend on custom-property inheritance through .ms-header / .ms-nav.
+  const lock = css.slice(css.indexOf('/* ---------- 17.'));
+  const navLight = lock.match(/html \.map132-slider-site\[data-theme="light"\] \.ms-header \.ms-nav button\.active\{color:(#[0-9a-f]{6}) !important\}/);
+  assert.ok(navLight, 'the light active nav label is a literal !important colour');
+  assert.equal(navLight[1], '#704719', 'matches the accent the locked light sheet already uses for nav active');
+  assert.doesNotMatch(navLight[0], /var\(--p3d-gold-text\)/, 'the nav label must not depend on a token');
 });
 
 /* ---------- build / payload shape ---------- */
