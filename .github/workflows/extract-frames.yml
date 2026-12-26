@@ -11,14 +11,19 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Install ffmpeg and download tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q "gdown>=5"
+          ffmpeg -version | head -1
       - name: Download videos and extract frames
         run: |
           set -u
-          pip install -q "gdown>=5"
           mkdir -p frames
           REPORT=frames/REPORT.txt
           : > "$REPORT"
           log(){ echo "$*" | tee -a "$REPORT"; }
+          log "ffmpeg: $(which ffmpeg) $(ffmpeg -version 2>/dev/null | head -1)"
           declare -A VIDEOS=(
             [magadheera-recreate-2]=1XuMy3ptXNMaeH3f9B5YtWa2PqOGGlvEx
             [magadheera-recreate]=1JuptcLjoVDy6vnjtVmg9IkKPk8x2ryxW
@@ -33,20 +38,26 @@ jobs:
           )
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
           probe(){ ffprobe -v error -show_entries format=duration -of csv=p=0 "/tmp/v.mp4" 2>/dev/null || true; }
+          is_mp4(){ file -b /tmp/v.mp4 2>/dev/null | grep -qiE 'mp4|video' || true; }
           try_download(){
             local id=$1
             rm -f /tmp/v.mp4
-            gdown "$id" -O /tmp/v.mp4 2>&1 | tail -3 | tee -a "$REPORT" || true
+            gdown "$id" -O /tmp/v.mp4 > /tmp/gdown.log 2>&1 || true
+            tail -2 /tmp/gdown.log | tee -a "$REPORT"
             [ -n "$(probe)" ] && return 0
-            curl -sL -c /tmp/ck.txt -A "$UA" "https://drive.google.com/uc?export=download&id=$id&confirm=t" -o /tmp/v.mp4
-            [ -n "$(probe)" ] && return 0
-            if file /tmp/v.mp4 | grep -qi html; then
-              local action data
-              action=$(grep -oE 'action="[^"]+"' /tmp/v.mp4 | head -1 | sed 's/action="//;s/"$//')
-              data=$(grep -oE '<input[^>]*>' /tmp/v.mp4 | sed -n 's/.*name="\([^"]*\)".*value="\([^"]*\)".*/\1=\2/p' | paste -sd& -)
-              log "  confirm form action=$action data=$data"
-              if [ -n "$action" ]; then
-                curl -sL -b /tmp/ck.txt -A "$UA" -e "https://drive.google.com/" --data "$data" "$action" -o /tmp/v.mp4
+            # Only fall back when what we have is NOT a valid video file.
+            if is_mp4 && [ -n "$(probe)" ]; then return 0; fi
+            if ! is_mp4; then
+              curl -sL -c /tmp/ck.txt -A "$UA" "https://drive.google.com/uc?export=download&id=$id&confirm=t" -o /tmp/v.mp4
+              [ -n "$(probe)" ] && return 0
+              if file /tmp/v.mp4 | grep -qi html; then
+                local action data
+                action=$(grep -oE 'action="[^"]+"' /tmp/v.mp4 | head -1 | sed 's/action="//;s/"$//')
+                data=$(grep -oE '<input[^>]*>' /tmp/v.mp4 | sed -n 's/.*name="\([^"]*\)".*value="\([^"]*\)".*/\1=\2/p' | paste -sd& -)
+                log "  confirm form action=$action data=$data"
+                if [ -n "$action" ]; then
+                  curl -sL -b /tmp/ck.txt -A "$UA" -e "https://drive.google.com/" --data "$data" "$action" -o /tmp/v.mp4
+                fi
               fi
             fi
             [ -n "$(probe)" ]
