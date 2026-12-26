@@ -107,6 +107,67 @@ test('revealed content ends fully opaque on every visited page and the stage kee
   }
 });
 
+test('desktop navigation renders gold capsules, not the borderless underline treatment', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const nav = page.locator('.ms-header .ms-nav button').first();
+
+  const base = await nav.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      borderWidth: style.borderTopWidth,
+      borderStyle: style.borderTopStyle,
+      borderColor: style.borderTopColor,
+      radius: style.borderRadius,
+      background: style.backgroundImage,
+      underline: getComputedStyle(element, '::after').content,
+    };
+  });
+  expect(parseFloat(base.borderWidth)).toBeGreaterThan(0);
+  expect(base.borderStyle).toBe('solid');
+  expect(base.radius).toBe('999px');
+  expect(base.background).not.toBe('none');
+  // The Cinema "calm navigation" underline pseudo must be retired.
+  expect(base.underline === 'none' || base.underline === 'normal').toBe(true);
+
+  // Hover answers with a stronger rim and more fill — never with a text underline.
+  const target = page.locator('.ms-header .ms-nav button').nth(1);
+  await target.hover();
+  const hoverState = await target.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      borderColor: style.borderTopColor,
+      underline: style.textDecorationLine,
+      transform: style.transform,
+      shadow: style.boxShadow,
+    };
+  });
+  expect(hoverState.underline).toBe('none');
+  expect(hoverState.borderColor).not.toBe(base.borderColor);
+  expect(hoverState.shadow).not.toBe('none');
+
+  // The active page indicator stays a filled capsule (mobile-swipe spec depends on it).
+  const activeBackground = await page
+    .locator('.ms-header .ms-nav button.active')
+    .evaluate(element => getComputedStyle(element).backgroundImage);
+  expect(activeBackground).not.toBe('none');
+});
+
+test('capsule nav never widens the header on desktop or compact widths', async ({ page }) => {
+  for (const viewport of [
+    { width: 761, height: 900 },
+    { width: 980, height: 800 },
+    { width: 1280, height: 900 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await expect(page.locator('.ms-home-showcase')).toBeVisible();
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(viewport.width + 2);
+  }
+});
+
 test('light theme surfaces keep their locked palette', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');

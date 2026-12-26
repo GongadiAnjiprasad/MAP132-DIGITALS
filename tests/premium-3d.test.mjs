@@ -48,14 +48,45 @@ test('the 3D layer never repaints the locked light-theme palette', () => {
     selector: match[1].trim(),
     body: match[2],
   }));
-  // elite-light-theme.spec.ts pins these surfaces; the 3D layer may only touch them in dark mode.
+  // elite-light-theme.spec.ts pins these exact elements; the 3D layer may only restyle
+  // them outside light mode. Descendants of a pinned surface (nav buttons inside the
+  // header) are a different subject and stay allowed.
   const locked = ['.ms-header', '.ms-home-showcase', '.ms-preview-modal', '.ms-primary', '.ms-service-detail', '.ms-contact-panel', '.ms-theme-toggle', '.ms-arrow'];
-  const offenders = rules.filter(rule =>
-    locked.some(target => new RegExp(`${target.replace(/\./g, '\\.')}(?![\\w-])`).test(rule.selector)) &&
-    /background:/.test(rule.body) &&
-    !rule.selector.includes('[data-theme')
+  const subjectOf = selector => selector
+    .split(',')
+    .map(part => part.trim().split(/[\s>]+/).filter(Boolean).pop() || '')
+    .map(part => part.replace(/::?[a-z-]+(\([^)]*\))?/g, ''));
+  const offenders = rules.filter(rule => {
+    if (!/background(-color)?:/.test(rule.body)) return false;
+    const subjects = subjectOf(rule.selector);
+    const hitsLocked = locked.some(target => subjects.some(subject => subject.startsWith(target)));
+    return hitsLocked && !rule.selector.includes('[data-theme');
+  });
+  assert.deepEqual(
+    offenders.map(rule => rule.selector.replace(/\s+/g, ' ')),
+    [],
+    'rules whose subject is a light-locked surface must be dark-scoped'
   );
-  assert.deepEqual(offenders.map(rule => rule.selector), [], 'light-locked surfaces must stay dark-scoped');
+});
+
+test('desktop navigation keeps gold capsules instead of the underline-only treatment', () => {
+  const css = read('../src/HomeSlider3D.css');
+  // HomeSliderCinema.css strips the header buttons with border:0 !important — the last
+  // layer has to beat it with the same specificity plus !important.
+  const navRule = css.match(/html \.map132-slider-site \.ms-header \.ms-nav button\{([^}]*)\}/);
+  assert.ok(navRule, 'the nav capsule restore must exist');
+  assert.match(navRule[1], /border:1px solid var\(--p3d-rim\) !important/, 'rim must beat border:0 !important');
+  assert.match(navRule[1], /border-radius:999px !important/, 'capsule geometry');
+  assert.match(navRule[1], /background:linear-gradient\([^;]+ !important/, 'capsule fill must beat background:transparent !important');
+  assert.match(navRule[1], /padding:9px 12px !important/, 'must not be wider than the borderless treatment it replaces');
+  assert.match(css, /html \.map132-slider-site \.ms-header \.ms-nav button::after\{content:none !important/, 'gold underline retired');
+  assert.match(css, /@media \(min-width:761px\)\{[\s\S]*?\.ms-header \.ms-nav button/, 'desktop only — compact mobile nav stays as shipped');
+
+  // Secondary text buttons answer with the capsule, not an underline.
+  const textButton = css.match(/\.map132-slider-site \.ms-text-button:hover\{([^}]*)\}/);
+  assert.ok(textButton, 'secondary button hover must be restyled');
+  assert.match(textButton[1], /text-decoration:none/, 'no hover underline');
+  assert.match(textButton[1], /border-color:var\(--p3d-rim-strong\)/, 'rim responds instead');
 });
 
 test('service cards keep their ambient accent identity under the gold rim', () => {
