@@ -16,6 +16,12 @@ jobs:
           set -u
           pip install -q gdown
           mkdir -p frames
+          REPORT=frames/REPORT.txt
+          : > "$REPORT"
+          log(){ echo "$*" | tee -a "$REPORT"; }
+          FOLDER=1ea66mh-PrFUl-YgZJLXFPLUvWDBcT3f7
+          RK=$(curl -sL -A "Mozilla/5.0" "https://drive.google.com/drive/folders/$FOLDER" | grep -oE '"resourcekey":"[^"]+"' | head -1 | sed 's/.*:"//;s/"//' || true)
+          log "resourcekey: ${RK:-none}"
           declare -A VIDEOS=(
             [magadheera-recreate-2]=1XuMy3ptXNMaeH3f9B5YtWa2PqOGGlvEx
             [magadheera-recreate]=1JuptcLjoVDy6vnjtVmg9IkKPk8x2ryxW
@@ -28,23 +34,38 @@ jobs:
             [mouunam-song-01]=1U8mRpyy-UuNpxkmVrnaDzD8L_i5Cpca5
             [cinematic-cut-01]=1_cyhigMZm4RLioYp3_VA_ud4OuW25M6Z
           )
+          probe(){ ffprobe -v error -show_entries format=duration -of csv=p=0 "/tmp/v.mp4" 2>/dev/null || true; }
           for slug in "${!VIDEOS[@]}"; do
             id="${VIDEOS[$slug]}"
-            echo "== $slug $id"
             mkdir -p "frames/$slug"
-            gdown --id "$id" -O "/tmp/$slug.mp4" || curl -sL "https://drive.google.com/uc?export=download&id=$id&confirm=t" -o "/tmp/$slug.mp4"
-            size=$(stat -c%s "/tmp/$slug.mp4" 2>/dev/null || echo 0)
-            echo "downloaded $size bytes"
-            dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "/tmp/$slug.mp4" 2>/dev/null || echo "")
-            if [ -z "$dur" ]; then echo "probe failed $slug"; rm -f "/tmp/$slug.mp4"; continue; fi
-            echo "duration $dur"
-            for pct in 10 25 45 65; do
-              t=$(awk -v d="$dur" -v p="$pct" 'BEGIN{printf "%.2f", d*p/100}')
-              ffmpeg -v error -ss "$t" -i "/tmp/$slug.mp4" -frames:v 1 -vf "scale=1280:-2" -q:v 3 "frames/$slug/${pct}.jpg" -y
-            done
-            rm -f "/tmp/$slug.mp4"
+            rm -f /tmp/v.mp4
+            log "== $slug $id"
+            gdown --id "$id" -O /tmp/v.mp4 2>&1 | tail -2 | tee -a "$REPORT" || true
+            dur=$(probe)
+            if [ -z "$dur" ] && [ -n "$RK" ]; then
+              curl -sL -A "Mozilla/5.0" "https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t&resourcekey=$RK" -o /tmp/v.mp4
+              dur=$(probe)
+              log "  usercontent+rk dur=${dur:-none}"
+            fi
+            if [ -z "$dur" ]; then
+              curl -sL -A "Mozilla/5.0" "https://drive.google.com/uc?export=download&id=$id&confirm=t${RK:+&resourcekey=$RK}" -o /tmp/v.mp4
+              dur=$(probe)
+              log "  uc dur=${dur:-none}"
+            fi
+            log "  $slug size=$(stat -c%s /tmp/v.mp4 2>/dev/null || echo 0) type=$(file -b /tmp/v.mp4 2>/dev/null || echo none) dur=${dur:-none}"
+            if [ -n "$dur" ]; then
+              for pct in 10 25 45 65; do
+                t=$(awk -v d="$dur" -v p="$pct" 'BEGIN{printf "%.2f", d*p/100}')
+                ffmpeg -v error -ss "$t" -i /tmp/v.mp4 -frames:v 1 -vf "scale=1280:-2" -q:v 3 "frames/$slug/${pct}.jpg" -y
+              done
+              log "  $slug frames: $(ls frames/$slug | tr '\n' ' ')"
+            else
+              curl -sL -A "Mozilla/5.0" "https://drive.google.com/thumbnail?id=$id&sz=w1280" -o "frames/$slug/thumb.jpg"
+              log "  $slug THUMB size=$(stat -c%s frames/$slug/thumb.jpg 2>/dev/null || echo 0) type=$(file -b frames/$slug/thumb.jpg 2>/dev/null || echo none)"
+            fi
+            rm -f /tmp/v.mp4
           done
-          find frames -type f | sort
+          find frames -type f | sort | tee -a "$REPORT"
       - name: Commit extracted frames
         run: |
           git config user.email "frames-bot@users.noreply.github.com"
