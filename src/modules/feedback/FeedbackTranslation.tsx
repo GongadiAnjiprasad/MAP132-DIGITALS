@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './FeedbackTranslation.css';
 import { Languages } from 'lucide-react';
 import { api } from '../../api';
 

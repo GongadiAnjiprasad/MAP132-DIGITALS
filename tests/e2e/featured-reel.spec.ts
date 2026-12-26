@@ -88,6 +88,26 @@ test('reduced-motion visitors never load a byte of reel video', async ({ page })
   expect(videoRequests).toEqual([]);
 });
 
+test('mobile viewports stay poster-only and never request reel video', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 823 });
+  const videoRequests: string[] = [];
+  await page.route('**/api/portfolio/video/**', route => {
+    videoRequests.push(route.request().url());
+    return route.abort();
+  });
+  await page.route('**/api/portfolio', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(publishedDriveVideo) })
+  );
+  await page.goto('/');
+
+  const stage = page.locator('.ms-showreel-stage');
+  await expect(stage).toBeVisible();
+  await expect(stage).toHaveAttribute('data-reel-inline', 'poster');
+  await expect(stage.locator('video.ms-showreel-video')).toHaveCount(0);
+  await expect(stage.locator('img.ms-showreel-media')).toHaveCount(1);
+  expect(videoRequests).toEqual([]);
+});
+
 test('a failed stream falls back to the poster without leaving an empty stage', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockPortfolio(page, route => route.fulfill({ status: 404, contentType: 'text/plain', body: 'gone' }));

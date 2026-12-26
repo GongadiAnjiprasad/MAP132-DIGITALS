@@ -6,8 +6,10 @@
  * rest of the site depends on:
  *
  *  1. Nothing loads before the first paint settles (the poster must keep winning LCP).
- *  2. Visitors who asked for no motion, or who told the browser to save data, never
- *     see a video element at all — the stage stays exactly as it was designed.
+ *  2. Visitors who asked for no motion, who told the browser to save data, or who are
+ *     on a mobile-size viewport never see a video element at all — the stage stays
+ *     exactly as it was designed (poster first; tap opens the preview modal). A muted
+ *     loop on cellular costs tens of MB before first interaction.
  *
  * Pure helpers so the decisions stay unit-testable without a browser.
  */
@@ -21,12 +23,18 @@ export type ReelPlaybackEnvironment = {
 };
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+/** Mobile-size viewports stay poster-only: a looping stream costs tens of MB on
+ *  cellular before the visitor ever asked to watch anything (measured in the
+ *  2026-12-26 mobile Lighthouse audit: ~30 MB video transfer on first load).
+ *  Tapping the stage still opens the same preview modal player. */
+const MOBILE_VIEWPORT_QUERY = '(max-width: 760px)';
 
 /** Should the featured reel stream inline at all? Poster-only visitors get `false`. */
 export function shouldPlayFeaturedReelInline(env: ReelPlaybackEnvironment | undefined): boolean {
   if (!env || typeof env.matchMedia !== 'function') return false;
   try {
     if (env.matchMedia(REDUCED_MOTION_QUERY)?.matches === true) return false;
+    if (env.matchMedia(MOBILE_VIEWPORT_QUERY)?.matches === true) return false;
     if (env.connection?.saveData === true) return false;
     // Aggressive data savers on 2g still pay for a looping stream.
     if (env.connection?.effectiveType === 'slow-2g' || env.connection?.effectiveType === '2g') return false;

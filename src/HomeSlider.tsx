@@ -116,22 +116,25 @@ function mediaEmbed(item: PortfolioItem) {
 // posters). Falls back to the Drive thumbnail proxy when a file has no
 // custom poster yet, so newly published uploads keep working unchanged.
 const CUSTOM_PORTFOLIO_POSTERS: Record<string, string> = {
-  '1XuMy3ptXNMaeH3f9B5YtWa2PqOGGlvEx': '/posters/magadheera-recreate-2.jpg',
-  '1JuptcLjoVDy6vnjtVmg9IkKPk8x2ryxW': '/posters/magadheera-recreate.jpg',
-  '1Q8BxrBFA0u5yXCP46f5gBFFDJcPNRx_p': '/posters/brand-ad-film-02.jpg',
-  '1cZpaYwko-CHgjYOYgxg2dGgJ1uHP2CB6': '/posters/brand-promotion.jpg',
-  '1eYvtwuXNena0-EUpKyOV30Je4OlwSyky': '/posters/featured-reel.jpg',
-  '1yPTYTK1-g3jQ1alr-ljMjtlFeJhrarl9': '/posters/motion-graphics-reel.jpg',
-  '1A5mbZI7rcmKi9SBSLE_KQxy4ZxCRWydI': '/posters/saree-tips.jpg',
-  '1ep13po-AA8ZQGjcLmuBXvxfMbSNCVvYD': '/posters/instagram-reel-01.jpg',
-  '1U8mRpyy-UuNpxkmVrnaDzD8L_i5Cpca5': '/posters/mouunam-song-01.jpg',
-  '1_cyhigMZm4RLioYp3_VA_ud4OuW25M6Z': '/posters/cinematic-cut-01.jpg',
+  '1XuMy3ptXNMaeH3f9B5YtWa2PqOGGlvEx': '/posters/magadheera-recreate-2.webp',
+  '1JuptcLjoVDy6vnjtVmg9IkKPk8x2ryxW': '/posters/magadheera-recreate.webp',
+  '1Q8BxrBFA0u5yXCP46f5gBFFDJcPNRx_p': '/posters/brand-ad-film-02.webp',
+  '1cZpaYwko-CHgjYOYgxg2dGgJ1uHP2CB6': '/posters/brand-promotion.webp',
+  '1eYvtwuXNena0-EUpKyOV30Je4OlwSyky': '/posters/featured-reel.webp',
+  '1yPTYTK1-g3jQ1alr-ljMjtlFeJhrarl9': '/posters/motion-graphics-reel.webp',
+  '1A5mbZI7rcmKi9SBSLE_KQxy4ZxCRWydI': '/posters/saree-tips.webp',
+  '1ep13po-AA8ZQGjcLmuBXvxfMbSNCVvYD': '/posters/instagram-reel-01.webp',
+  '1U8mRpyy-UuNpxkmVrnaDzD8L_i5Cpca5': '/posters/mouunam-song-01.webp',
+  '1_cyhigMZm4RLioYp3_VA_ud4OuW25M6Z': '/posters/cinematic-cut-01.webp',
 };
 const customPosterFor = (item: PortfolioItem) => (item.driveFileId ? CUSTOM_PORTFOLIO_POSTERS[item.driveFileId] : undefined);
 
 function ProjectPreview({ item }: { item: PortfolioItem }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [started, setStarted] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => { if (started && videoRef.current?.paused) videoRef.current.play().catch(() => { /* user can press play again once media attaches */ }); }, [started, retryCount]);
   const src = item.driveFileId ? '/api/portfolio/video/' + encodeURIComponent(item.driveFileId) : item.mediaUrl || safeLink(item.url || '');
   const embed = mediaEmbed(item);
   if (embed) return <iframe className="ms-project-media" src={embed} title={item.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
@@ -148,7 +151,7 @@ function ProjectPreview({ item }: { item: PortfolioItem }) {
       </div>
     );
   }
-  if (item.kind === 'video' && src) return <video key={src + '#' + retryCount} className="ms-project-media" src={src} poster={customPosterFor(item) || (item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined)} controls playsInline preload="none" onError={() => setFailedSrc(src)} />;
+  if (item.kind === 'video' && src) return <video key={src + '#' + retryCount} ref={videoRef} className="ms-project-media" src={started ? src : undefined} poster={customPosterFor(item) || (item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined)} controls playsInline preload="none" onClick={() => setStarted(true)} onError={() => setFailedSrc(src)} />;
   if (item.kind === 'image' && src) return <img className="ms-project-media" src={src} alt={item.title} loading="lazy" />;
   return <div className="ms-project-empty"><Play size={24}/><span>PROJECT PREVIEW</span></div>;
 }
@@ -662,11 +665,13 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
               >
                 <img
                   className="ms-showreel-media"
-                  src={'/api/portfolio/poster/' + encodeURIComponent(featuredShowreel.driveFileId)}
+                  src={customPosterFor(featuredShowreel) || '/api/portfolio/poster/' + encodeURIComponent(featuredShowreel.driveFileId)}
                   alt=""
                   loading="eager"
                   decoding="async"
                   fetchPriority="high"
+                  width={1280}
+                  height={720}
                   aria-hidden="true"
                 />
                 {reelInlineMounted && (

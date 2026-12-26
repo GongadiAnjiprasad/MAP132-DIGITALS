@@ -10,8 +10,12 @@ const [html, home, css] = await Promise.all([
 
 const heroUrl = 'photo-1781127445209-f02336fa36a0';
 
-test('homepage hero does not preload or render an external background image', () => {
-  assert.doesNotMatch(html, /<link rel="preload" as="image"/i);
+test('homepage hero does not preload external imagery; only the local LCP poster may preload', () => {
+  // Measured (mobile Lighthouse): the showreel poster is the LCP element but was
+  // discovered only after React rendered, costing seconds. Preloading that one
+  // local poster is allowed; external/stock image preloads remain forbidden.
+  const imagePreloads = html.match(/<link[^>]*rel="preload"[^>]*as="image"[^>]*>/gi) || [];
+  assert.ok(imagePreloads.every(tag => tag.includes('href="/posters/')), 'image preloads limited to local posters');
   assert.ok(!html.includes('images.unsplash.com'));
   assert.ok(!home.includes('ms-home-background'));
   assert.ok(!home.includes(heroUrl));

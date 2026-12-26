@@ -509,6 +509,8 @@ export default {
       if(url.protocol==='https:')headers.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');
       if(response.status===200&&url.pathname.startsWith('/assets/')){
         headers.set('Cache-Control','public, max-age=31536000, immutable');
+      }else if(response.status===200&&url.pathname.startsWith('/posters/')){
+        headers.set('Cache-Control','public, max-age=604800, stale-while-revalidate=2592000');
       }else if(response.status===200&&url.pathname==='/favicon.ico'){
         headers.set('Cache-Control','public, max-age=604800');
       }

@@ -11,9 +11,11 @@ const {
   shouldPlayFeaturedReelInline,
 } = await import('../src/featuredReelPlayback.ts');
 
-const env = ({ motion = false, saveData, effectiveType, idle = false } = {}) => {
+const env = ({ motion = false, mobile = false, saveData, effectiveType, idle = false } = {}) => {
   const built = {
-    matchMedia: query => ({ matches: query.includes('prefers-reduced-motion') ? motion : false }),
+    matchMedia: query => ({
+      matches: query.includes('prefers-reduced-motion') ? motion : query.includes('max-width') ? mobile : false,
+    }),
     connection: saveData === undefined && effectiveType === undefined ? undefined : { saveData, effectiveType },
   };
   if (idle) {
@@ -25,8 +27,9 @@ const env = ({ motion = false, saveData, effectiveType, idle = false } = {}) => 
   return built;
 };
 
-test('the featured reel stays poster-only for motion-sensitive, data-saver and 2g visitors', () => {
-  assert.equal(shouldPlayFeaturedReelInline(env()), true, 'default visitors get the inline loop');
+test('the featured reel stays poster-only for motion-sensitive, mobile, data-saver and 2g visitors', () => {
+  assert.equal(shouldPlayFeaturedReelInline(env()), true, 'default (desktop) visitors get the inline loop');
+  assert.equal(shouldPlayFeaturedReelInline(env({ mobile: true })), false, 'mobile viewports stay poster-only (no cellular loop download)');
   assert.equal(shouldPlayFeaturedReelInline(env({ motion: true })), false, 'reduced motion must not stream');
   assert.equal(shouldPlayFeaturedReelInline(env({ saveData: true })), false, 'save data must not stream');
   assert.equal(shouldPlayFeaturedReelInline(env({ effectiveType: '2g' })), false, 'slow networks must not stream');
