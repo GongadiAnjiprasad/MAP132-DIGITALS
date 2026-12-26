@@ -120,6 +120,7 @@ const CUSTOM_PORTFOLIO_POSTERS: Record<string, string> = {
   '1yPTYTK1-g3jQ1alr-ljMjtlFeJhrarl9': '/posters/motion-graphics-reel.jpg',
   '1A5mbZI7rcmKi9SBSLE_KQxy4ZxCRWydI': '/posters/saree-tips.jpg',
   '1ep13po-AA8ZQGjcLmuBXvxfMbSNCVvYD': '/posters/instagram-reel-01.jpg',
+  '1U8mRpyy-UuNpxkmVrnaDzD8L_i5Cpca5': '/posters/mouunam-song-01.jpg',
   '1_cyhigMZm4RLioYp3_VA_ud4OuW25M6Z': '/posters/cinematic-cut-01.jpg',
 };
 const customPosterFor = (item: PortfolioItem) => (item.driveFileId ? CUSTOM_PORTFOLIO_POSTERS[item.driveFileId] : undefined);
