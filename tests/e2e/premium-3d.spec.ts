@@ -130,8 +130,16 @@ test('revealed content actually appears on scroll, at every viewport', async ({ 
         .poll(
           () =>
             page.evaluate(selector => {
-              const targets = [...document.querySelectorAll<HTMLElement>(`${selector} .p3d-reveal`)];
-              const stuck = targets.filter(element => !element.classList.contains('p3d-in'));
+              const targets = [...document.querySelectorAll<HTMLElement>(`${selector} .p3d-reveal`)]
+                .filter(element => {
+                  const rect = element.getBoundingClientRect();
+                  // A display:none block never intersects and never needs to: it is not shown.
+                  return rect.width > 0 && rect.height > 0;
+                });
+              // Anything at or above the current scroll position must already be visible. Blocks
+              // still below the fold (e.g. content that mounted after the walk) reveal on arrival.
+              const stuck = targets.filter(element => !element.classList.contains('p3d-in')
+                && element.getBoundingClientRect().top < window.innerHeight);
               return { total: targets.length, stuck: stuck.length };
             }, pageSelector),
           { message: `content hidden below the fold at ${viewport.width}px` }
@@ -241,22 +249,24 @@ test('capsule nav never widens the header on desktop or compact widths', async (
 test('light theme surfaces keep their locked palette', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const toggle = page.locator('.ms-theme-toggle');
-  if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
-  const palette = await page.evaluate(() => {
+  const site = page.locator('.map132-slider-site');
+  // Key off the attribute the CSS uses, and wait for it: a pre-hydration click dispatches
+  // without a handler attached, which silently leaves the previous palette in place.
+  if (await site.getAttribute('data-theme') !== 'light') await site.locator('.ms-theme-toggle').click();
+  await expect(site).toHaveAttribute('data-theme', 'light');
+  const palette = await site.evaluate(element => {
     const read = (selector: string) => {
       const style = getComputedStyle(document.querySelector(selector)!);
       return { background: style.backgroundColor, radius: style.borderRadius };
     };
-    const site = document.querySelector('.map132-slider-site')!;
-    const root = getComputedStyle(site);
-    const clip = site.querySelector<HTMLElement>('.p3d-light-clip');
+    const root = getComputedStyle(element);
+    const clip = element.querySelector<HTMLElement>('.p3d-light-clip');
     return {
       primary: read('.ms-primary'),
       service: read('.ms-service-detail'),
       showcase: read('.ms-home-showcase'),
       header: read('.ms-header'),
-      grain: getComputedStyle(site, '::after').mixBlendMode,
+      grain: getComputedStyle(element, '::after').mixBlendMode,
       clipShown: clip ? getComputedStyle(clip).display !== 'none' : false,
       ambient: root.getPropertyValue('--p3d-mx').trim(),
     };
@@ -270,4 +280,148 @@ test('light theme surfaces keep their locked palette', async ({ page }) => {
   expect(palette.clipShown).toBe(false);
   expect(palette.service.radius).toBe('17px');
   void palette.ambient;
+});
+
+test('light theme keeps every gold the layer paints readable on paper', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const site = page.locator('.map132-slider-site');
+  // Drive the theme from the attribute the CSS actually keys on, then wait for it. Reading
+  // aria-pressed and evaluating straight away can measure the previous palette.
+  if (await site.getAttribute('data-theme') !== 'light') await site.locator('.ms-theme-toggle').click();
+  await expect(site).toHaveAttribute('data-theme', 'light');
+  // The nav rules animate colour (.2s ease). getComputedStyle right after the attribute flips
+  // returns the *pre-transition* value, which reads like a cascade failure but is not one.
+  const activeNav = site.locator('.ms-header .ms-nav button.active').first();
+  await expect(activeNav).toHaveCSS('color', 'rgb(112, 71, 25)');
+
+  const ink = await site.evaluate(element => {
+    const root = getComputedStyle(element);
+    const parse = (value: string) => ((value.match(/[\d.]+/g) || ['0', '0', '0']).slice(0, 3) as unknown as number[]).map(Number);
+    const luminance = (value: string) => {
+      const [r, g, b] = parse(value);
+      const ch = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+    };
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+      return Number(((x + 0.05) / (y + 0.05)).toFixed(2));
+    };
+    // resolve tokens through the browser so the assertion cannot drift from the sheet
+    const probe = document.createElement('span');
+    element.appendChild(probe);
+    const toRgb = (value: string) => {
+      probe.style.color = value;
+      return getComputedStyle(probe).color;
+    };
+    const panel = toRgb(root.getPropertyValue('--ms-panel'));
+    const paper = toRgb(root.getPropertyValue('--ms-bg'));
+    const nav = element.querySelector<HTMLElement>('.ms-header .ms-nav button.active')!;
+    const navLabel = getComputedStyle(nav).color;
+    // Ask the CSSOM which declarations could paint this element's colour, so a losing
+    // cascade race cannot be mistaken for a missing rule.
+    const matches: string[] = [];
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList | null = null;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      const walk = (list: CSSRuleList, media: string) => {
+        for (const rule of Array.from(list)) {
+          const styleRule = rule as CSSStyleRule;
+          // CSSStyleRule.cssRules exists (nesting), so it must not be treated as grouping.
+          if (!styleRule.selectorText) {
+            const grouped = rule as CSSMediaRule;
+            if (grouped.cssRules) walk(grouped.cssRules, media + (grouped.conditionText || ''));
+            continue;
+          }
+          if (!styleRule.style) continue;
+          const value = styleRule.style.getPropertyValue('color');
+          if (!value) continue;
+          const parts = styleRule.selectorText.split(',');
+          for (const part of parts) {
+            try {
+              if (!nav.matches(part.trim())) continue;
+            } catch {
+              continue;
+            }
+            matches.push(`${(sheet.href || 'inline').split('/').pop()} ${media ? media + ' ' : ''}${part.trim()} { color: ${value}${styleRule.style.getPropertyPriority('color') ? ' !important' : ''} }`);
+          }
+        }
+      };
+      walk(rules, '');
+    }
+    const path: string[] = [];
+    for (let node: HTMLElement | null = nav; node && path.length < 5; node = node.parentElement) {
+      path.push(node.tagName.toLowerCase() + (typeof node.className === 'string' && node.className.trim() ? '.' + node.className.trim().split(/\s+/).join('.') : ''));
+    }
+    const out = {
+      navToken: getComputedStyle(nav).getPropertyValue('--p3d-gold-text').trim(),
+      navMsGold: getComputedStyle(nav).getPropertyValue('--ms-gold').trim(),
+      navPath: path,
+      navMatches: matches,
+      theme: element.getAttribute('data-theme'),
+      navLabel,
+      navVersusPaper: ratio(navLabel, paper),
+      goldText: toRgb(root.getPropertyValue('--p3d-gold-text')),
+      goldTextOnPanel: ratio(toRgb(root.getPropertyValue('--p3d-gold-text')), panel),
+      goldTextStrong: toRgb(root.getPropertyValue('--p3d-gold-text-strong')),
+      goldTextStrongOnPanel: ratio(toRgb(root.getPropertyValue('--p3d-gold-text-strong')), panel),
+      goldHi: toRgb(root.getPropertyValue('--p3d-gold-hi')),
+      goldHiOnPaper: ratio(toRgb(root.getPropertyValue('--p3d-gold-hi')), paper),
+      tiltBlend: getComputedStyle(element.querySelector<HTMLElement>('.p3d-tilt') || element, '::after').mixBlendMode,
+      panel,
+      paper,
+    };
+    probe.remove();
+    return out;
+  });
+
+  // One message carries every diagnostic, so a failure is self-explanatory.
+  const diag = JSON.stringify({
+    theme: ink.theme, navLabel: ink.navLabel, navToken: ink.navToken, navMsGold: ink.navMsGold,
+    navPath: ink.navPath, tiltBlend: ink.tiltBlend, matches: ink.navMatches,
+  });
+  // Regression: the active nav label inherited #f5dca7, 1.06:1 on the ivory capsule fill.
+  expect(ink.theme, diag).toBe('light');
+  expect(ink.navMatches.length, `no colour declaration matched the nav label: ${diag}`).toBeGreaterThan(0);
+  expect(ink.navMatches, diag).toContainEqual(expect.stringContaining('color: rgb(112, 71, 25) !important'));
+  expect(ink).toEqual(expect.objectContaining({
+    navLabel: 'rgb(112, 71, 25)',  // #704719, the locked light accent
+    goldText: 'rgb(128, 85, 31)',
+    goldTextStrong: 'rgb(95, 63, 20)',
+    goldHi: 'rgb(95, 63, 20)',
+  }));
+  expect(ink.navVersusPaper).toBeGreaterThanOrEqual(4.5);
+  expect(ink.goldTextOnPanel).toBeGreaterThanOrEqual(4.5);
+  expect(ink.goldTextStrongOnPanel).toBeGreaterThanOrEqual(4.5);
+  expect(ink.goldHiOnPaper).toBeGreaterThanOrEqual(4.5);
+  // a white screen blend is a no-op on ivory, so the tilt highlight must tint instead
+  expect(ink.tiltBlend).toBe('multiply');
+});
+
+test('dark theme keeps its bloom golds untouched by the light lock', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const site = page.locator('.map132-slider-site');
+  if (await site.getAttribute('data-theme') !== 'dark') await site.locator('.ms-theme-toggle').click();
+  await expect(site).toHaveAttribute('data-theme', 'dark');
+  const tokens = await site.evaluate(element => {
+    const root = getComputedStyle(element);
+    return {
+      gold: root.getPropertyValue('--p3d-gold').trim().toLowerCase(),
+      goldHi: root.getPropertyValue('--p3d-gold-hi').trim().toLowerCase(),
+      goldText: root.getPropertyValue('--p3d-gold-text').trim().toLowerCase(),
+      textStrong: root.getPropertyValue('--p3d-gold-text-strong').trim().toLowerCase(),
+      tiltBlend: getComputedStyle(element.querySelector('.p3d-tilt') || element, '::after').mixBlendMode,
+    };
+  });
+  expect(tokens.gold).toBe('#e8c77a');
+  expect(tokens.goldHi).toBe('#f5dca7');
+  expect(tokens.goldText).toBe('#e8c77a');
+  expect(tokens.textStrong).toBe('#f5dca7');
+  // dark keeps the white screen-blend specular
+  expect(tokens.tiltBlend).toBe('screen');
 });
