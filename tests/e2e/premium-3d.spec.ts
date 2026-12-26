@@ -1,0 +1,136 @@
+import { test, expect } from '@playwright/test';
+
+/* The premium 3D layer (src/HomeSlider3D.css + src/premium3d.ts) is decorative, so these
+   specs pin the two things that must never regress: the stage stays fully dark, and the
+   depth layer never intercepts input or leaks into the locked light-theme palette. */
+
+test('dark stage keeps a fully dark base while the depth layer sits on top', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const site = page.locator('.map132-slider-site');
+  await expect(site).toHaveAttribute('data-theme', 'dark');
+  await expect(site).toHaveClass(/p3d-ready/);
+
+  const depth = await site.evaluate(element => {
+    const root = getComputedStyle(element);
+    const below = getComputedStyle(element, '::before');
+    const above = getComputedStyle(element, '::after');
+    return {
+      base: root.backgroundColor,
+      belowPointerEvents: below.pointerEvents,
+      abovePointerEvents: above.pointerEvents,
+      aboveBlend: above.mixBlendMode,
+      aboveGrain: above.backgroundImage.includes('svg+xml'),
+      ambientX: root.getPropertyValue('--p3d-mx').trim(),
+    };
+  });
+  expect(depth.base).toBe('rgb(9, 11, 16)');
+  expect(depth.belowPointerEvents).toBe('none');
+  expect(depth.abovePointerEvents).toBe('none');
+  expect(depth.aboveBlend).toBe('soft-light');
+  expect(depth.aboveGrain).toBe(true);
+  expect(depth.ambientX).toBe('');
+});
+
+test('service tiles tilt in 3D under the cursor and release cleanly', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const tile = page.locator('.ms-service-tile').first();
+  await expect(tile).toHaveClass(/p3d-tilt/);
+
+  await tile.hover({ position: { x: 18, y: 14 } });
+  await expect(tile).toHaveClass(/is-tilting/);
+  const tilted = await tile.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      transform: style.transform,
+      x: element.style.getPropertyValue('--tilt-x'),
+      y: element.style.getPropertyValue('--tilt-y'),
+    };
+  });
+  expect(tilted.transform).not.toBe('none');
+  expect(parseFloat(tilted.x)).toBeGreaterThan(0);
+  expect(parseFloat(tilted.y)).toBeLessThan(0);
+  await expect
+    .poll(() => tile.evaluate(element => Number.parseFloat(getComputedStyle(element, '::after').opacity)))
+    .toBeGreaterThan(0);
+
+  await page.mouse.move(4, 4);
+  await expect.poll(async () => tile.evaluate(element => element.classList.contains('is-tilting'))).toBe(false);
+  expect(await tile.evaluate(element => element.style.getPropertyValue('--tilt-x'))).toBe('0deg');
+});
+
+test('cards still work: tilt never blocks a click or the page slider', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const site = page.locator('.map132-slider-site');
+  const services = page.locator('.ms-nav').getByRole('button', { name: 'Services', exact: true });
+  await services.click();
+  await expect(site.locator('.ms-services-page')).toBeVisible();
+
+  const detail = page.locator('.ms-service-detail').first();
+  await detail.hover();
+  await detail.click();
+  // Pinning a service theme is the click behaviour; the 3D layer must not swallow it.
+  await expect
+    .poll(() => site.evaluate(element => getComputedStyle(element).getPropertyValue('--ms-ambient-accent').toLowerCase()))
+    .not.toBe('#080d18');
+});
+
+test('revealed content ends fully opaque on every visited page and the stage keeps its width', async ({ page }) => {
+  for (const viewport of [
+    { width: 320, height: 640 },
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await expect(page.locator('.ms-home-showcase')).toBeVisible();
+
+    const settled = (pageSelector: string) =>
+      expect
+        .poll(() =>
+          page.evaluate(selector => {
+            const targets = [...document.querySelectorAll<HTMLElement>(`${selector} .p3d-reveal`)];
+            return targets.every(element => element.classList.contains('p3d-in') && getComputedStyle(element).opacity === '1');
+          }, pageSelector)
+        )
+        .toBe(true);
+
+    await settled('.ms-home-page');
+    await page.locator('.ms-nav').getByRole('button', { name: 'Portfolio', exact: true }).click();
+    await settled('.ms-work-page');
+
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(viewport.width + 2);
+  }
+});
+
+test('light theme surfaces keep their locked palette', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const toggle = page.locator('.ms-theme-toggle');
+  if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
+  const palette = await page.evaluate(() => {
+    const read = (selector: string) => {
+      const style = getComputedStyle(document.querySelector(selector)!);
+      return { background: style.backgroundColor, radius: style.borderRadius };
+    };
+    const root = getComputedStyle(document.querySelector('.map132-slider-site')!);
+    return {
+      primary: read('.ms-primary'),
+      showcase: read('.ms-home-showcase'),
+      header: read('.ms-header'),
+      grain: getComputedStyle(document.querySelector('.map132-slider-site')!, '::after').mixBlendMode,
+      ambient: root.getPropertyValue('--p3d-mx').trim(),
+    };
+  });
+  expect(palette.primary.background).toBe('rgb(128, 85, 31)');
+  expect(palette.primary.radius).toBe('999px');
+  expect(palette.showcase.background).toBe('rgb(255, 255, 255)');
+  expect(palette.header.background).toContain('250');
+  // Light mode keeps no grain/ambient wash, so nothing darkens the ivory surfaces.
+  expect(palette.grain).toBe('normal');
+  void palette.ambient;
+});
