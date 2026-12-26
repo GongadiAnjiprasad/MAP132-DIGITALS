@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import './AdminApp.css';
 import { api } from './api';
 import DemoShowcase from './DemoShowcase';
 import HomeSlider from './HomeSlider';

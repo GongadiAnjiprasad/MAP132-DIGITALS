@@ -41,7 +41,7 @@ test('website does not include a discontinued graphic logo; only a generic play-
 });
 
 test('feedback launcher reveal avoids animated layout and paint-heavy properties', () => {
-  const css = read('../src/index.css');
+  const css = read('../src/FeedbackWidget.css');
   const start = css.indexOf('/* MAP132 Royal Gold feedback launcher');
   const end = css.indexOf('/*', start + 10);
   const block = css.slice(start, end < 0 ? undefined : end);
@@ -173,7 +173,8 @@ test('Home hero uses a CSS gradient and does not request a background image', ()
   const html = read('../index.html');
   const source = read('../src/HomeSlider.tsx');
   const css = read('../src/HomeSlider.css');
-  assert.ok(!html.includes('rel="preload" as="image"'));
+  const imagePreloads = html.match(/<link[^>]*rel="preload"[^>]*as="image"[^>]*>/gi) || [];
+  assert.ok(imagePreloads.every(tag => tag.includes('href="/posters/')), 'only the local LCP poster may be preloaded');
   assert.ok(!html.includes('images.unsplash.com'));
   assert.ok(!source.includes('ms-home-background'));
   assert.ok(!css.includes('ms-home-background'));

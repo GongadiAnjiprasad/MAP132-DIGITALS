@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import './FeedbackWidget.css';
 import { Clapperboard, MonitorSmartphone, MessageCircle, Send, X } from 'lucide-react';
 import { api } from './api';
 
