@@ -160,6 +160,82 @@ test('theme-pinned geometry is never overridden by the depth layer', () => {
   assert.match(css, /border-radius:inherit/, 'the specular layer follows the card radius');
 });
 
+/* ---------- light palette contrast ---------- */
+
+const channel = value => {
+  const v = value / 255;
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+const luminance = hex => {
+  const h = hex.replace('#', '');
+  return 0.2126 * channel(parseInt(h.slice(0, 2), 16))
+    + 0.7152 * channel(parseInt(h.slice(2, 4), 16))
+    + 0.0722 * channel(parseInt(h.slice(4, 6), 16));
+};
+const contrast = (a, b) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return Number(((x + 0.05) / (y + 0.05)).toFixed(2));
+};
+/** Alpha-composite a translucent overlay onto a solid colour, as the browser would. */
+const over = (top, alpha, bottom) => {
+  const parse = hex => hex.replace('#', '');
+  const out = [0, 2, 4].map(i => Math.round(
+    parseInt(parse(top).slice(i, i + 2), 16) * alpha + parseInt(parse(bottom).slice(i, i + 2), 16) * (1 - alpha)
+  ));
+  return '#' + out.map(n => n.toString(16).padStart(2, '0')).join('');
+};
+
+test('the light theme keeps every gold the layer paints readable on paper', () => {
+  const lightBlock = css.slice(css.indexOf('/* ---------- 17.'));
+  const token = name => {
+    const match = lightBlock.match(new RegExp(name + ':\s*(#[0-9a-f]{6})', 'i'));
+    assert.ok(match, `${name} is re-declared for the light palette`);
+    return match[1].toLowerCase();
+  };
+  const paper = '#f5f2eb';
+  const card = '#fffdf8';
+  // the filled active-nav capsule, composited over the paper
+  const capsule = over('#f6eedc', 0.65, paper);
+  const capsuleFill = over('#e8c77a', 0.3, capsule);
+  const pairs = [['--p3d-gold-text', card], ['--p3d-gold-text', capsuleFill], ['--p3d-gold-text-strong', card], ['--p3d-gold-text-strong', capsuleFill], ['--p3d-gold-hi', paper]];
+  assert.ok(pairs.length === 5);
+  for (const [name, surface] of pairs) {
+    const value = token(name);
+    assert.ok(contrast(value, surface) >= 4.5, `${name} ${value} on ${surface} is only ${contrast(value, surface)}:1`);
+  }
+  // Dark mode must keep its bloom golds untouched, otherwise the fix leaked into the theme
+  // the whole site is designed around.
+  const darkTokens = css.slice(0, css.indexOf('/* ---------- 2.'));
+  assert.match(darkTokens, /--p3d-gold:#e8c77a/);
+  assert.match(darkTokens, /--p3d-gold-hi:#f5dca7/);
+});
+
+test('text never paints with the bloom gold directly', () => {
+  // Regression: nav label + hovered titles used --p3d-gold-hi (#f5dca7) which is 1.06:1 on
+  // the ivory capsule. Colour must go through the text tokens, which each palette retunes.
+  assert.match(css, /--p3d-gold-text:var\(--p3d-gold\)/, 'text tokens exist and default to the dark bloom');
+  assert.match(css, /--p3d-gold-text-strong:var\(--p3d-gold-hi\)/);
+  const titleRules = rules()
+    .filter(([, selector, body]) => /h3|\.ms-nav button/.test(selector)
+      && !selector.includes('data-theme="light"')
+      && /(?:^|[;\s])color:\s*([^;}]+)/.test(body))
+    .map(([, selector, body]) => [selector.trim(), body.match(/(?:^|[;\s])color:\s*([^;}]+)/)[1].trim()]);
+  assert.ok(titleRules.length >= 3, `expected gold text rules, found ${titleRules.length}`);
+  for (const [selector, value] of titleRules) {
+    assert.ok(/var\(--p3d-gold-text/.test(value), `${selector} paints text with ${value} instead of a text token`);
+  }
+});
+
+test('light-mode corrections load after the rules they override', () => {
+  // Cascade correctness: the depth sheet already loads last overall, but a light override
+  // placed *before* section 16 would lose to it at equal specificity.
+  const polish = css.indexOf('/* ---------- 16.');
+  const lock = css.indexOf('/* ---------- 17.');
+  assert.ok(lock > polish, 'the light palette lock sits after the page-polish rules');
+  assert.match(css.slice(lock), /\[data-theme="light"\] \.ms-project-card:hover .ms-project-frame/, 'it overrides the hover artwork treatment');
+  assert.match(css.slice(lock), /\.p3d-tilt::after\{[\s\S]*?mix-blend-mode:multiply/, 'the specular highlight is visible on ivory');
+});
+
 /* ---------- build / payload shape ---------- */
 
 test('build splits the stable runtime away from the app so revisits stay tiny', () => {

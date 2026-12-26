@@ -271,3 +271,77 @@ test('light theme surfaces keep their locked palette', async ({ page }) => {
   expect(palette.service.radius).toBe('17px');
   void palette.ambient;
 });
+
+test('light theme keeps every gold the layer paints readable on paper', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const toggle = page.locator('.ms-theme-toggle');
+  if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
+
+  const ink = await page.evaluate(() => {
+    const site = document.querySelector('.map132-slider-site')!;
+    const root = getComputedStyle(site);
+    const parse = (value: string): [number, number, number] =>
+      ((value.match(/[\d.]+/g) || ['0', '0', '0']).slice(0, 3) as unknown) as [number, number, number];
+    const luminance = (value: string) => {
+      const [r, g, b] = parse(value).map(Number);
+      const ch = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+    };
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+      return Number(((x + 0.05) / (y + 0.05)).toFixed(2));
+    };
+    // resolve a raw hex token the same way the browser would for text
+    const probe = document.createElement('span');
+    document.body.appendChild(probe);
+    const toRgb = (value: string) => {
+      probe.style.color = value;
+      return getComputedStyle(probe).color;
+    };
+    const nav = document.querySelector<HTMLElement>('.ms-header .ms-nav button.active')!;
+    const paper = 'rgb(245, 242, 235)';
+    const card = 'rgb(255, 253, 248)';
+    const out = {
+      navLabel: getComputedStyle(nav).color,
+      navVersusPaper: ratio(getComputedStyle(nav).color, paper),
+      goldText: toRgb(root.getPropertyValue('--p3d-gold-text')),
+      goldTextStrong: toRgb(root.getPropertyValue('--p3d-gold-text-strong')),
+      goldHi: toRgb(root.getPropertyValue('--p3d-gold-hi')),
+      tiltBlend: getComputedStyle(document.querySelector('.p3d-tilt') || site, '::after').mixBlendMode,
+    };
+    probe.remove();
+    return { ...out, card, paper };
+  });
+
+  // Regression: the active nav label inherited #f5dca7 (1.06:1 on the ivory capsule fill).
+  expect(ink.navVersusPaper).toBeGreaterThanOrEqual(4.5);
+  expect(ink.goldHi).toBe('rgb(95, 63, 20)');
+  expect(ink.goldText).toBe('rgb(128, 85, 31)');
+  expect(ink.goldTextStrong).toBe('rgb(95, 63, 20)');
+  // the locked light accent (HomeSlider.css pins nav active/hover to var(--ms-gold) = #80551f)
+  expect(ink.navLabel).toBe('rgb(128, 85, 31)');
+  // the tilt highlight needs a multiply tint, a white screen blend is invisible on paper
+  expect(ink.tiltBlend).toBe('multiply');
+});
+
+test('dark theme keeps its bloom golds untouched by the light lock', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const tokens = await page.evaluate(() => {
+    const root = getComputedStyle(document.querySelector('.map132-slider-site')!);
+    return {
+      gold: root.getPropertyValue('--p3d-gold').trim().toLowerCase(),
+      goldHi: root.getPropertyValue('--p3d-gold-hi').trim().toLowerCase(),
+      goldText: root.getPropertyValue('--p3d-gold-text').trim().toLowerCase(),
+      textStrong: root.getPropertyValue('--p3d-gold-text-strong').trim().toLowerCase(),
+      tiltBlend: getComputedStyle(document.querySelector('.p3d-tilt') || document.querySelector('.map132-slider-site')!, '::after').mixBlendMode,
+    };
+  });
+  expect(tokens.gold).toBe('#e8c77a');
+  expect(tokens.goldHi).toBe('#f5dca7');
+  expect(tokens.goldText).toBe('#e8c77a');
+  expect(tokens.textStrong).toBe('#f5dca7');
+  // dark keeps the white screen-blend specular
+  expect(tokens.tiltBlend).toBe('screen');
+});
