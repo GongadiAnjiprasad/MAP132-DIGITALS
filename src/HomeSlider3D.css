@@ -1,0 +1,481 @@
+/* MAP132 DIGITALS — premium 3D depth layer (added 2026-12-26).
+   Visual-only refinement of the public HomeSlider: ambient depth, film grain,
+   frosted glass panels, pointer-driven 3D tilt, gold rim consistency, press
+   feedback and scroll reveals. Layout, markup, navigation and data behaviour
+   stay untouched. Loaded last so it layers over HomeSlider / Premium / Cinema. */
+
+/* ---------- 1. Layer tokens ---------- */
+.map132-slider-site{
+  --p3d-gold:#e8c77a;
+  --p3d-gold-hi:#f5dca7;
+  --p3d-rim:rgba(232,199,122,.34);
+  --p3d-rim-strong:rgba(245,220,167,.78);
+  --p3d-surface:linear-gradient(158deg,rgba(255,255,255,.07),rgba(255,255,255,.014) 46%,rgba(0,0,0,.16));
+  --p3d-gold-text:var(--p3d-gold);
+  --p3d-gold-text-strong:var(--p3d-gold-hi);
+  --p3d-drop:0 16px 30px -18px rgba(0,0,0,.85),0 1px 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);
+  --p3d-drop-hover:0 34px 60px -26px rgba(0,0,0,.95),0 10px 24px -12px rgba(232,199,122,.26),0 1px 0 rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.16);
+  position:relative;
+}
+
+/* ---------- 2. Ambient depth + film grain, one composited layer ----------
+   The five pages paint opaque backgrounds, so the depth wash has to sit above them.
+   soft-light keeps it a light treatment instead of a veil, and pointer-events:none keeps
+   every control clickable. Nothing here depends on the pointer: a pointer-driven gradient
+   would repaint the whole stage on every move, so the moving light is a separate
+   transform-animated element (.p3d-light, created by premium3d.ts) that the GPU can move
+   without repainting. */
+.map132-slider-site:not([data-theme="light"])::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  opacity:.5;
+  mix-blend-mode:soft-light;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='p3dGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23p3dGrain)'/%3E%3C/svg%3E"),
+    radial-gradient(52% 44% at 4% 96%,rgba(126,92,40,.5),transparent 64%),
+    radial-gradient(40% 34% at 96% 78%,rgba(96,120,150,.4),transparent 66%),
+    radial-gradient(130% 110% at 50% 38%,rgba(255,255,255,.1) 46%,rgba(0,0,0,.55) 100%);
+}
+.map132-slider-site > .ms-stage{position:relative;z-index:1}
+/* No position on .ms-header: HomeSliderCinema.css sets .ms-vertical .ms-header{position:sticky}
+   at the same specificity, and this sheet loads last — any position here would silently unstick
+   the header (responsive-layout.spec.ts pins it). The header is a flex item, so its shipped
+   z-index already paints it above the depth wash. */
+
+/* ---------- 3. Moving gold key light: GPU transform, never a repaint, never page overflow ----------
+   The vertical layout sets .map132-slider-site{overflow:visible}, so an oversized absolutely
+   positioned child would extend document.body.scrollWidth (the responsive-layout contract).
+   The light therefore lives inside a fixed, viewport-clipped wrapper. The blend mode sits on
+   the wrapper — a blended child of an isolated/overflowing parent would lose its backdrop — so
+   the whole layer blends into the page exactly like the grain wash does. */
+.map132-slider-site .p3d-light-clip{
+  position:fixed;
+  inset:0;
+  z-index:3;
+  overflow:hidden;
+  pointer-events:none;
+  mix-blend-mode:soft-light;
+}
+.map132-slider-site .p3d-light{
+  position:absolute;
+  left:0;
+  top:0;
+  width:56vmax;
+  height:56vmax;
+  margin:-28vmax 0 0 -28vmax;
+  /* Parked position: the hero is lit from the upper right before the cursor ever moves. */
+  transform:translate3d(76vw,14vh,0);
+  opacity:.38;
+  will-change:transform;
+  background:radial-gradient(closest-side,rgba(255,229,170,.62),rgba(255,214,120,.16) 52%,transparent 76%);
+  transition:opacity .5s ease;
+}
+.map132-slider-site .p3d-light.is-live{opacity:.6}
+/* The locked light palette has no gold wash of its own, so the key light stays out of it. */
+.map132-slider-site[data-theme="light"] .p3d-light-clip{display:none}
+
+/* ---------- 4. 3D tilt cards (JS adds .p3d-tilt / .is-tilting) ---------- */
+.map132-slider-site .p3d-tilt{
+  position:relative;
+  transform:perspective(900px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) translate3d(0,var(--tilt-lift,0px),var(--tilt-z,0px));
+  backface-visibility:hidden;
+  box-shadow:var(--p3d-drop);
+  transition:transform .42s cubic-bezier(.22,.75,.22,1),box-shadow .4s ease,border-color .3s ease;
+}
+.map132-slider-site .p3d-tilt.is-tilting{
+  --tilt-z:30px;
+  --tilt-lift:-4px;
+  border-color:var(--p3d-rim-strong);
+  box-shadow:var(--p3d-drop-hover);
+  will-change:transform;
+  transition-duration:.14s;
+}
+/* specular highlight — stays under the text layers (z-index:auto, painted with the tile sheen) */
+.map132-slider-site .p3d-tilt::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .35s ease;
+  background:radial-gradient(44% 44% at var(--px,50%) var(--py,50%),rgba(255,246,224,.17),transparent 70%);
+  mix-blend-mode:screen;
+}
+.map132-slider-site .p3d-tilt.is-tilting::after{opacity:1}
+.map132-slider-site .ms-service-tile.p3d-tilt::after{
+  background:
+    linear-gradient(135deg,rgba(232,199,122,.13),transparent 48%),
+    radial-gradient(46% 46% at var(--px,50%) var(--py,50%),rgba(255,246,224,.2),transparent 72%);
+}
+/* Service cards keep their ambient accent identity while tilting — the accent is
+   blended with gold instead of being replaced by it. */
+.map132-slider-site :is(.ms-service-tile,.ms-service-detail).p3d-tilt:is(.is-tilting,:focus-visible){
+  border-color:color-mix(in srgb,var(--ms-ambient-accent) 55%,var(--p3d-gold));
+  box-shadow:var(--p3d-drop-hover),0 0 28px color-mix(in srgb,var(--ms-ambient-accent) 26%,transparent);
+}
+
+/* ---------- 5. Scroll reveal (translate/opacity only — never fights the tilt transform) ---------- */
+.map132-slider-site.p3d-ready .p3d-reveal{
+  opacity:0;
+  translate:0 20px;
+  transition:opacity .62s ease var(--p3d-delay,0ms),translate .74s cubic-bezier(.22,.75,.22,1) var(--p3d-delay,0ms);
+}
+.map132-slider-site.p3d-ready .p3d-reveal.p3d-in{
+  opacity:1;
+  translate:0 0;
+}
+
+/* ---------- 6. Frosted glass: header, stage controls, modals ---------- */
+.map132-slider-site:not([data-theme="light"]) .ms-header{
+  background:linear-gradient(180deg,rgba(11,13,18,.94),rgba(8,10,14,.74));
+  backdrop-filter:blur(24px) saturate(140%);
+  border-bottom:1px solid rgba(232,199,122,.26);
+  box-shadow:0 1px 0 rgba(255,255,255,.05),0 22px 44px -30px rgba(0,0,0,.95);
+}
+.map132-slider-site:not([data-theme="light"]) .ms-preview-modal{
+  background:radial-gradient(ellipse at 50% 26%,rgba(36,30,18,.92),rgba(3,4,7,.96) 62%);
+  backdrop-filter:blur(28px) saturate(150%);
+}
+.map132-slider-site:not([data-theme="light"]) .ms-preview-stage{
+  border:1px solid rgba(232,199,122,.42);
+  box-shadow:0 64px 120px -44px rgba(0,0,0,.95),0 0 0 1px rgba(6,8,12,.9),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.map132-slider-site:not([data-theme="light"]) :is(.ms-arrow,.ms-preview-close,.ms-theme-toggle){
+  background:linear-gradient(160deg,rgba(38,44,55,.9),rgba(7,10,15,.92));
+  backdrop-filter:blur(12px);
+  box-shadow:0 10px 24px -10px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.14),0 0 0 1px rgba(6,8,12,.7);
+}
+
+/* ---------- 7. Hero showcase: floating slab with gold bloom (dark theme only) ---------- */
+.map132-slider-site:not([data-theme="light"]) .ms-home-showcase{
+  background:var(--p3d-surface);
+  border-color:rgba(232,199,122,.3);
+  box-shadow:0 44px 90px -34px rgba(0,0,0,.95),0 0 60px -18px rgba(232,199,122,.18),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.map132-slider-site:not([data-theme="light"]) .ms-home-copy h1,
+.map132-slider-site:not([data-theme="light"]) .ms-page-heading h2{
+  text-shadow:0 26px 60px rgba(0,0,0,.65);
+}
+.map132-slider-site:not([data-theme="light"]) :is(.ms-home-copy h1,.ms-page-heading h2) em{
+  background:linear-gradient(176deg,#fbeccb 0%,#e8c77a 48%,#b98a3f 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.map132-slider-site .ms-kicker{letter-spacing:2.6px}
+
+/* ---------- 8. Gold rim + depth consistency across surfaces ---------- */
+.map132-slider-site:not([data-theme="light"]) :is(.ms-service-detail,.ms-review-card,.ms-process-grid article,.ms-studio-extra article,.ms-skills,.ms-studio-brief,.ms-service-includes,.ms-sample-banner,.ms-home-review-invite,.ms-home-review-feed,.ms-contact-panel,.ms-project-frame){
+  border:1px solid var(--p3d-rim);
+  border-radius:16px;
+  box-shadow:0 14px 28px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08);
+}
+/* Panels without their own ambient artwork can take the layered 3D surface. */
+.map132-slider-site:not([data-theme="light"]) :is(.ms-process-grid article,.ms-studio-extra article,.ms-skills,.ms-studio-brief,.ms-service-includes,.ms-sample-banner,.ms-home-review-invite,.ms-home-review-feed,.ms-contact-panel){
+  background:var(--p3d-surface);
+}
+.map132-slider-site:not([data-theme="light"]) .ms-review-card{background:linear-gradient(158deg,rgba(255,255,255,.06),rgba(0,0,0,.28))}
+.map132-slider-site:not([data-theme="light"]) .ms-footer{
+  border-top:1px solid rgba(232,199,122,.24);
+  box-shadow:0 -18px 40px -30px rgba(0,0,0,.9);
+}
+
+/* ---------- 9. Buttons: extruded gold with gloss sweep and a real press ---------- */
+/* Scoped to the dark theme: the light theme keeps its flat #80551f action colour. */
+.map132-slider-site:not([data-theme="light"]) .ms-primary{
+  position:relative;
+  overflow:hidden;
+  border-radius:999px;
+  border-color:rgba(255,239,202,.8);
+  background:linear-gradient(180deg,#f8e6bb 0%,#e8c77a 44%,#c9a057 100%);
+  color:#12100b;
+  box-shadow:0 3px 0 rgba(112,82,32,.72),0 14px 26px -10px rgba(232,199,122,.42),0 10px 24px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.66);
+  text-shadow:0 1px 0 rgba(255,255,255,.3);
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.map132-slider-site:not([data-theme="light"]) .ms-primary::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(104deg,transparent 30%,rgba(255,255,255,.6) 48%,transparent 66%);
+  transform:translateX(-125%);
+  transition:transform .62s ease;
+}
+.map132-slider-site:not([data-theme="light"]) .ms-primary:hover:not(:disabled)::before{transform:translateX(125%)}
+.map132-slider-site:not([data-theme="light"]) .ms-primary:hover:not(:disabled){
+  transform:translateY(-2px);
+  box-shadow:0 5px 0 rgba(112,82,32,.72),0 20px 34px -12px rgba(232,199,122,.5),0 14px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.72);
+  filter:brightness(1.03);
+}
+.map132-slider-site:not([data-theme="light"]) .ms-primary:active:not(:disabled){
+  transform:translateY(2px) scale(.988);
+  box-shadow:0 1px 0 rgba(112,82,32,.7),inset 0 3px 8px rgba(90,63,18,.6),0 4px 10px rgba(0,0,0,.45);
+}
+.map132-slider-site .ms-text-button,
+.map132-slider-site .ms-nav button:not(.ms-workspace),
+.map132-slider-site .ms-nav a,
+.map132-slider-site .ms-pagination button,
+.map132-slider-site .ms-review-tabs button,
+.map132-slider-site .work-category-tab{
+  transition:transform .2s ease,color .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.map132-slider-site .ms-text-button:hover,
+.map132-slider-site .ms-nav button:hover:not(.ms-workspace),
+.map132-slider-site .ms-nav a:hover,
+.map132-slider-site .ms-pagination button:hover,
+.map132-slider-site .ms-review-tabs button:hover,
+.map132-slider-site .work-category-tab:hover{
+  transform:translateY(-1px);
+  box-shadow:0 8px 18px -10px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+/* ---------- 10. Recessed form controls ---------- */
+.map132-slider-site:not([data-theme="light"]) :is(.ms-film-enquiry,.ms-contact-panel) :is(input,select,textarea){
+  background:linear-gradient(180deg,rgba(3,5,9,.86),rgba(11,15,22,.8));
+  border-color:rgba(232,199,122,.26);
+  box-shadow:inset 0 2px 7px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+.map132-slider-site:not([data-theme="light"]) :is(.ms-film-enquiry,.ms-contact-panel) :is(input,select,textarea):focus{
+  border-color:rgba(245,220,167,.8);
+  box-shadow:inset 0 2px 7px rgba(0,0,0,.7),0 0 0 3px rgba(232,199,122,.14),0 0 22px -6px rgba(232,199,122,.4);
+}
+
+/* ---------- 11. Light theme: keep the depth, drop the dark glass ---------- */
+.map132-slider-site[data-theme="light"] .p3d-tilt{--p3d-drop:0 12px 24px -16px rgba(48,36,14,.4);--p3d-drop-hover:0 26px 44px -22px rgba(48,36,14,.45),0 8px 18px -12px rgba(232,199,122,.4)}
+
+/* ---------- 12. Motion sensitivity ---------- */
+@media (prefers-reduced-motion:reduce){
+  .map132-slider-site .p3d-tilt,
+  .map132-slider-site .p3d-tilt.is-tilting{transform:none;transition:box-shadow .3s ease,border-color .3s ease;will-change:auto}
+  .map132-slider-site .p3d-tilt::after,.map132-slider-site .p3d-tilt.is-tilting::after{opacity:0}
+  .map132-slider-site.p3d-ready .p3d-reveal{opacity:1;translate:none;transition:none}
+  .map132-slider-site .p3d-light-clip{display:none}
+  .map132-slider-site .ms-primary::before{display:none}
+  .map132-slider-site .ms-primary:hover:not(:disabled),
+  .map132-slider-site .ms-primary:active:not(:disabled),
+  .map132-slider-site .ms-text-button:hover,
+  .map132-slider-site .ms-nav button:hover:not(.ms-workspace),
+  .map132-slider-site .ms-nav a:hover{transform:none}
+}
+
+/* ---------- 13. Desktop navigation: premium gold capsules (replaces the underline-only look) ----------
+   HomeSliderCinema.css section 4 ("Calm Desktop Navigation") strips the header buttons to
+   borderless text with a scaleX gold underline, using !important. This layer loads last, so
+   the same selector + !important restores the capsule rim, fill and depth that the rest of the
+   design system uses. Mobile (<=760px) keeps its existing compact nav untouched. */
+@media (min-width:761px){
+  html .map132-slider-site .ms-header .ms-nav button{
+    border:1px solid var(--p3d-rim) !important;
+    border-radius:999px !important;
+    background:linear-gradient(152deg,rgba(255,255,255,.055),rgba(255,255,255,.012)) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 10px 20px -16px rgba(0,0,0,.95) !important;
+    padding:9px 12px !important;
+    letter-spacing:.4px;
+    transition:color .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease,transform .2s ease;
+  }
+  /* the editorial underline is retired */
+  html .map132-slider-site .ms-header .ms-nav button::after{content:none !important;display:none !important}
+  html .map132-slider-site .ms-header .ms-nav button:hover:not(.active){
+    border-color:var(--p3d-rim-strong) !important;
+    background:linear-gradient(152deg,rgba(232,199,122,.16),rgba(232,199,122,.05)) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 24px -14px rgba(0,0,0,.95),0 0 20px -8px rgba(232,199,122,.4) !important;
+    transform:translateY(-1px);
+  }
+  html .map132-slider-site .ms-header .ms-nav button.active{
+    border-color:var(--p3d-rim-strong) !important;
+    background:linear-gradient(112deg,rgba(232,199,122,.26),rgba(232,199,122,.07)) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 26px -14px rgba(0,0,0,.95),0 0 22px -8px rgba(232,199,122,.5) !important;
+    color:var(--p3d-gold-text) !important;
+  }
+  html .map132-slider-site .ms-header .ms-nav button.active:hover{transform:none}
+  /* Workspace pill follows the same capsule language (Cinema never touched anchors) */
+  .map132-slider-site .ms-header .ms-nav a{
+    border:1px solid var(--p3d-rim);
+    border-radius:999px;
+    padding:9px 13px;
+    background:linear-gradient(152deg,rgba(232,199,122,.1),rgba(232,199,122,.03));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 10px 20px -16px rgba(0,0,0,.95);
+  }
+  .map132-slider-site .ms-header .ms-nav a:hover{
+    border-color:var(--p3d-rim-strong);
+    transform:translateY(-1px);
+  }
+}
+/* light mode keeps its own brown rim tokens so contrast never drops below the locked palette */
+@media (min-width:761px){
+  .map132-slider-site[data-theme="light"] .ms-header .ms-nav button{
+    border-color:rgba(128,85,31,.42) !important;
+    background:linear-gradient(152deg,rgba(255,255,255,.72),rgba(246,238,220,.5)) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 18px -16px rgba(70,48,16,.6) !important;
+  }
+  .map132-slider-site[data-theme="light"] .ms-header .ms-nav button:hover:not(.active),
+  .map132-slider-site[data-theme="light"] .ms-header .ms-nav button.active{
+    border-color:rgba(128,85,31,.7) !important;
+    background:linear-gradient(112deg,rgba(232,199,122,.3),rgba(246,238,220,.65)) !important;
+  }
+}
+
+/* ---------- 14. Secondary buttons: capsule response instead of a hover underline ---------- */
+.map132-slider-site .ms-text-button{
+  text-decoration:none;
+  border:1px solid var(--p3d-rim-soft,var(--ms-premium-rim-soft,rgba(232,199,122,.18)));
+  border-radius:999px;
+  padding:9px 14px;
+  background:linear-gradient(152deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  transition:color .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+.map132-slider-site .ms-text-button:hover{
+  text-decoration:none;
+  border-color:var(--p3d-rim-strong);
+  background:linear-gradient(152deg,rgba(232,199,122,.16),rgba(232,199,122,.05));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 22px -14px rgba(0,0,0,.95),0 0 18px -8px rgba(232,199,122,.4);
+  transform:translateY(-1px);
+}
+.map132-slider-site[data-theme="light"] .ms-text-button{
+  border-color:rgba(128,85,31,.4);
+  background:linear-gradient(152deg,rgba(255,255,255,.75),rgba(246,238,220,.5));
+}
+.map132-slider-site[data-theme="light"] .ms-text-button:hover{
+  border-color:rgba(128,85,31,.72);
+  background:linear-gradient(112deg,rgba(232,199,122,.28),rgba(246,238,220,.6));
+}
+
+/* ---------- 15. Touch and low-power devices: same look, less GPU cost ----------
+   The audience is mobile-first (Android), where a full-stage mix-blend layer and three
+   stacked backdrop-filter surfaces cost real scroll frames. Below 761px / on coarse
+   pointers the depth is rebuilt from plain gradients (no blend, no noise bitmap) so the
+   stage stays dark and dimensional without the compositing tax. */
+@media (max-width:760px),(pointer:coarse){
+  .map132-slider-site:not([data-theme="light"])::after{
+    opacity:1;
+    mix-blend-mode:normal;
+    background-image:
+      radial-gradient(120% 66% at 50% 0%,transparent 58%,rgba(0,0,0,.3) 100%),
+      radial-gradient(96% 60% at 50% 100%,rgba(0,0,0,.34),transparent 60%),
+      radial-gradient(64% 44% at 96% 6%,rgba(232,199,122,.1),transparent 62%);
+  }
+  .map132-slider-site .p3d-light-clip{display:none}
+  .map132-slider-site:not([data-theme="light"]) .ms-header{backdrop-filter:blur(14px);box-shadow:0 14px 30px -28px rgba(0,0,0,.9)}
+  .map132-slider-site:not([data-theme="light"]) .ms-preview-modal{backdrop-filter:blur(16px)}
+  .map132-slider-site:not([data-theme="light"]) :is(.ms-arrow,.ms-preview-close,.ms-theme-toggle){backdrop-filter:none}
+  .map132-slider-site:not([data-theme="light"]) .ms-home-showcase{box-shadow:0 26px 52px -34px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.1)}
+  .map132-slider-site.p3d-ready .p3d-reveal{translate:0 14px;transition-duration:.42s,.5s}
+}
+/* Slow-update displays (e-ink / battery saver): drop blur entirely, keep the rims. */
+@media (update:slow){
+  .map132-slider-site .p3d-light-clip{display:none}
+  .map132-slider-site .ms-header,
+  .map132-slider-site .ms-preview-modal,
+  .map132-slider-site :is(.ms-arrow,.ms-preview-close,.ms-theme-toggle){backdrop-filter:none}
+}
+
+/* ---------- 16. Page-level premium polish (Portfolio / Services / Studio / Contact) ---------- */
+/* Portfolio: the frame lifts, the artwork pushes in, the category chip turns to gold. */
+.map132-slider-site .ms-project-frame :is(img,video,.ms-project-media){transition:transform .55s cubic-bezier(.22,.75,.22,1),filter .4s ease}
+.map132-slider-site .ms-project-card:hover .ms-project-frame,
+.map132-slider-site .ms-project-card:focus-within .ms-project-frame{
+  border-color:var(--p3d-rim-strong);
+  box-shadow:0 30px 54px -26px rgba(0,0,0,.95),0 0 26px -10px rgba(232,199,122,.34),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.map132-slider-site .ms-project-card:hover .ms-project-frame :is(img,video){transform:scale(1.05);filter:brightness(1.06)}
+.map132-slider-site .ms-project-frame>span{
+  border:1px solid rgba(232,199,122,.34);
+  border-radius:999px;
+  padding:5px 9px;
+  background:linear-gradient(150deg,rgba(16,20,27,.94),rgba(6,8,12,.88));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+  letter-spacing:1.1px;
+}
+.map132-slider-site .ms-project-card h3{transition:color .25s ease}
+.map132-slider-site .ms-project-card:hover h3{color:var(--p3d-gold-text)}
+/* Services: the artwork card zooms and the title takes the gold. */
+.map132-slider-site .ms-service-detail-image{transition:transform .6s cubic-bezier(.22,.75,.22,1),filter .4s ease}
+.map132-slider-site .ms-service-detail:hover .ms-service-detail-image,
+.map132-slider-site .ms-service-detail:focus-visible .ms-service-detail-image{transform:scale(1.06);filter:brightness(1.08)}
+.map132-slider-site .ms-service-detail h3{transition:color .25s ease}
+.map132-slider-site .ms-service-detail:hover h3{color:var(--p3d-gold-text-strong)}
+/* Studio: tools become gold capsules. */
+.map132-slider-site:not([data-theme="light"]) .ms-skill-list span{
+  border:1px solid var(--p3d-rim);
+  border-radius:999px;
+  padding:8px 12px;
+  background:linear-gradient(150deg,rgba(232,199,122,.12),rgba(255,255,255,.02));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+  color:#ddd6c9;
+  letter-spacing:.4px;
+  transition:transform .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease;
+}
+.map132-slider-site:not([data-theme="light"]) .ms-skill-list span:hover{
+  border-color:var(--p3d-rim-strong);
+  color:var(--p3d-gold-hi);
+  transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 20px -14px rgba(0,0,0,.95);
+}
+/* Pagination: pills read as controls, disabled states stay quiet. */
+.map132-slider-site .ms-work-pagination button:not(:disabled):hover{
+  border-color:var(--p3d-rim-strong);
+  background:linear-gradient(150deg,rgba(232,199,122,.16),rgba(232,199,122,.05));
+  box-shadow:0 10px 22px -14px rgba(0,0,0,.95),0 0 18px -8px rgba(232,199,122,.4),inset 0 1px 0 rgba(255,255,255,.16);
+  transform:translateY(-1px);
+}
+.map132-slider-site .ms-work-pagination button:disabled{opacity:.42;box-shadow:none;transform:none}
+/* Contact: the sent-state seal gets the same gold bloom as the rest of the system. */
+.map132-slider-site:not([data-theme="light"]) .ms-enquiry-success-icon{
+  border-color:rgba(245,220,167,.6);
+  background:radial-gradient(circle at 40% 30%,rgba(232,199,122,.3),rgba(232,199,122,.08));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 0 26px -8px rgba(232,199,122,.55);
+}
+@media (prefers-reduced-motion:reduce){
+  .map132-slider-site .ms-project-frame :is(img,video,.ms-project-media),
+  .map132-slider-site .ms-service-detail-image,
+  .map132-slider-site .ms-skill-list span,
+  .map132-slider-site .ms-project-card h3,
+  .map132-slider-site .ms-service-detail h3{transition:none}
+  .map132-slider-site .ms-project-card:hover .ms-project-frame :is(img,video),
+  .map132-slider-site .ms-service-detail:hover .ms-service-detail-image{transform:none}
+}
+
+/* ---------- 17. Light palette lock: gold must stay readable on paper ----------
+   Loaded last on purpose: section 16 adds hover states with dark-theme golds, and a rule
+   placed earlier would lose the cascade. The locked light theme (#f5f2eb paper, #fffdf8
+   cards, --ms-gold:#80551f) cannot carry #e8c77a / #f5dca7 text: that is 1.6:1 on a card and
+   1.06:1 on the filled active-nav capsule. The locked light golds give 5.11:1 / 6.38:1
+   (#80551f) and 7.49:1 / 9.51:1 (#5f3f14). Re-declaring the layer's own tokens keeps a single
+   source of truth, so no individual rule needs a light twin. */
+.map132-slider-site[data-theme="light"]{
+  --p3d-gold:var(--ms-gold);
+  --p3d-gold-hi:#5f3f14;
+  --p3d-gold-text:#80551f;
+  --p3d-gold-text-strong:#5f3f14;
+  --p3d-rim:rgba(128,85,31,.34);
+  --p3d-rim-strong:rgba(128,85,31,.62);
+  --p3d-rim-soft:rgba(128,85,31,.2);
+}
+/* A white specular screen-blend disappears on ivory, so the tilt highlight becomes a warm
+   gold multiply tint — same directional cue, actually visible on paper. */
+/* Literals with an html prefix on purpose: (0,5,2) cannot be outranked by the dark rule at
+   (0,4,2), and no inherited custom property is involved. #704719 / #80551f are the accents the
+   locked light sheet already uses for nav active/hover, so nothing new is invented here. */
+html .map132-slider-site[data-theme="light"] .ms-header .ms-nav button.active{color:#704719 !important}
+html .map132-slider-site[data-theme="light"] .ms-project-card:hover h3{color:#80551f !important}
+html .map132-slider-site[data-theme="light"] .ms-service-detail:hover h3{color:#704719 !important}
+.map132-slider-site[data-theme="light"] .p3d-tilt::after{
+  background:radial-gradient(44% 44% at var(--px,50%) var(--py,50%),rgba(128,85,31,.14),transparent 70%);
+  mix-blend-mode:multiply;
+}
+.map132-slider-site[data-theme="light"] .ms-service-tile.p3d-tilt::after{
+  background:
+    linear-gradient(135deg,rgba(128,85,31,.1),transparent 48%),
+    radial-gradient(46% 46% at var(--px,50%) var(--py,50%),rgba(128,85,31,.12),transparent 72%);
+}
+/* brightness(1.08) is a dark-room cue; on white cards it just washes the artwork out. */
+.map132-slider-site[data-theme="light"] .ms-project-card:hover .ms-project-frame :is(img,video,.ms-project-media),
+.map132-slider-site[data-theme="light"] .ms-service-detail:hover .ms-service-detail-image,
+.map132-slider-site[data-theme="light"] .ms-service-detail-image:focus-visible{filter:none}

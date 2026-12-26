@@ -18,5 +18,21 @@ const nonBlockingStyles = {
 export default defineConfig({
   server: { allowedHosts: true },
   plugins: [react(), nonBlockingStyles],
-  build: { outDir: 'dist' },
+  build: {
+    outDir: 'dist',
+    // The worker serves /assets/* with immutable caching, so splitting the stable
+    // runtime out of the app chunk means a content change only re-downloads the app.
+    chunkSizeWarningLimit: 760,
+    reportCompressedSize: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react-vendor';
+          if (id.includes('lucide-react')) return 'icons';
+          return 'vendor';
+        },
+      },
+    },
+  },
 });
