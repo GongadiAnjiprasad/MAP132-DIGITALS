@@ -45,3 +45,34 @@ test('vertical sections carry ghost numerals and clip decorative bleed', () => {
   assert.match(sliderTsx, /<MarqueeStrip \/>/);
   assert.match(sliderTsx, /<MarqueeStrip reverse \/>/);
 });
+
+/* ---------- light-theme corrections for the merged pack ---------- */
+test('the light text-contrast blanket exempts the decorative ghost numerals', () => {
+  // HomeSliderLightPremium.css forces color:#303741 !important onto every text element inside
+  // .ms-page. Every :not() argument counts toward specificity, so that rule is (0,6,1) and beats
+  // the ghost's own light twin - without the exemption, 300px numerals burn in as opaque charcoal.
+  const lightCss = readFileSync(new URL('../src/HomeSliderLightPremium.css', import.meta.url), 'utf8');
+  const blanket = lightCss.match(/\[data-theme="light"\] \.ms-page :is\(\s*h1[^)]*\)([^{]*)\{/);
+  assert.ok(blanket, 'the blanket light contrast rule moved; re-check the ghost numerals');
+  assert.ok(blanket[1].includes(':not(.ms-ghost)'), 'the light contrast rule claims .ms-ghost again');
+  assert.ok(lightCss.includes('color:#303741 !important'), 'the blanket rule it must beat is gone');
+
+  const cinema = readFileSync(new URL('../src/HomeSliderCinema.css', import.meta.url), 'utf8');
+  const lightGhost = cinema.match(/\[data-theme="light"\] \.ms-page > \.ms-ghost \{([^}]*)\}/);
+  assert.ok(lightGhost, 'the light ghost rule must stay a direct-child selector at (0,4,0)+');
+  assert.match(lightGhost[1], /color: rgba\(154, 107, 44, \.06\)/);
+});
+
+test('gold dust stays out of the locked light palette and parks its loop', () => {
+  const cinema = readFileSync(new URL('../src/HomeSliderCinema.css', import.meta.url), 'utf8');
+  assert.match(
+    cinema,
+    /\[data-theme="light"\] \.ms-page > \.ms-gold-dust \{\s*display: none;\s*\}/,
+    'the dust canvas must be gone on paper, not merely faint',
+  );
+  assert.match(goldDust, /site\?\.dataset\.theme === 'light'/, 'the loop must be gated by theme');
+  assert.match(goldDust, /heroVisible && !document\.hidden && !isLight\(\)/);
+  assert.match(goldDust, /new MutationObserver/, 'a theme toggle must restart or park the loop');
+  assert.match(goldDust, /attributeFilter: \['data-theme'\]/);
+  assert.match(goldDust, /themeObserver\?\.disconnect\(\)/, 'the observer must not leak');
+});
