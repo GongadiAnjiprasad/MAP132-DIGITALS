@@ -1,57 +1,51 @@
-TARGET: https://map132-digitals.anji-gongadi.workers.dev/
-MOBILE PERFORMANCE SCORE: 40/100
-FCP: 3.2 s (score 0.42)
-LCP: 7.2 s (score 0.05)
-TBT: 1,680 ms (score 0.11)
-CLS: 0.093 (score 0.91)
-Speed Index: 3.8 s (score 0.83)
-TTI: 7.7 s (score 0.45)
+TARGET: https://map132-digitals-preview.anji-gongadi.workers.dev/__map132_site_preview__/
+MOBILE PERFORMANCE SCORE: 73/100
+FCP: 3.1 s (score 0.45)
+LCP: 4.8 s (score 0.31)
+TBT: 220 ms (score 0.87)
+CLS: 0 (score 1)
+Speed Index: 3.1 s (score 0.93)
+TTI: 4.8 s (score 0.78)
 
 == Failing audits (score < 0.9) ==
-[0.42] first-contentful-paint: 3.2 s
-[0.05] largest-contentful-paint: 7.2 s
-[0.11] total-blocking-time: 1,680 ms
-[0.83] speed-index: 3.8 s
-[0] cache-insight: Est savings of 56 KiB
-[0] image-delivery-insight: Est savings of 768 KiB
-[0.45] interactive: 7.7 s
-[0] max-potential-fid: 1,320 ms
-[0] uses-responsive-images: Est savings of 355 KiB
-[0.5] offscreen-images: Est savings of 61 KiB
-[0] unused-css-rules: Est savings of 58 KiB
-[0] unused-javascript: Est savings of 28 KiB
-[0] modern-image-formats: Est savings of 381 KiB
-[0] prioritize-lcp-image: Est savings of 2,440 ms
-[0.5] total-byte-weight: Total size was 29,651 KiB
-[0] bootup-time: 2.8 s
-[0] mainthread-work-breakdown: 10.2 s
-[0] largest-contentful-paint-element: 7,220 ms
+[0.45] first-contentful-paint: 3.1 s
+[0.31] largest-contentful-paint: 4.8 s
+[0.87] total-blocking-time: 220 ms
+[0.5] image-delivery-insight: Est savings of 229 KiB
+[0.78] interactive: 4.8 s
+[0.66] max-potential-fid: 200 ms
+[0] uses-responsive-images: Est savings of 89 KiB
+[0] offscreen-images: Est savings of 56 KiB
+[0] unused-css-rules: Est savings of 33 KiB
+[0] unused-javascript: Est savings of 29 KiB
+[0] mainthread-work-breakdown: 2.9 s
+[0] largest-contentful-paint-element: 4,760 ms
 
 == Unused CSS rules (top 60 by wasted bytes) ==
 total wasted CSS: 0 KiB across 0 rules
 
 == Unused JavaScript (top 15) ==
-wasted 28KiB of 69KiB p132-digitals.anji-gongadi.workers.dev/assets/react-vendor-CI6SGl1L.js
+wasted 29KiB of 69KiB itals-preview.anji-gongadi.workers.dev/assets/react-vendor-CI6SGl1L.js
 
 == Requests (largest first, top 20) ==
-28353KB Media       https://map132-digitals.anji-gongadi.workers.dev/api/portfolio/video/1JuptcLjoVDy6vnjtVmg9IkKPk8x2ry
-111KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/brand-ad-film-02.jpg
-97KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/brand-promotion.jpg
-87KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/saree-tips.jpg
-85KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/motion-graphics-reel.jpg
-78KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/mouunam-song-01.jpg
-77KB Stylesheet  https://map132-digitals.anji-gongadi.workers.dev/assets/index-BCRiw1If.css
-75KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/featured-reel.jpg
-70KB Script      https://map132-digitals.anji-gongadi.workers.dev/assets/react-vendor-CI6SGl1L.js
-69KB Image       https://map132-digitals.anji-gongadi.workers.dev/api/portfolio/poster/1JuptcLjoVDy6vnjtVmg9IkKPk8x2r
-66KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/magadheera-recreate.jpg
-56KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/magadheera-recreate-2.jpg
-44KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/cinematic-cut-01.jpg
-43KB Image       https://map132-digitals.anji-gongadi.workers.dev/posters/instagram-reel-01.jpg
+70KB Script      https://map132-digitals-preview.anji-gongadi.workers.dev/assets/react-vendor-CI6SGl1L.js
+42KB Image       https://map132-digitals-preview.anji-gongadi.workers.dev/posters/brand-ad-film-02.webp
+40KB Stylesheet  https://map132-digitals-preview.anji-gongadi.workers.dev/assets/index-CZSmbcry.css
+37KB Image       https://map132-digitals-preview.anji-gongadi.workers.dev/posters/brand-promotion.webp
 36KB Font        https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K6z9mXg.woff2
+29KB Image       https://map132-digitals-preview.anji-gongadi.workers.dev/posters/saree-tips.webp
+28KB Image       https://map132-digitals-preview.anji-gongadi.workers.dev/posters/motion-graphics-reel.webp
+26KB Image       https://map132-digitals-preview.anji-gongadi.workers.dev/posters/mouunam-song-01.webp
 25KB Image       https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=360&q=55
 23KB Font        https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggexSvfedN4.woff2
 23KB Image       https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=360&q=55
-23KB Script      https://map132-digitals.anji-gongadi.workers.dev/assets/index-B7iCeUyf.js
+22KB Script      https://map132-digitals-preview.anji-gongadi.workers.dev/assets/index-Bvsq6idZ.js
+21KB Image       https://map132-digitals-preview.anji-gongadi.workers.dev/posters/magadheera-recreate.webp
+20KB Image       https://map132-digitals-preview.anji-gongadi.workers.dev/posters/featured-reel.webp
 19KB Image       https://images.unsplash.com/photo-1773525912456-055680154d9f?auto=format&fit=crop&w=320&q=48
-TOTAL top20: 29468KB | requests: 47
+18KB Image       https://map132-digitals-preview.anji-gongadi.workers.dev/posters/magadheera-recreate-2.webp
+17KB Font        https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu6-K6z9mXgjU0.woff2
+17KB Image       https://images.unsplash.com/photo-1764664035163-f8f29058e557?auto=format&fit=crop&w=320&q=48
+17KB Image       https://images.unsplash.com/photo-1781127445209-f02336fa36a0?auto=format&fit=crop&w=640&q=60
+16KB Other       https://map132-digitals-preview.anji-gongadi.workers.dev/favicon.ico
+TOTAL top20: 556KB | requests: 43
