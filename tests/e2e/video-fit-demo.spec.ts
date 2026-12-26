@@ -11,6 +11,11 @@ test('Portfolio video-fit demo plays local landscape and portrait clips without 
   const landscape = videos.nth(0);
   const portrait = videos.nth(1);
   for (const video of [landscape, portrait]) {
+    // Card media src is deferred until the first tap/click (mobile data saving:
+    // no video bytes on page load). Simulate that tap, wait for the src to
+    // attach, then force a metadata load to measure the intrinsic size.
+    await video.evaluate((element: HTMLVideoElement) => { element.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    await expect.poll(() => video.evaluate(element => element.getAttribute('src') || '')).toBeTruthy();
     await video.evaluate((element: HTMLVideoElement) => { element.preload = 'auto'; element.load(); });
     await expect.poll(() => video.evaluate(element => element.videoWidth > 0)).toBeTruthy();
   }
