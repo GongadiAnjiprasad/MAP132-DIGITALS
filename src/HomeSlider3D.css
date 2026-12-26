@@ -38,7 +38,10 @@
     radial-gradient(130% 110% at 50% 38%,rgba(255,255,255,.1) 46%,rgba(0,0,0,.55) 100%);
 }
 .map132-slider-site > .ms-stage{position:relative;z-index:1}
-.map132-slider-site .ms-header{position:relative}
+/* No position on .ms-header: HomeSliderCinema.css sets .ms-vertical .ms-header{position:sticky}
+   at the same specificity, and this sheet loads last — any position here would silently unstick
+   the header (responsive-layout.spec.ts pins it). The header is a flex item, so its shipped
+   z-index already paints it above the depth wash. */
 
 /* ---------- 3. Moving gold key light: GPU transform, never a repaint, never page overflow ----------
    The vertical layout sets .map132-slider-site{overflow:visible}, so an oversized absolutely

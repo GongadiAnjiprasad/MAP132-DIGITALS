@@ -91,10 +91,12 @@ test('the premium layer never widens the page on phones', async ({ page }) => {
 
 test('home content is reachable and revealed on a touch device', async ({ page }) => {
   await page.goto('/');
-  const heading = page.locator('.ms-home-page .ms-page-heading').first();
-  await expect(heading).toBeVisible();
-  await expect(heading).toHaveClass(/p3d-in/);
-  await expect.poll(() => heading.evaluate(element => Number(getComputedStyle(element).opacity))).toBe(1);
+  const intro = page.locator('.ms-home-page .ms-intro').first();
+  await expect(intro).toBeVisible();
+  await intro.scrollIntoViewIfNeeded();
+  await expect(intro).toHaveClass(/p3d-reveal/, 'the reveal layer still marks home content');
+  await expect(intro).toHaveClass(/p3d-in/, 'content above the fold is revealed on load');
+  await expect.poll(() => intro.evaluate(element => Number(getComputedStyle(element).opacity))).toBe(1);
 
   await page.getByRole('button', { name: 'Portfolio', exact: true }).click();
   await expect(page.locator('.ms-work-page')).toBeVisible();

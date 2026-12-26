@@ -18,6 +18,8 @@ test('dark stage keeps a fully dark base while the depth layer sits on top', asy
     const light = element.querySelector<HTMLElement>('.p3d-light');
     return {
       base: root.backgroundColor,
+      baseToken: root.getPropertyValue('--ms-bg').trim(),
+      stageGradient: root.backgroundImage,
       abovePointerEvents: above.pointerEvents,
       aboveBlend: above.mixBlendMode,
       aboveGrain: above.backgroundImage.includes('svg+xml'),
@@ -32,7 +34,11 @@ test('dark stage keeps a fully dark base while the depth layer sits on top', asy
       lightParked: light ? light.style.transform || getComputedStyle(light).transform : 'none',
     };
   });
-  expect(depth.base).toBe('rgb(9, 11, 16)');
+  // The site paints its dark base through the background shorthand, so backgroundColor is
+  // transparent by design; the dark stops are what must never turn light.
+  expect(depth.baseToken).toBe('#090b10');
+  expect(depth.stageGradient).toContain('radial-gradient');
+  expect(depth.stageGradient).toContain('rgb(9, 11, 16)');
   expect(depth.abovePointerEvents).toBe('none');
   expect(depth.aboveBlend).toBe('soft-light');
   expect(depth.aboveGrain).toBe(true);
@@ -131,18 +137,15 @@ test('revealed content actually appears on scroll, at every viewport', async ({ 
         )
         .toEqual({ total: expect.any(Number), stuck: 0 });
 
-    await settled('.ms-home-page');
-
     // Everything visible without scrolling must already be revealed on load.
-    const inView = await page.evaluate(() =>
+    await expect.poll(() => page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('.ms-home-page .p3d-reveal')]
         .filter(element => {
           const rect = element.getBoundingClientRect();
           return rect.top < window.innerHeight * 0.8 && rect.bottom > 0 && rect.width > 0;
         })
         .every(element => element.classList.contains('p3d-in') && getComputedStyle(element).opacity === '1')
-    );
-    expect(inView).toBe(true);
+    )).toBe(true);
 
     // Walk the whole document so every block passes through the viewport.
     await page.evaluate(async () => {

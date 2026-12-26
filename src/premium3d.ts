@@ -261,7 +261,10 @@ class Premium3DSite {
       if (typeof IntersectionObserver === 'undefined') return;
       this.revealObserver = new IntersectionObserver(entries => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
+          // bottom < 0 means the block is already scrolled past. That happens when cards
+          // mount after the visitor has moved down the page: they were never observed as
+          // intersecting, so without this they would stay invisible forever.
+          if (!entry.isIntersecting && entry.boundingClientRect.bottom >= 0) continue;
           const target = entry.target as HTMLElement;
           this.revealed.add(target);
           this.markRevealed(target);

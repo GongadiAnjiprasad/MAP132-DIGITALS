@@ -10,7 +10,23 @@ const shell = read('../src/App.tsx');
 const main = read('../src/main.tsx');
 const viteConfig = read('../vite.config.ts');
 
+/* Strip comments first: prose in this sheet quotes real selectors, and a naive scan of the
+   raw text would report rules that do not exist. */
+const rules = () => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+
 /* ---------- wiring ---------- */
+
+test('the depth layer never overrides a shipped position declaration', () => {
+  // Regression: .map132-slider-site .ms-header{position:relative} sat in this sheet, tied the
+  // specificity of HomeSliderCinema.css .ms-vertical .ms-header{position:sticky} and won
+  // because it loads last - the sticky header pin in responsive-layout.spec.ts failed.
+  for (const [, selector, body] of rules()) {
+    if (!/(^|[;\s])position:/.test(body)) continue;
+    if (!/\.ms-header($|[\s,>])/.test(selector.replace(/\s+/g, ' ').trim())) continue;
+    assert.fail(`${selector.trim()} sets a position on the header and can unstick it`);
+  }
+  assert.ok(rules().length > 40, 'the rule scanner is actually reading the sheet');
+});
 
 test('the premium 3D layer boots from the shell, not the slider bundle', () => {
   assert.match(main, /initPremium3D/, 'main.tsx starts the layer');
@@ -100,6 +116,7 @@ test('reveals are driven by the viewport, not by a scroller that does not exist'
   // layout scrolls the DOCUMENT — so below-the-fold content stayed frozen at opacity 0.
   assert.match(js, /new IntersectionObserver/, 'reveal uses IntersectionObserver');
   assert.match(js, /threshold: 0,/, 'reveal triggers on first intersection');
+  assert.match(js, /!entry\.isIntersecting && entry\.boundingClientRect\.bottom >= 0/, 'content already scrolled past is revealed, not left hidden');
   assert.match(js, /rootMargin: '0px 0px -6% 0px'/, 'the rise still starts just inside the viewport');
   // A percentage threshold is measured against the target, which would permanently hide any
   // block taller than the viewport.
@@ -131,11 +148,8 @@ test('theme-pinned geometry is never overridden by the depth layer', () => {
   // (desktop) in the locked light palette, and an unscoped border-radius in the depth layer
   // broke all five viewports. Any radius rule that touches a pinned surface must exclude
   // [data-theme="light"].
-  const block = /([^{}]+)\{([^{}]*)\}/g;
-  let match;
   let checked = 0;
-  while ((match = block.exec(css)) !== null) {
-    const [, selector, body] = match;
+  for (const [, selector, body] of rules()) {
     if (!body.includes('border-radius')) continue;
     if (!/\.ms-(service-tile|service-detail|home-showcase|primary)\b/.test(selector)) continue;
     assert.ok(selector.includes(':not([data-theme="light"])'), `${selector.trim()} restyles a theme-pinned surface without excluding the light palette`);
