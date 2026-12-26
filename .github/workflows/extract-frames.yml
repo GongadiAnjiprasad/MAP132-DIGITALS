@@ -14,14 +14,11 @@ jobs:
       - name: Download videos and extract frames
         run: |
           set -u
-          pip install -q gdown
+          pip install -q "gdown>=5"
           mkdir -p frames
           REPORT=frames/REPORT.txt
           : > "$REPORT"
           log(){ echo "$*" | tee -a "$REPORT"; }
-          FOLDER=1ea66mh-PrFUl-YgZJLXFPLUvWDBcT3f7
-          RK=$(curl -sL -A "Mozilla/5.0" "https://drive.google.com/drive/folders/$FOLDER" | grep -oE '"resourcekey":"[^"]+"' | head -1 | sed 's/.*:"//;s/"//' || true)
-          log "resourcekey: ${RK:-none}"
           declare -A VIDEOS=(
             [magadheera-recreate-2]=1XuMy3ptXNMaeH3f9B5YtWa2PqOGGlvEx
             [magadheera-recreate]=1JuptcLjoVDy6vnjtVmg9IkKPk8x2ryxW
@@ -34,24 +31,32 @@ jobs:
             [mouunam-song-01]=1U8mRpyy-UuNpxkmVrnaDzD8L_i5Cpca5
             [cinematic-cut-01]=1_cyhigMZm4RLioYp3_VA_ud4OuW25M6Z
           )
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
           probe(){ ffprobe -v error -show_entries format=duration -of csv=p=0 "/tmp/v.mp4" 2>/dev/null || true; }
+          try_download(){
+            local id=$1
+            rm -f /tmp/v.mp4
+            gdown "$id" -O /tmp/v.mp4 2>&1 | tail -3 | tee -a "$REPORT" || true
+            [ -n "$(probe)" ] && return 0
+            curl -sL -c /tmp/ck.txt -A "$UA" "https://drive.google.com/uc?export=download&id=$id&confirm=t" -o /tmp/v.mp4
+            [ -n "$(probe)" ] && return 0
+            if file /tmp/v.mp4 | grep -qi html; then
+              local action data
+              action=$(grep -oE 'action="[^"]+"' /tmp/v.mp4 | head -1 | sed 's/action="//;s/"$//')
+              data=$(grep -oE '<input[^>]*>' /tmp/v.mp4 | sed -n 's/.*name="\([^"]*\)".*value="\([^"]*\)".*/\1=\2/p' | paste -sd& -)
+              log "  confirm form action=$action data=$data"
+              if [ -n "$action" ]; then
+                curl -sL -b /tmp/ck.txt -A "$UA" -e "https://drive.google.com/" --data "$data" "$action" -o /tmp/v.mp4
+              fi
+            fi
+            [ -n "$(probe)" ]
+          }
           for slug in "${!VIDEOS[@]}"; do
             id="${VIDEOS[$slug]}"
             mkdir -p "frames/$slug"
-            rm -f /tmp/v.mp4
             log "== $slug $id"
-            gdown --id "$id" -O /tmp/v.mp4 2>&1 | tail -2 | tee -a "$REPORT" || true
-            dur=$(probe)
-            if [ -z "$dur" ] && [ -n "$RK" ]; then
-              curl -sL -A "Mozilla/5.0" "https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t&resourcekey=$RK" -o /tmp/v.mp4
-              dur=$(probe)
-              log "  usercontent+rk dur=${dur:-none}"
-            fi
-            if [ -z "$dur" ]; then
-              curl -sL -A "Mozilla/5.0" "https://drive.google.com/uc?export=download&id=$id&confirm=t${RK:+&resourcekey=$RK}" -o /tmp/v.mp4
-              dur=$(probe)
-              log "  uc dur=${dur:-none}"
-            fi
+            dur=""
+            if try_download "$id"; then dur=$(probe); fi
             log "  $slug size=$(stat -c%s /tmp/v.mp4 2>/dev/null || echo 0) type=$(file -b /tmp/v.mp4 2>/dev/null || echo none) dur=${dur:-none}"
             if [ -n "$dur" ]; then
               for pct in 10 25 45 65; do
@@ -60,7 +65,7 @@ jobs:
               done
               log "  $slug frames: $(ls frames/$slug | tr '\n' ' ')"
             else
-              curl -sL -A "Mozilla/5.0" "https://drive.google.com/thumbnail?id=$id&sz=w1280" -o "frames/$slug/thumb.jpg"
+              curl -sL -A "$UA" "https://drive.google.com/thumbnail?id=$id&sz=w1280" -o "frames/$slug/thumb.jpg"
               log "  $slug THUMB size=$(stat -c%s frames/$slug/thumb.jpg 2>/dev/null || echo 0) type=$(file -b frames/$slug/thumb.jpg 2>/dev/null || echo none)"
             fi
             rm -f /tmp/v.mp4
