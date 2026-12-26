@@ -245,7 +245,7 @@ test('light theme surfaces keep their locked palette', async ({ page }) => {
   // without a handler attached, which silently leaves the previous palette in place.
   if (await site.getAttribute('data-theme') !== 'light') await site.locator('.ms-theme-toggle').click();
   await expect(site).toHaveAttribute('data-theme', 'light');
-  const palette = await site.evaluate(() => {
+  const palette = await site.evaluate(element => {
     const read = (selector: string) => {
       const style = getComputedStyle(document.querySelector(selector)!);
       return { background: style.backgroundColor, radius: style.borderRadius };
@@ -305,7 +305,49 @@ test('light theme keeps every gold the layer paints readable on paper', async ({
     const paper = toRgb(root.getPropertyValue('--ms-bg'));
     const nav = element.querySelector<HTMLElement>('.ms-header .ms-nav button.active')!;
     const navLabel = getComputedStyle(nav).color;
+    // Ask the CSSOM which declarations could paint this element's colour, so a losing
+    // cascade race cannot be mistaken for a missing rule.
+    const matches: string[] = [];
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList | null = null;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      const walk = (list: CSSRuleList, media: string) => {
+        for (const rule of Array.from(list)) {
+          const grouped = rule as CSSMediaRule;
+          if (grouped.cssRules) {
+            walk(grouped.cssRules, media + (grouped.conditionText || ''));
+            continue;
+          }
+          const styleRule = rule as CSSStyleRule;
+          if (!styleRule.selectorText || !styleRule.style) continue;
+          const value = styleRule.style.getPropertyValue('color');
+          if (!value) continue;
+          const parts = styleRule.selectorText.split(',');
+          for (const part of parts) {
+            try {
+              if (!nav.matches(part.trim())) continue;
+            } catch {
+              continue;
+            }
+            matches.push(`${(sheet.href || 'inline').split('/').pop()} ${media ? media + ' ' : ''}${part.trim()} { color: ${value}${styleRule.style.getPropertyPriority('color') ? ' !important' : ''} }`);
+          }
+        }
+      };
+      walk(rules, '');
+    }
+    const path: string[] = [];
+    for (let node: HTMLElement | null = nav; node && path.length < 5; node = node.parentElement) {
+      path.push(node.tagName.toLowerCase() + (typeof node.className === 'string' && node.className.trim() ? '.' + node.className.trim().split(/\s+/).join('.') : ''));
+    }
     const out = {
+      navToken: getComputedStyle(nav).getPropertyValue('--p3d-gold-text').trim(),
+      navMsGold: getComputedStyle(nav).getPropertyValue('--ms-gold').trim(),
+      navPath: path,
+      navMatches: matches,
       theme: element.getAttribute('data-theme'),
       navLabel,
       navVersusPaper: ratio(navLabel, paper),
@@ -315,7 +357,7 @@ test('light theme keeps every gold the layer paints readable on paper', async ({
       goldTextStrongOnPanel: ratio(toRgb(root.getPropertyValue('--p3d-gold-text-strong')), panel),
       goldHi: toRgb(root.getPropertyValue('--p3d-gold-hi')),
       goldHiOnPaper: ratio(toRgb(root.getPropertyValue('--p3d-gold-hi')), paper),
-      tiltBlend: getComputedStyle(nav.closest('.p3d-tilt') || element, '::after').mixBlendMode,
+      tiltBlend: getComputedStyle(element.querySelector<HTMLElement>('.p3d-tilt') || element, '::after').mixBlendMode,
       panel,
       paper,
     };
@@ -325,6 +367,10 @@ test('light theme keeps every gold the layer paints readable on paper', async ({
 
   // Regression: the active nav label inherited #f5dca7, 1.06:1 on the ivory capsule fill.
   expect(ink.theme).toBe('light');
+  expect(ink.navMatches, JSON.stringify(ink.navMatches)).toContainEqual(
+    expect.stringContaining('color: var(--p3d-gold-text) !important')
+  );
+  expect(ink.navToken).toBe('#80551f');
   expect(ink).toEqual(expect.objectContaining({
     navLabel: 'rgb(128, 85, 31)',
     goldText: 'rgb(128, 85, 31)',
