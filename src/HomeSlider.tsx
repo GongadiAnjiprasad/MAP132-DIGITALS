@@ -5,6 +5,10 @@ import {
 } from 'lucide-react';
 import { api } from './api';
 import { getHorizontalSwipeDirection } from './swipeGesture';
+import {
+  cancelFeaturedReelLoad, isFeaturedReelPlaybackAllowed, scheduleFeaturedReelLoad,
+  shouldPlayFeaturedReelInline, type ReelLoadHandle,
+} from './featuredReelPlayback';
 import { useAmbientServiceTheme, type ServiceThemeKey } from './modules/ambient-service-themes/useAmbientServiceTheme';
 import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
 import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
@@ -226,6 +230,29 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   )));
   const featuredShowreelIndex = heroDriveVideos.findIndex(list => list.length > 0);
   const featuredShowreel = featuredShowreelIndex >= 0 ? heroDriveVideos[featuredShowreelIndex][0] : undefined;
+  // Featured reel inline loop: the Drive poster stays as the base layer and a muted
+  // stream fades in above it, but only for visitors who allow motion and only after the
+  // first paint settles. A failed stream falls back to the poster without a visual jump.
+  const reelEnvironment = typeof window === 'undefined' ? undefined : {
+    matchMedia: (query: string) => window.matchMedia?.(query),
+    connection: (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection,
+    requestIdleCallback: (callback: () => void, options?: { timeout?: number }) =>
+      (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number }).requestIdleCallback?.(callback, options) ?? 0,
+  };
+  const [reelInlineAllowed] = useState(() => shouldPlayFeaturedReelInline(reelEnvironment));
+  const [reelInlineArmed, setReelInlineArmed] = useState(false);
+  const [reelInlineLive, setReelInlineLive] = useState(false);
+  const [reelInlineFailed, setReelInlineFailed] = useState(false);
+  const reelStageRef = useRef<HTMLButtonElement | null>(null);
+  const reelVideoRef = useRef<HTMLVideoElement | null>(null);
+  const reelDriveFileId = featuredShowreel?.driveFileId || '';
+  const reelInlineMounted = reelInlineAllowed && reelInlineArmed && !reelInlineFailed && Boolean(reelDriveFileId);
+  // Production always streams the published Drive file. Local development may point the
+  // inline loop at the bundled demo clip (see App.tsx ?reel-demo=1) because the Drive
+  // proxy needs credentials that only exist in the deployed worker.
+  const reelStreamSrc = import.meta.env.DEV && featuredShowreel?.mediaUrl
+    ? featuredShowreel.mediaUrl
+    : '/api/portfolio/video/' + encodeURIComponent(reelDriveFileId);
   const [heroTileVideoIndices, setHeroTileVideoIndices] = useState<number[]>(() => serviceCards.map(() => 0));
   const heroTileGesture = useRef<{ index: number; x: number; y: number; pointerId: number } | null>(null);
   const suppressHeroTileClick = useRef(false);
@@ -291,6 +318,60 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activePreview, heroDrivePreviewItems.length, ambientTheme.clearPlayback]);
+  // A new featured video (or a fresh content load) restarts the inline reel lifecycle.
+  useEffect(() => {
+    setReelInlineArmed(false);
+    setReelInlineLive(false);
+    setReelInlineFailed(false);
+  }, [reelDriveFileId]);
+  // Arm the stream only once the browser is idle, so the poster keeps the first paint.
+  useEffect(() => {
+    if (!reelInlineAllowed || !reelDriveFileId) return;
+    const handle: ReelLoadHandle | null = scheduleFeaturedReelLoad(reelEnvironment, () => setReelInlineArmed(true));
+    return () => cancelFeaturedReelLoad(reelEnvironment, handle);
+  }, [reelInlineAllowed, reelDriveFileId]);
+  // Play only while the stage is on screen, no preview modal is open and the tab is focused.
+  useEffect(() => {
+    if (!reelInlineMounted) return;
+    const video = reelVideoRef.current;
+    const stage = reelStageRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.loop = true;
+    let inView = typeof IntersectionObserver === 'undefined';
+    const sync = () => {
+      if (video !== reelVideoRef.current) return;
+      const allowed = isFeaturedReelPlaybackAllowed({
+        inView,
+        modalOpen: activePreview !== null,
+        documentHidden: document.visibilityState === 'hidden',
+      });
+      if (!allowed) { video.pause(); return; }
+      const attempt = video.play();
+      if (attempt && typeof attempt.catch === 'function') attempt.catch((error: unknown) => {
+        // An autoplay-policy rejection is transient (the poster is already showing);
+        // only stream/decode failures should permanently fall back.
+        if (error && (error as DOMException).name === 'NotAllowedError') return;
+        setReelInlineFailed(true);
+      });
+    };
+    let observer: IntersectionObserver | null = null;
+    if (stage && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(entries => {
+        inView = entries.some(entry => entry.isIntersecting);
+        sync();
+      }, { threshold: 0.3 });
+      observer.observe(stage);
+    }
+    const onVisibility = () => sync();
+    document.addEventListener('visibilitychange', onVisibility);
+    sync();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      video.pause();
+    };
+  }, [reelInlineMounted, activePreview]);
   const selectedWorkItems = activeProjectCategory === null ? [] : content.items.filter(item => activeProjectCategory === 'All Projects' || Boolean(workCategoryCards.find(category => category.id === activeProjectCategory)?.pattern.test(item.category)));
   const orderedWorkItems = sortPortfolioItemsByCategory(selectedWorkItems, workCategoryCards.map(category => category.pattern));
   const projectsPerPage = 6;
@@ -420,8 +501,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             <div className="ms-showcase-top"><span>FEATURED REEL &amp; SERVICES</span><span>MAP132 / 01—06</span></div>
             {featuredShowreel?.driveFileId && (
               <button
+                ref={reelStageRef}
                 type="button"
                 className="ms-showreel-stage"
+                data-reel-inline={reelInlineLive ? 'live' : reelInlineMounted ? 'loading' : 'poster'}
                 aria-label={`Play featured showreel: ${formatProjectDisplayTitle(featuredShowreel.title)}`}
                 onClick={() => {
                   const theme = serviceCards[featuredShowreelIndex]?.theme || 'cinematic';
@@ -436,8 +519,27 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
                   alt=""
                   loading="eager"
                   decoding="async"
+                  fetchPriority="high"
                   aria-hidden="true"
                 />
+                {reelInlineMounted && (
+                  <video
+                    ref={reelVideoRef}
+                    key={reelDriveFileId}
+                    className="ms-showreel-video"
+                    src={reelStreamSrc}
+                    muted
+                    playsInline
+                    loop
+                    preload="metadata"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onPlaying={() => setReelInlineLive(true)}
+                    onWaiting={() => setReelInlineLive(false)}
+                    onPause={() => setReelInlineLive(false)}
+                    onError={() => setReelInlineFailed(true)}
+                  />
+                )}
                 <span className="ms-showreel-scrim" aria-hidden="true" />
                 <div className="ms-showreel-content">
                   <div className="ms-showreel-copy">

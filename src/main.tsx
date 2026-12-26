@@ -7,6 +7,8 @@ import './HomeSliderPremium.css';
 import './HomeSliderLightPremium.css';
 import './design-system.css';
 import './HomeSliderCinema.css';
+import './HomeSlider3D.css';
+import { initPremium3D } from './premium3d';
 
 type BoundaryState = { error: Error | null };
 
@@ -46,3 +48,6 @@ createRoot(document.getElementById('root')!).render(
     </AppErrorBoundary>
   </StrictMode>
 );
+
+// Decorative premium depth layer (tilt, glass, grain, reveals) for the public site.
+initPremium3D();

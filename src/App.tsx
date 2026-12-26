@@ -40,6 +40,7 @@ const categories = ['Cinematic Films','Wedding & Events','Birthday Films','Reels
 
 
 const videoFitDemoEnabled = import.meta.env.DEV && new URLSearchParams(window.location.search).get('video-fit-demo') === '1';
+const reelDemoEnabled = import.meta.env.DEV && new URLSearchParams(window.location.search).get('reel-demo') === '1';
 
 const LazyAdminApp = lazy(() => import('./AdminApp').then(module => ({ default: module.AdminApp })));
 const LazyFeedbackWidget = lazy(() => import('./FeedbackWidget'));
@@ -100,6 +101,15 @@ export default function App() {
           {id:'video-fit-landscape-demo-09',title:'Temporary landscape test 09',category:'Cinematic Films',description:'Temporary local sample; not saved to portfolio content.',kind:'video',mediaUrl:landscapeDemoVideo},
           {id:'video-fit-portrait-demo-10',title:'Temporary portrait test 10',category:'Reels & Shorts',description:'Temporary local sample; not saved to portfolio content.',kind:'video',mediaUrl:portraitDemoVideo}
         ];
+      }else if(reelDemoEnabled){
+        // Dev-only: ?reel-demo=1 fills the showcase with published-looking Drive entries so the
+        // inline featured reel, the tile counters and the modal arrows can be reviewed locally.
+        const {landscapeDemoVideo}=await import('./videoFitDemoAssets');
+        const reelCategories=['Cinematic Films','Wedding & Events','Reels & Shorts','YouTube Videos','Brand Promotions','AI Video Creation'];
+        demoItems=reelCategories.flatMap((category,index)=>[
+          {id:`reel-demo-${index}-a`,title:`Studio reel — ${category}`,category,description:'Local inline-loop sample for previewing the featured reel; not saved to portfolio content.',kind:'video',source:'drive',driveFileId:`demo-reel-${index}-a`,mediaUrl:landscapeDemoVideo},
+          {id:`reel-demo-${index}-b`,title:`Second cut — ${category}`,category,description:'Second local sample so the tile counter and modal arrows appear.',kind:'video',source:'drive',driveFileId:`demo-reel-${index}-b`,mediaUrl:landscapeDemoVideo}
+        ]);
       }
       try{
         const r=await api.get('/api/portfolio');

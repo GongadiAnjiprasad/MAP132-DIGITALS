@@ -201,3 +201,27 @@
     padding-bottom: 6px;
   }
 }
+
+/* 2026-12-26 — featured reel inline loop (see src/featuredReelPlayback.ts).
+   The poster <img class="ms-showreel-media"> stays as the base layer, so a visitor with
+   reduced motion, data saver or a failed Drive stream sees the original poster-only stage.
+   Only the "live" state fades the video in; the scrim and copy layers keep their z-order. */
+.map132-slider-site .ms-showreel-stage .ms-showreel-video{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .7s ease;
+}
+.map132-slider-site .ms-showreel-stage[data-reel-inline="live"] .ms-showreel-video{opacity:1}
+/* Stop the poster's slow ken-burns drift once real motion is playing underneath. */
+.map132-slider-site .ms-showreel-stage[data-reel-inline="live"] .ms-showreel-media{animation:none}
+.map132-slider-site .ms-showreel-stage[data-reel-inline="loading"] .ms-showreel-play{opacity:.72}
+@media (prefers-reduced-motion:reduce){
+  .map132-slider-site .ms-showreel-stage .ms-showreel-video{transition:none}
+}
