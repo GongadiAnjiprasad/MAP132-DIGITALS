@@ -21,3 +21,4 @@ coverage/
 # OS / editor noise
 .DS_Store
 *.local
+.render_deps/
