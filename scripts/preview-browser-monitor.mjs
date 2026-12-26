@@ -61,6 +61,14 @@ try {
       const headers = response?.headers() || {};
       const missingHeaders = requiredHeaders.filter(name => !headers[name]);
       await page.evaluate(() => document.fonts?.ready);
+      // Wait until the real stylesheet has applied (the footer link leaves
+      // the UA default blue) so contrast is measured on the settled page,
+      // not during a deployment-propagation mix of HTML/CSS chunks right
+      // after the preview deploy. Assertions below are unchanged.
+      await page.waitForFunction(() => {
+        const link = document.querySelector('.ms-footer .ms-studio-link');
+        return Boolean(link) && getComputedStyle(link).color !== 'rgb(0, 0, 238)';
+      }, null, { timeout: 8000 }).catch(() => {});
       const details = await page.evaluate(() => {
         const root = document.querySelector('#root');
         const footer = document.querySelector('.ms-footer');
