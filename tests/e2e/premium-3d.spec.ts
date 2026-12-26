@@ -36,9 +36,10 @@ test('dark stage keeps a fully dark base while the depth layer sits on top', asy
   });
   // The site paints its dark base through the background shorthand, so backgroundColor is
   // transparent by design; the dark stops are what must never turn light.
-  expect(depth.baseToken).toBe('#090b10');
-  expect(depth.stageGradient).toContain('radial-gradient');
-  expect(depth.stageGradient).toContain('rgb(9, 11, 16)');
+  // Custom properties keep the author's hex casing, which differs between sheets.
+  expect(depth.baseToken.toLowerCase()).toBe('#090b10');
+  expect(depth.stageGradient.toLowerCase()).toContain('radial-gradient');
+  expect(depth.stageGradient).toMatch(/rgb\(\s*9,\s*11,\s*16\s*\)/);
   expect(depth.abovePointerEvents).toBe('none');
   expect(depth.aboveBlend).toBe('soft-light');
   expect(depth.aboveGrain).toBe(true);
