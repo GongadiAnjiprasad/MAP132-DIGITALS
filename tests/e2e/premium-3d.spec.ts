@@ -241,22 +241,23 @@ test('capsule nav never widens the header on desktop or compact widths', async (
 test('light theme surfaces keep their locked palette', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const toggle = page.locator('.ms-theme-toggle');
-  if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
-  const palette = await page.evaluate(() => {
+  // Key off the attribute the CSS uses, and wait for it: a pre-hydration click dispatches
+  // without a handler attached, which silently leaves the previous palette in place.
+  if (await site.getAttribute('data-theme') !== 'light') await site.locator('.ms-theme-toggle').click();
+  await expect(site).toHaveAttribute('data-theme', 'light');
+  const palette = await site.evaluate(() => {
     const read = (selector: string) => {
       const style = getComputedStyle(document.querySelector(selector)!);
       return { background: style.backgroundColor, radius: style.borderRadius };
     };
-    const site = document.querySelector('.map132-slider-site')!;
-    const root = getComputedStyle(site);
-    const clip = site.querySelector<HTMLElement>('.p3d-light-clip');
+    const root = getComputedStyle(element);
+    const clip = element.querySelector<HTMLElement>('.p3d-light-clip');
     return {
       primary: read('.ms-primary'),
       service: read('.ms-service-detail'),
       showcase: read('.ms-home-showcase'),
       header: read('.ms-header'),
-      grain: getComputedStyle(site, '::after').mixBlendMode,
+      grain: getComputedStyle(element, '::after').mixBlendMode,
       clipShown: clip ? getComputedStyle(clip).display !== 'none' : false,
       ambient: root.getPropertyValue('--p3d-mx').trim(),
     };
@@ -275,16 +276,17 @@ test('light theme surfaces keep their locked palette', async ({ page }) => {
 test('light theme keeps every gold the layer paints readable on paper', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const toggle = page.locator('.ms-theme-toggle');
-  if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
+  const site = page.locator('.map132-slider-site');
+  // Drive the theme from the attribute the CSS actually keys on, then wait for it. Reading
+  // aria-pressed and evaluating straight away can measure the previous palette.
+  if (await site.getAttribute('data-theme') !== 'light') await site.locator('.ms-theme-toggle').click();
+  await expect(site).toHaveAttribute('data-theme', 'light');
 
-  const ink = await page.evaluate(() => {
-    const site = document.querySelector('.map132-slider-site')!;
-    const root = getComputedStyle(site);
-    const parse = (value: string): [number, number, number] =>
-      ((value.match(/[\d.]+/g) || ['0', '0', '0']).slice(0, 3) as unknown) as [number, number, number];
+  const ink = await site.evaluate(element => {
+    const root = getComputedStyle(element);
+    const parse = (value: string) => ((value.match(/[\d.]+/g) || ['0', '0', '0']).slice(0, 3) as unknown as number[]).map(Number);
     const luminance = (value: string) => {
-      const [r, g, b] = parse(value).map(Number);
+      const [r, g, b] = parse(value);
       const ch = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
       return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
     };
@@ -292,50 +294,65 @@ test('light theme keeps every gold the layer paints readable on paper', async ({
       const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
       return Number(((x + 0.05) / (y + 0.05)).toFixed(2));
     };
-    // resolve a raw hex token the same way the browser would for text
+    // resolve tokens through the browser so the assertion cannot drift from the sheet
     const probe = document.createElement('span');
-    document.body.appendChild(probe);
+    element.appendChild(probe);
     const toRgb = (value: string) => {
       probe.style.color = value;
       return getComputedStyle(probe).color;
     };
-    const nav = document.querySelector<HTMLElement>('.ms-header .ms-nav button.active')!;
-    const paper = 'rgb(245, 242, 235)';
-    const card = 'rgb(255, 253, 248)';
+    const panel = toRgb(root.getPropertyValue('--ms-panel'));
+    const paper = toRgb(root.getPropertyValue('--ms-bg'));
+    const nav = element.querySelector<HTMLElement>('.ms-header .ms-nav button.active')!;
+    const navLabel = getComputedStyle(nav).color;
     const out = {
-      navLabel: getComputedStyle(nav).color,
-      navVersusPaper: ratio(getComputedStyle(nav).color, paper),
+      theme: element.getAttribute('data-theme'),
+      navLabel,
+      navVersusPaper: ratio(navLabel, paper),
       goldText: toRgb(root.getPropertyValue('--p3d-gold-text')),
+      goldTextOnPanel: ratio(toRgb(root.getPropertyValue('--p3d-gold-text')), panel),
       goldTextStrong: toRgb(root.getPropertyValue('--p3d-gold-text-strong')),
+      goldTextStrongOnPanel: ratio(toRgb(root.getPropertyValue('--p3d-gold-text-strong')), panel),
       goldHi: toRgb(root.getPropertyValue('--p3d-gold-hi')),
-      tiltBlend: getComputedStyle(document.querySelector('.p3d-tilt') || site, '::after').mixBlendMode,
+      goldHiOnPaper: ratio(toRgb(root.getPropertyValue('--p3d-gold-hi')), paper),
+      tiltBlend: getComputedStyle(nav.closest('.p3d-tilt') || element, '::after').mixBlendMode,
+      panel,
+      paper,
     };
     probe.remove();
-    return { ...out, card, paper };
+    return out;
   });
 
-  // Regression: the active nav label inherited #f5dca7 (1.06:1 on the ivory capsule fill).
+  // Regression: the active nav label inherited #f5dca7, 1.06:1 on the ivory capsule fill.
+  expect(ink.theme).toBe('light');
+  expect(ink).toEqual(expect.objectContaining({
+    navLabel: 'rgb(128, 85, 31)',
+    goldText: 'rgb(128, 85, 31)',
+    goldTextStrong: 'rgb(95, 63, 20)',
+    goldHi: 'rgb(95, 63, 20)',
+  }));
   expect(ink.navVersusPaper).toBeGreaterThanOrEqual(4.5);
-  expect(ink.goldHi).toBe('rgb(95, 63, 20)');
-  expect(ink.goldText).toBe('rgb(128, 85, 31)');
-  expect(ink.goldTextStrong).toBe('rgb(95, 63, 20)');
-  // the locked light accent (HomeSlider.css pins nav active/hover to var(--ms-gold) = #80551f)
-  expect(ink.navLabel).toBe('rgb(128, 85, 31)');
-  // the tilt highlight needs a multiply tint, a white screen blend is invisible on paper
+  expect(ink.goldTextOnPanel).toBeGreaterThanOrEqual(4.5);
+  expect(ink.goldTextStrongOnPanel).toBeGreaterThanOrEqual(4.5);
+  expect(ink.goldHiOnPaper).toBeGreaterThanOrEqual(4.5);
+  // a white screen blend is a no-op on ivory, so the tilt highlight must tint instead
   expect(ink.tiltBlend).toBe('multiply');
 });
 
 test('dark theme keeps its bloom golds untouched by the light lock', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const tokens = await page.evaluate(() => {
-    const root = getComputedStyle(document.querySelector('.map132-slider-site')!);
+  const site = page.locator('.map132-slider-site');
+  if (await site.getAttribute('data-theme') !== 'dark') await site.locator('.ms-theme-toggle').click();
+  await expect(site).toHaveAttribute('data-theme', 'dark');
+  const tokens = await site.evaluate(element => {
+    const root = getComputedStyle(element);
     return {
       gold: root.getPropertyValue('--p3d-gold').trim().toLowerCase(),
       goldHi: root.getPropertyValue('--p3d-gold-hi').trim().toLowerCase(),
       goldText: root.getPropertyValue('--p3d-gold-text').trim().toLowerCase(),
       textStrong: root.getPropertyValue('--p3d-gold-text-strong').trim().toLowerCase(),
-      tiltBlend: getComputedStyle(document.querySelector('.p3d-tilt') || document.querySelector('.map132-slider-site')!, '::after').mixBlendMode,
+      tiltBlend: getComputedStyle(element.querySelector('.p3d-tilt') || element, '::after').mixBlendMode,
     };
   });
   expect(tokens.gold).toBe('#e8c77a');
