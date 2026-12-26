@@ -1,0 +1,60 @@
+name: Website speed test (one-off)
+on:
+  push:
+    branches: [arena/8e91f006-map132-digitals]
+    paths: ['.github/workflows/speed-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure live site timings
+        run: |
+          set -u
+          BASE="https://map132-digitals.anji-gongadi.workers.dev"
+          R=SPEED-REPORT.txt
+          : > "$R"
+          log(){ echo "$*" | tee -a "$R"; }
+          t(){ curl -s -o /dev/null -w "code=%{http_code} size=%{size_download}B dns=%{time_namelookup}s conn=%{time_connect}s ttfb=%{time_starttransfer}s total=%{time_total}s" "$1"; }
+          log "== Homepage / (3 runs)"
+          for i in 1 2 3; do log "run$i: $(t $BASE/)"; done
+          log ""
+          log "== API /api/portfolio (2 runs)"
+          for i in 1 2; do log "run$i: $(t $BASE/api/portfolio)"; done
+          log ""
+          log "== Headers: homepage"
+          curl -sI "$BASE/" | grep -iE '^HTTP|cache-control|content-encoding|cf-cache-status|content-type' | tee -a "$R"
+          log ""
+          log "== Homepage assets discovered in HTML"
+          curl -s "$BASE/" | grep -oE '/assets/[^"]+\.(js|css)' | sort -u | while read -r a; do
+            log "$a -> $(t $BASE$a)"
+          done
+          log ""
+          log "== Posters (public/posters)"
+          for f in public/posters/*.jpg; do
+            log "$(basename $f) -> $(t $BASE/posters/$(basename $f))"
+          done
+          log ""
+          log "== Poster headers + cache check (2nd request should be HIT)"
+          curl -sI "$BASE/posters/magadheera-recreate-2.jpg" | grep -iE '^HTTP|cache-control|cf-cache-status|content-encoding' | tee -a "$R"
+          log "--- second request ---"
+          curl -sI "$BASE/posters/magadheera-recreate-2.jpg" | grep -iE '^HTTP|cache-control|cf-cache-status' | tee -a "$R"
+          log ""
+          log "== Misc"
+          log "og-image: $(t $BASE/og-image.jpg)"
+          log "favicon:  $(t $BASE/favicon.svg)"
+          log "admin js (lazy): $(t $BASE/assets/AdminApp-CW8mCb3a.js)"
+          log ""
+          log "runner location: $(curl -s https://ifconfig.co/country-iso 2>/dev/null || echo unknown)"
+          cat "$R"
+      - name: Commit speed report
+        run: |
+          git config user.email "speed-bot@users.noreply.github.com"
+          git config user.name "speed-bot"
+          git add SPEED-REPORT.txt
+          git commit -m "Speed test report (bot)" --allow-empty
+          git push origin HEAD:arena/8e91f006-map132-digitals
