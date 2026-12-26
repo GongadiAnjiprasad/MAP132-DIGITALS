@@ -12,6 +12,7 @@ import {
 import { useAmbientServiceTheme, type ServiceThemeKey } from './modules/ambient-service-themes/useAmbientServiceTheme';
 import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
 import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
+import GoldDustCanvas from './GoldDustCanvas';
 
 const FeedbackTranslation = lazy(() => import('./modules/feedback/FeedbackTranslation'));
 import { formatProjectDisplayTitle, prioritizeVisualHeroVideos, sortPortfolioItemsByCategory } from './portfolioOrder';
@@ -35,6 +36,20 @@ type HomeContent = {
 
 const pages = ['Home', 'Portfolio', 'Services', 'Studio', 'Contact'];
 const sectionIds = ['home', 'work', 'services', 'studio', 'contact'] as const;
+
+const marqueeItems = ['Cinematic Trailers', 'Wedding Films', 'Brand Ads', 'Reels & Shorts', 'YouTube Videos', 'AI Video Creation'];
+
+function MarqueeStrip({ reverse = false }: { reverse?: boolean }) {
+  const group = (duplicate: boolean) => (
+    <div className="ms-marquee-group" aria-hidden={duplicate || undefined}>
+      {marqueeItems.flatMap(item => [
+        <span className="ms-marquee-item" key={item + '-label'}>{item}</span>,
+        <span className="ms-marquee-dot" key={item + '-dot'} aria-hidden="true" />,
+      ])}
+    </div>
+  );
+  return <div className={'ms-marquee' + (reverse ? ' is-reverse' : '')}><div className="ms-marquee-track">{group(false)}{group(true)}</div></div>;
+}
 const serviceCards = [
   { title: 'Cinematic Films', note: 'Trailers · Teasers · Story edits', number: '01', theme: 'cinematic' },
   { title: 'Wedding & Celebrations', note: 'Weddings · Birthdays · Event highlights', number: '02', theme: 'celebrations' },
@@ -196,6 +211,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     };
   }, []);
   const sectionRefs = useRef<Array<HTMLElement | null>>([]);
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
   const wheelTotal = useRef(0);
   const wheelLocked = useRef(false);
   const navRef = useRef<HTMLElement | null>(null);
@@ -428,6 +444,123 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     };
   }, []);
   useEffect(() => {
+    // Scroll reveals: elements start hidden only when JS+IO are available and
+    // motion is allowed; the observer is unobserved-once for zero ongoing cost.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('.ms-page-heading, .ms-home-showcase, .ms-service-detail, .ms-process-grid article, .ms-studio-extra article, .ms-contact-panel, .ms-home-review-feed'));
+    const siblingCounts = new Map<Element, number>();
+    targets.forEach(element => {
+      const parent = element.parentElement;
+      const index = parent ? siblingCounts.get(parent) ?? 0 : 0;
+      if (parent) siblingCounts.set(parent, index + 1);
+      element.style.transitionDelay = `${Math.min(index, 3) * 70}ms`;
+      element.classList.add('ms-reveal');
+    });
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const element = entry.target as HTMLElement;
+        element.classList.add('is-revealed');
+        observer.unobserve(element);
+        window.setTimeout(() => { element.style.transitionDelay = ''; }, 950);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    targets.forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    // Fine-pointer-only premium interactions (desktop mouse): cursor
+    // spotlight in the hero, gentle 3D tilt cards and magnetic CTAs.
+    // All transforms are compositor-only and rAF-throttled; touch devices
+    // never attach these listeners.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(pointer: fine)').matches) return;
+    const cleanups: Array<() => void> = [];
+
+    const home = sectionRefs.current[0];
+    const spotlight = spotlightRef.current;
+    if (home && spotlight) {
+      let frame = 0;
+      let shown = false;
+      const onMove = (event: globalThis.PointerEvent) => {
+        const rect = home.getBoundingClientRect();
+        const x = event.clientX - rect.left - 280;
+        const y = event.clientY - rect.top - 280;
+        if (!shown) { shown = true; spotlight.classList.add('is-on'); }
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          spotlight.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        });
+      };
+      const onLeave = () => { shown = false; spotlight.classList.remove('is-on'); };
+      home.addEventListener('pointermove', onMove);
+      home.addEventListener('pointerleave', onLeave);
+      cleanups.push(() => {
+        home.removeEventListener('pointermove', onMove);
+        home.removeEventListener('pointerleave', onLeave);
+        if (frame) cancelAnimationFrame(frame);
+      });
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-tilt]').forEach(element => {
+      let frame = 0;
+      const onMove = (event: globalThis.PointerEvent) => {
+        const rect = element.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const relX = (event.clientX - rect.left) / rect.width - 0.5;
+        const relY = (event.clientY - rect.top) / rect.height - 0.5;
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          element.classList.add('is-tilting');
+          element.style.transitionDelay = '0ms';
+          element.style.transform = `perspective(900px) rotateX(${(-relY * 5).toFixed(2)}deg) rotateY(${(relX * 5).toFixed(2)}deg)`;
+        });
+      };
+      const onLeave = () => {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        element.classList.remove('is-tilting');
+        element.style.transitionDelay = '';
+        element.style.transform = '';
+      };
+      element.addEventListener('pointermove', onMove);
+      element.addEventListener('pointerleave', onLeave);
+      cleanups.push(() => {
+        element.removeEventListener('pointermove', onMove);
+        element.removeEventListener('pointerleave', onLeave);
+        if (frame) cancelAnimationFrame(frame);
+        element.style.transform = '';
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach(element => {
+      let frame = 0;
+      const onMove = (event: globalThis.PointerEvent) => {
+        const rect = element.getBoundingClientRect();
+        const x = (event.clientX - (rect.left + rect.width / 2)) * 0.18;
+        const y = (event.clientY - (rect.top + rect.height / 2)) * 0.28;
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        });
+      };
+      const onLeave = () => {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        element.style.transform = '';
+      };
+      element.addEventListener('pointermove', onMove);
+      element.addEventListener('pointerleave', onLeave);
+      cleanups.push(() => {
+        element.removeEventListener('pointermove', onMove);
+        element.removeEventListener('pointerleave', onLeave);
+        if (frame) cancelAnimationFrame(frame);
+        element.style.transform = '';
+      });
+    });
+
+    return () => cleanups.forEach(cleanup => cleanup());
+  }, []);
+  useEffect(() => {
     const syncFromHash = () => {
       const index = (sectionIds as readonly string[]).indexOf(window.location.hash.slice(1));
       if (index < 0) return;
@@ -485,19 +618,22 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     <main className="ms-stage" aria-label="MAP132 DIGITALS sections: Home, Portfolio, Services, Studio and Contact. Scroll vertically to explore.">
       <div className="ms-track">
         <section id="home" ref={(el) => { sectionRefs.current[0] = el; }} className="ms-page ms-home-page" data-active="true" aria-label="Home">
+          <span className="ms-ghost" aria-hidden="true">01</span>
+          <GoldDustCanvas />
+          <div ref={spotlightRef} className="ms-spotlight" aria-hidden="true" />
 
           <div className="ms-home-copy">
             <p className="ms-kicker"><i/> INDEPENDENT VIDEO EDITING STUDIO</p>
             <h1>Every frame.<br/><em>Pure cinema.</em></h1>
             <p className="ms-intro">Cinematic trailers, brand films, weddings &amp; reels crafted with rhythm, colour and sound — from Hyderabad to everywhere.</p>
             <div className="ms-home-actions">
-              <button type="button" className="ms-primary" onClick={() => goTo(1)}>Explore our work <ArrowRight size={16}/></button>
-              <button type="button" className="ms-text-button" onClick={() => goTo(4)}>Start a project <ArrowRight size={15}/></button>
+              <button type="button" data-magnetic className="ms-primary" onClick={() => goTo(1)}>Explore our work <ArrowRight size={16}/></button>
+              <button type="button" data-magnetic className="ms-text-button" onClick={() => goTo(4)}>Start a project <ArrowRight size={15}/></button>
             </div>
             <div className="ms-home-proof"><span>01 / STORY</span><span>02 / VISUAL RHYTHM</span><span>03 / SOUND DESIGN</span></div>
 
           </div>
-          <div className="ms-home-showcase">
+          <div className="ms-home-showcase" data-tilt>
             <div className="ms-showcase-top"><span>FEATURED REEL &amp; SERVICES</span><span>MAP132 / 01—06</span></div>
             {featuredShowreel?.driveFileId && (
               <button
@@ -581,8 +717,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
               <div className="ms-review-feed-foot"><span>{visibleHomeReviews.length} verified {visibleHomeReviews.length===1?'review':'reviews'} · refreshes automatically</span></div>
             </section>
         </section>
+        <MarqueeStrip />
 
         <section id="work" ref={(el) => { workPageRef.current = el; sectionRefs.current[1] = el; }} className="ms-page ms-work-page" data-active="true" aria-label="Portfolio">
+          <span className="ms-ghost" aria-hidden="true">02</span>
           <div className="ms-page-heading"><div><p className="ms-kicker">MAP132 DIGITALS / PORTFOLIO</p><h2>Explore our <em>work.</em></h2></div><p>Explore our published videos, creative samples and featured projects. Browse everything or filter by service.</p></div>
           <div className="ms-work-category-sticky">
             <div className="work-category-toolbar">
@@ -613,9 +751,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         </section>
 
         <section id="services" ref={(el) => { sectionRefs.current[2] = el; }} className="ms-page ms-services-page" data-active="true" aria-label="Services">
+          <span className="ms-ghost" aria-hidden="true">03</span>
           <div className="ms-page-heading"><div><p className="ms-kicker">SERVICES / MADE FOR YOUR STORY</p><h2>One studio.<br/><em>Many ways to tell it.</em></h2></div><p>Choose the format that fits your idea. Every project starts with a clear purpose and a simple conversation.</p></div>
           <div className="ms-services-grid">
-            {serviceCards.map((card, index) => <article className="ms-service-detail" key={card.title} data-service-theme={card.theme} tabIndex={0} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => ambientTheme.pin(card.theme)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); ambientTheme.pin(card.theme); } }}><span>{card.number} / SERVICE</span><div className="ms-service-detail-image" aria-hidden="true"/><h3>{card.title}</h3><p>{['Story-led teaser cuts, cinematic trailers and mood-driven short films.','Wedding films, birthday invitations, event highlights, couple entries and celebration montages.','Fast hooks, captions, beat cuts and vertical edits for Instagram, YouTube Shorts and social platforms.','YouTube videos, vlogs, tutorials, podcast episodes, interviews, explainers and news packages.','Product showcases, launch promos, service ads and social campaign videos.','AI-assisted concepts, generated visual sequences and creative motion treatments.'][index]}</p></article>)}
+            {serviceCards.map((card, index) => <article data-tilt className="ms-service-detail" key={card.title} data-service-theme={card.theme} tabIndex={0} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => ambientTheme.pin(card.theme)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); ambientTheme.pin(card.theme); } }}><span>{card.number} / SERVICE</span><div className="ms-service-detail-image" aria-hidden="true"/><h3>{card.title}</h3><p>{['Story-led teaser cuts, cinematic trailers and mood-driven short films.','Wedding films, birthday invitations, event highlights, couple entries and celebration montages.','Fast hooks, captions, beat cuts and vertical edits for Instagram, YouTube Shorts and social platforms.','YouTube videos, vlogs, tutorials, podcast episodes, interviews, explainers and news packages.','Product showcases, launch promos, service ads and social campaign videos.','AI-assisted concepts, generated visual sequences and creative motion treatments.'][index]}</p></article>)}
           </div>
           <div className="ms-services-note"><Sparkles size={17}/> Also available: motion titles, logo reveals, lyric videos and custom editing support.</div>
           <div className="ms-services-pricing-note"><span>PROJECT PRICING</span><b>Custom quotes for every brief.</b><p>Estimates are based on video duration, editing complexity and your preferred delivery timeline. Share your requirements for a clear quote before work begins.</p></div>
@@ -624,6 +763,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         </section>
 
         <section id="studio" ref={(el) => { sectionRefs.current[3] = el; }} className="ms-page ms-studio-page" data-active="true" aria-label="Studio">
+          <span className="ms-ghost" aria-hidden="true">04</span>
           <div className="ms-page-heading"><div><p className="ms-kicker">THE MAP132 APPROACH</p><h2>Story first.<br/><em>Details matter.</em></h2></div><p>{p.about || 'We shape raw footage into purposeful visual stories through editing, rhythm, colour, motion and sound.'}</p></div>
           <div className="ms-process-grid">
             {['Brief & references','Rough cut','Visual polish','Final delivery'].map((step,index)=><article key={step}><span>0{index+1}</span><h3>{step}</h3><p>{['Share your footage, target platform, sample style and delivery date.','Select the strongest moments and shape the story before effects.','Add titles, transitions, colour treatment, captions and motion where useful.','Balance dialogue, music and effects, then export in the agreed format.'][index]}</p></article>)}
@@ -641,8 +781,10 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
           </div>
           <div className="ms-studio-foot"><span><Camera size={15}/> {p.location || 'India'}</span><span>MAP132 DIGITALS · VIDEO EDITING</span></div>
         </section>
+        <MarqueeStrip reverse />
 
         <section id="contact" ref={(el) => { sectionRefs.current[4] = el; }} className="ms-page ms-contact-page" data-active="true" aria-label="Contact">
+          <span className="ms-ghost" aria-hidden="true">05</span>
           <div className="ms-contact-copy"><p className="ms-kicker">LET'S CREATE SOMETHING MEMORABLE</p><h2>Your idea.<br/><em>Our next frame.</em></h2><p>Tell us what you want to create. Share a few details and continue through WhatsApp or email.</p>
             <div className="ms-contact-links">{contactLinks.length > 0 ? contactLinks.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer">{link.icon}{link.label}</a>) : <p className="ms-contact-empty">Social and business contact links will appear here after you add them in Admin Dashboard.</p>}</div>
             <div className="ms-contact-steps"><span><b>01</b> Tell us your idea</span><span><b>02</b> Share footage and references</span><span><b>03</b> Confirm scope and timeline</span></div>
@@ -700,6 +842,8 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
       <button type="button" className="ms-arrow ms-next" aria-label="Next page" onClick={() => goTo(active + 1)} disabled={active === pages.length - 1}><ArrowRight size={19}/></button>
     </div>
     <footer className="ms-footer"><span>© {new Date().getFullYear()} MAP132 DIGITALS</span><a className="ms-studio-link" href="/workspace.html" aria-label="Open Editor Workspace" title="Editor Workspace">EDITOR WORKSPACE <span aria-hidden="true">↗</span></a></footer>
+    <div className="ms-vignette-overlay" aria-hidden="true" />
+    <div className="ms-grain-overlay" aria-hidden="true" />
     {feedbackWidget}
   </div>;
 }
