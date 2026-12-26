@@ -130,8 +130,16 @@ test('revealed content actually appears on scroll, at every viewport', async ({ 
         .poll(
           () =>
             page.evaluate(selector => {
-              const targets = [...document.querySelectorAll<HTMLElement>(`${selector} .p3d-reveal`)];
-              const stuck = targets.filter(element => !element.classList.contains('p3d-in'));
+              const targets = [...document.querySelectorAll<HTMLElement>(`${selector} .p3d-reveal`)]
+                .filter(element => {
+                  const rect = element.getBoundingClientRect();
+                  // A display:none block never intersects and never needs to: it is not shown.
+                  return rect.width > 0 && rect.height > 0;
+                });
+              // Anything at or above the current scroll position must already be visible. Blocks
+              // still below the fold (e.g. content that mounted after the walk) reveal on arrival.
+              const stuck = targets.filter(element => !element.classList.contains('p3d-in')
+                && element.getBoundingClientRect().top < window.innerHeight);
               return { total: targets.length, stuck: stuck.length };
             }, pageSelector),
           { message: `content hidden below the fold at ${viewport.width}px` }
@@ -282,6 +290,10 @@ test('light theme keeps every gold the layer paints readable on paper', async ({
   // aria-pressed and evaluating straight away can measure the previous palette.
   if (await site.getAttribute('data-theme') !== 'light') await site.locator('.ms-theme-toggle').click();
   await expect(site).toHaveAttribute('data-theme', 'light');
+  // The nav rules animate colour (.2s ease). getComputedStyle right after the attribute flips
+  // returns the *pre-transition* value, which reads like a cascade failure but is not one.
+  const activeNav = site.locator('.ms-header .ms-nav button.active').first();
+  await expect(activeNav).toHaveCSS('color', 'rgb(112, 71, 25)');
 
   const ink = await site.evaluate(element => {
     const root = getComputedStyle(element);
@@ -375,9 +387,9 @@ test('light theme keeps every gold the layer paints readable on paper', async ({
   // Regression: the active nav label inherited #f5dca7, 1.06:1 on the ivory capsule fill.
   expect(ink.theme, diag).toBe('light');
   expect(ink.navMatches.length, `no colour declaration matched the nav label: ${diag}`).toBeGreaterThan(0);
-  expect(ink.navMatches, diag).toContainEqual(expect.stringContaining('color: #704719 !important'));
+  expect(ink.navMatches, diag).toContainEqual(expect.stringContaining('color: rgb(112, 71, 25) !important'));
   expect(ink).toEqual(expect.objectContaining({
-    navLabel: 'rgb(112, 71, 25)',
+    navLabel: 'rgb(112, 71, 25)',  // #704719, the locked light accent
     goldText: 'rgb(128, 85, 31)',
     goldTextStrong: 'rgb(95, 63, 20)',
     goldHi: 'rgb(95, 63, 20)',

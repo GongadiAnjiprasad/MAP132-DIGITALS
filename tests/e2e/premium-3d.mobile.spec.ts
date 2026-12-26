@@ -109,7 +109,13 @@ test('home content is reachable and revealed on a touch device', async ({ page }
     await new Promise(resolve => setTimeout(resolve, 150));
   });
   const hidden = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('.ms-work-page .p3d-reveal')].filter(element => !element.classList.contains('p3d-in')).length
+    [...document.querySelectorAll<HTMLElement>('.ms-work-page .p3d-reveal')]
+      .filter(element => {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0
+          && rect.top < window.innerHeight
+          && !element.classList.contains('p3d-in');
+      }).length
   );
   expect(hidden).toBe(0);
 });
