@@ -112,6 +112,23 @@ function mediaEmbed(item: PortfolioItem) {
   }
   return '';
 }
+// Designed poster artwork for published Drive videos (owner-approved custom
+// posters). Falls back to the Drive thumbnail proxy when a file has no
+// custom poster yet, so newly published uploads keep working unchanged.
+const CUSTOM_PORTFOLIO_POSTERS: Record<string, string> = {
+  '1XuMy3ptXNMaeH3f9B5YtWa2PqOGGlvEx': '/posters/magadheera-recreate-2.jpg',
+  '1JuptcLjoVDy6vnjtVmg9IkKPk8x2ryxW': '/posters/magadheera-recreate.jpg',
+  '1Q8BxrBFA0u5yXCP46f5gBFFDJcPNRx_p': '/posters/brand-ad-film-02.jpg',
+  '1cZpaYwko-CHgjYOYgxg2dGgJ1uHP2CB6': '/posters/brand-promotion.jpg',
+  '1eYvtwuXNena0-EUpKyOV30Je4OlwSyky': '/posters/featured-reel.jpg',
+  '1yPTYTK1-g3jQ1alr-ljMjtlFeJhrarl9': '/posters/motion-graphics-reel.jpg',
+  '1A5mbZI7rcmKi9SBSLE_KQxy4ZxCRWydI': '/posters/saree-tips.jpg',
+  '1ep13po-AA8ZQGjcLmuBXvxfMbSNCVvYD': '/posters/instagram-reel-01.jpg',
+  '1U8mRpyy-UuNpxkmVrnaDzD8L_i5Cpca5': '/posters/mouunam-song-01.jpg',
+  '1_cyhigMZm4RLioYp3_VA_ud4OuW25M6Z': '/posters/cinematic-cut-01.jpg',
+};
+const customPosterFor = (item: PortfolioItem) => (item.driveFileId ? CUSTOM_PORTFOLIO_POSTERS[item.driveFileId] : undefined);
+
 function ProjectPreview({ item }: { item: PortfolioItem }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -131,7 +148,7 @@ function ProjectPreview({ item }: { item: PortfolioItem }) {
       </div>
     );
   }
-  if (item.kind === 'video' && src) return <video key={src + '#' + retryCount} className="ms-project-media" src={src} poster={item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined} controls playsInline preload="none" onError={() => setFailedSrc(src)} />;
+  if (item.kind === 'video' && src) return <video key={src + '#' + retryCount} className="ms-project-media" src={src} poster={customPosterFor(item) || (item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined)} controls playsInline preload="none" onError={() => setFailedSrc(src)} />;
   if (item.kind === 'image' && src) return <img className="ms-project-media" src={src} alt={item.title} loading="lazy" />;
   return <div className="ms-project-empty"><Play size={24}/><span>PROJECT PREVIEW</span></div>;
 }
@@ -686,7 +703,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
                 const driveVideos = heroDriveVideos[index];
                 const driveVideo = driveVideos[heroTileVideoIndices[index] % Math.max(1, driveVideos.length)];
                 return <button type="button" key={card.title} data-service-theme={card.theme} aria-label={driveVideos.length ? `Play ${card.title} published portfolio video` : `${card.title}: no published video yet`} aria-disabled={!driveVideos.length} title={driveVideos.length ? `Play ${card.title} published portfolio video` : 'No published video in this category yet'} className={index === 0 ? 'ms-service-tile ms-service-featured' : 'ms-service-tile'} onPointerDown={event => onHeroTilePointerDown(index, event)} onPointerUp={onHeroTilePointerUp} onPointerCancel={event => { if (heroTileGesture.current?.index === index) { event.stopPropagation(); heroTileGesture.current = null; } }} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => onHeroTileClick(index, card.theme)} >
-                  {driveVideo?.driveFileId ? <img key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchPriority="low" aria-hidden="true" /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
+                  {driveVideo?.driveFileId ? <img key={driveVideo.id || driveVideo.driveFileId} className="ms-service-tile-media" src={customPosterFor(driveVideo) || '/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchPriority="low" aria-hidden="true" /> : <span className="ms-service-tile-empty" aria-hidden="true" />}
                   <span>{card.number}</span>{driveVideos.length > 1 && <em className="ms-service-tile-count">{String((heroTileVideoIndices[index] % driveVideos.length) + 1).padStart(2, '0')} / {String(driveVideos.length).padStart(2, '0')}</em>}{!driveVideos.length&&<span className="ms-service-tile-sample">SAMPLE ON REQUEST</span>}<b>{card.title}</b><small>{card.note}</small>
                 </button>;
               })}

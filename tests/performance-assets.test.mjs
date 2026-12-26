@@ -7,7 +7,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('hero showcase uses only published Drive videos and never loads stock/demo thumbnails', () => {
   const html = read('../index.html');
   const source = read('../src/HomeSlider.tsx');
-  assert.ok(source.includes("src={'/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)}"));
+  assert.ok(source.includes("src={customPosterFor(driveVideo) || '/api/portfolio/poster/' + encodeURIComponent(driveVideo.driveFileId)}"));
   assert.ok(source.includes("loading={index === 0 ? 'eager' : 'lazy'}"));
   assert.ok(source.includes('decoding="async"'));
   assert.ok(!source.includes('muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1}'));
