@@ -230,6 +230,38 @@
   box-shadow:inset 0 0 0 1px rgba(128,85,31,.08);
 }
 .map132-slider-site[data-theme="light"] .ms-work-page .work-category-tab small{color:#66707B}
+/* Category chips in light theme: warm cream/gold tint so they stay visible
+   against the light section background instead of washing out to white.
+   Active chip gets the solid gold gradient; text stays dark for contrast. */
+.map132-slider-site[data-theme="light"] .ms-work-page .work-category-tab{
+  background:linear-gradient(180deg,#FAF1DC,#F4E7C8);
+  border-color:#D3B47C;
+  color:#4A3418;
+  box-shadow:0 2px 7px rgba(128,85,31,.10);
+}
+.map132-slider-site[data-theme="light"] .ms-work-page .work-category-tab small{color:#7C602E}
+.map132-slider-site[data-theme="light"] .ms-work-page .work-category-tab:hover,
+.map132-slider-site[data-theme="light"] .ms-work-page .work-category-tab:focus-visible{
+  background:linear-gradient(180deg,#F7ECCB,#EFDCAC);
+  border-color:#B98E46;
+}
+.map132-slider-site[data-theme="light"] .ms-work-page .work-category-tab.active{
+  background:linear-gradient(135deg,#EBCB84,#D9A441);
+  border-color:#A87536;
+  color:#3A2A10;
+  box-shadow:inset 0 0 0 1px rgba(90,62,16,.18),0 3px 10px rgba(128,85,31,.18);
+}
+.map132-slider-site[data-theme="light"] .ms-work-page .work-category-tab.active small{color:#5C4214}
+.map132-slider-site[data-theme="light"] .work-category-toolbar .all-work-filter{
+  background:linear-gradient(180deg,#FAF1DC,#F4E7C8);
+  border-color:#D3B47C;
+}
+.map132-slider-site[data-theme="light"] .work-category-toolbar .all-work-filter.active,
+.map132-slider-site[data-theme="light"] .work-category-toolbar .all-work-filter:hover{
+  background:linear-gradient(135deg,#EBCB84,#D9A441);
+  border-color:#A87536;
+  color:#3A2A10;
+}
 .map132-slider-site[data-theme="light"] .ms-work-prompt,
 .map132-slider-site[data-theme="light"] .ms-sample-banner{
   border:1px solid #E0E4E9;

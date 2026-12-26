@@ -140,7 +140,6 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   void content.logoUrl;
   const [active, setActive] = useState(() => new URLSearchParams(window.location.search).get('video-fit-demo') === '1' ? 1 : 0);
   const [activeProjectCategory, setActiveProjectCategory] = useState<string | null>('All Projects');
-  const [activeProjectPage, setActiveProjectPage] = useState(1);
   const [publicReviews,setPublicReviews] = useState<PublicReview[]>([]);
   const [reviewCategory,setReviewCategory] = useState<'Website Experience'|'Video Editing Service'>('Video Editing Service');
   const reviewsFeedRef = useRef<HTMLElement | null>(null);
@@ -390,11 +389,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
   }, [reelInlineMounted, activePreview]);
   const selectedWorkItems = activeProjectCategory === null ? [] : content.items.filter(item => activeProjectCategory === 'All Projects' || Boolean(workCategoryCards.find(category => category.id === activeProjectCategory)?.pattern.test(item.category)));
   const orderedWorkItems = sortPortfolioItemsByCategory(selectedWorkItems, workCategoryCards.map(category => category.pattern));
-  const projectsPerPage = 6;
-  const selectedWorkPageCount = Math.max(1, Math.ceil(orderedWorkItems.length / projectsPerPage));
-  const paginatedWorkItems = orderedWorkItems.slice((activeProjectPage - 1) * projectsPerPage, activeProjectPage * projectsPerPage);
-  const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); setActiveProjectPage(1); };
-  useEffect(() => { if (activeProjectPage > selectedWorkPageCount) setActiveProjectPage(selectedWorkPageCount); }, [activeProjectPage, selectedWorkPageCount]);
+  const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); };
 
   const p = content.profile;
   const whatsappDigits = p.whatsapp.replace(/\D/g, '');
@@ -618,7 +613,6 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
     <main className="ms-stage" aria-label="MAP132 DIGITALS sections: Home, Portfolio, Services, Studio and Contact. Scroll vertically to explore.">
       <div className="ms-track">
         <section id="home" ref={(el) => { sectionRefs.current[0] = el; }} className="ms-page ms-home-page" data-active="true" aria-label="Home">
-          <span className="ms-ghost" aria-hidden="true">01</span>
           <GoldDustCanvas />
           <div ref={spotlightRef} className="ms-spotlight" aria-hidden="true" />
 
@@ -720,7 +714,6 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         <MarqueeStrip />
 
         <section id="work" ref={(el) => { workPageRef.current = el; sectionRefs.current[1] = el; }} className="ms-page ms-work-page" data-active="true" aria-label="Portfolio">
-          <span className="ms-ghost" aria-hidden="true">02</span>
           <div className="ms-page-heading"><div><p className="ms-kicker">MAP132 DIGITALS / PORTFOLIO</p><h2>Explore our <em>work.</em></h2></div><p>Explore our published videos, creative samples and featured projects. Browse everything or filter by service.</p></div>
           <div className="ms-work-category-sticky">
             <div className="work-category-toolbar">
@@ -741,17 +734,11 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
             <div><p className="ms-category-showcase-kicker">{activeProjectCategory === 'All Projects' ? 'COMPLETE PORTFOLIO' : 'CATEGORY GALLERY'}</p><h3>{activeProjectCategory}</h3></div>
             <span>{selectedWorkItems.length} {selectedWorkItems.length === 1 ? 'PROJECT' : 'PROJECTS'}</span>
           </div>}
-          {activeProjectCategory !== null && paginatedWorkItems.length > 0 && <div className="ms-project-grid">{paginatedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{formatProjectDisplayTitle(item.title)}</h3><p>{item.description}</p></article>)}</div>}
+          {activeProjectCategory !== null && orderedWorkItems.length > 0 && <div className="ms-project-grid">{orderedWorkItems.map(item => <article className="ms-project-card" key={item.id}><div className="ms-project-frame"><ProjectPreview item={item}/><span>{item.category}</span></div><h3>{formatProjectDisplayTitle(item.title)}</h3><p>{item.description}</p></article>)}</div>}
           {activeProjectCategory !== null && selectedWorkItems.length === 0 && <div className="ms-sample-banner"><Sparkles size={18}/><p><b>{activeProjectCategory === 'All Projects' ? 'Selected work is being prepared' : activeProjectCategory + ' · Coming soon'}</b><span>{activeProjectCategory === 'All Projects' ? 'No published projects yet. Our published projects will appear here as soon as they are ready.' : 'No published projects in this category yet. ' + (workCategoryCards.find(category => category.id === activeProjectCategory)?.description || 'New work is being prepared for this category.') + ' New projects will appear here when published.'}</span></p></div>}
-          {activeProjectCategory !== null && orderedWorkItems.length > projectsPerPage && <nav className="ms-work-pagination" aria-label="Project gallery pages">
-            <button type="button" onClick={() => { setActiveProjectPage(page => Math.max(1, page - 1)); scrollToSection(1, 'smooth'); }} disabled={activeProjectPage === 1}><ArrowLeft size={14}/> Previous</button>
-            <span>Page {activeProjectPage} of {selectedWorkPageCount}</span>
-            <button type="button" onClick={() => { setActiveProjectPage(page => Math.min(selectedWorkPageCount, page + 1)); scrollToSection(1, 'smooth'); }} disabled={activeProjectPage === selectedWorkPageCount}>Next <ArrowRight size={14}/></button>
-          </nav>}
         </section>
 
         <section id="services" ref={(el) => { sectionRefs.current[2] = el; }} className="ms-page ms-services-page" data-active="true" aria-label="Services">
-          <span className="ms-ghost" aria-hidden="true">03</span>
           <div className="ms-page-heading"><div><p className="ms-kicker">SERVICES / MADE FOR YOUR STORY</p><h2>One studio.<br/><em>Many ways to tell it.</em></h2></div><p>Choose the format that fits your idea. Every project starts with a clear purpose and a simple conversation.</p></div>
           <div className="ms-services-grid">
             {serviceCards.map((card, index) => <article data-tilt className="ms-service-detail" key={card.title} data-service-theme={card.theme} tabIndex={0} onPointerEnter={() => ambientTheme.preview(card.theme)} onPointerLeave={ambientTheme.clearPreview} onFocus={() => ambientTheme.preview(card.theme)} onBlur={ambientTheme.clearPreview} onClick={() => ambientTheme.pin(card.theme)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); ambientTheme.pin(card.theme); } }}><span>{card.number} / SERVICE</span><div className="ms-service-detail-image" aria-hidden="true"/><h3>{card.title}</h3><p>{['Story-led teaser cuts, cinematic trailers and mood-driven short films.','Wedding films, birthday invitations, event highlights, couple entries and celebration montages.','Fast hooks, captions, beat cuts and vertical edits for Instagram, YouTube Shorts and social platforms.','YouTube videos, vlogs, tutorials, podcast episodes, interviews, explainers and news packages.','Product showcases, launch promos, service ads and social campaign videos.','AI-assisted concepts, generated visual sequences and creative motion treatments.'][index]}</p></article>)}
@@ -763,7 +750,6 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         </section>
 
         <section id="studio" ref={(el) => { sectionRefs.current[3] = el; }} className="ms-page ms-studio-page" data-active="true" aria-label="Studio">
-          <span className="ms-ghost" aria-hidden="true">04</span>
           <div className="ms-page-heading"><div><p className="ms-kicker">THE MAP132 APPROACH</p><h2>Story first.<br/><em>Details matter.</em></h2></div><p>{p.about || 'We shape raw footage into purposeful visual stories through editing, rhythm, colour, motion and sound.'}</p></div>
           <div className="ms-process-grid">
             {['Brief & references','Rough cut','Visual polish','Final delivery'].map((step,index)=><article key={step}><span>0{index+1}</span><h3>{step}</h3><p>{['Share your footage, target platform, sample style and delivery date.','Select the strongest moments and shape the story before effects.','Add titles, transitions, colour treatment, captions and motion where useful.','Balance dialogue, music and effects, then export in the agreed format.'][index]}</p></article>)}
@@ -784,7 +770,6 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         <MarqueeStrip reverse />
 
         <section id="contact" ref={(el) => { sectionRefs.current[4] = el; }} className="ms-page ms-contact-page" data-active="true" aria-label="Contact">
-          <span className="ms-ghost" aria-hidden="true">05</span>
           <div className="ms-contact-copy"><p className="ms-kicker">LET'S CREATE SOMETHING MEMORABLE</p><h2>Your idea.<br/><em>Our next frame.</em></h2><p>Tell us what you want to create. Share a few details and continue through WhatsApp or email.</p>
             <div className="ms-contact-links">{contactLinks.length > 0 ? contactLinks.map(link => <a key={link.label} href={link.href} target={link.label === 'Email' ? undefined : '_blank'} rel="noreferrer">{link.icon}{link.label}</a>) : <p className="ms-contact-empty">Social and business contact links will appear here after you add them in Admin Dashboard.</p>}</div>
             <div className="ms-contact-steps"><span><b>01</b> Tell us your idea</span><span><b>02</b> Share footage and references</span><span><b>03</b> Confirm scope and timeline</span></div>

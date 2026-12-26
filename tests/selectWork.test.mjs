@@ -25,18 +25,15 @@ test('Selecting a category filters the real project data without a separate show
   assert.ok(!home.includes('sampleProjects'));
 });
 
-test('The gallery displays every matching project across pages without duplicating a featured item', () => {
-  assert.ok(home.includes('const projectsPerPage = 6'));
-  assert.ok(home.includes('const selectedWorkPageCount = Math.max(1, Math.ceil(orderedWorkItems.length / projectsPerPage))'));
-  assert.ok(home.includes('const paginatedWorkItems = orderedWorkItems.slice'));
-  assert.ok(home.includes('paginatedWorkItems.map(item =>'));
-  assert.ok(home.includes('orderedWorkItems.length > projectsPerPage'));
-  assert.ok(home.includes('Page {activeProjectPage} of {selectedWorkPageCount}'));
-  assert.ok(homeCss.includes('.ms-work-pagination'));
+test('The gallery displays every matching project at once without pagination', () => {
+  assert.ok(home.includes('orderedWorkItems.map(item =>'));
+  assert.ok(!home.includes('activeProjectPage'));
+  assert.ok(!home.includes('ms-work-pagination'));
+  assert.ok(!home.includes('projectsPerPage'));
 });
 
-test('Changing category resets pagination and All Projects remains an explicit choice', () => {
-  assert.ok(home.includes('const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); setActiveProjectPage(1); }'));
+test('Changing category filters instantly and All Projects remains an explicit choice', () => {
+  assert.ok(home.includes('const selectWorkCategory = (category: string) => { setActiveProjectCategory(category); }'));
   assert.ok(home.includes('aria-pressed={activeProjectCategory === category.id}'));
   assert.ok(home.includes('aria-pressed={activeProjectCategory === \'All Projects\'}'));
 });
@@ -48,10 +45,10 @@ test('Empty categories are clearly labelled without inventing sample client proj
   assert.ok(!home.includes('Reference moodboard only'));
 });
 
-test('Category tabs and pagination remain usable on mobile and respect reduced motion', () => {
+test('Category tabs remain usable on mobile and respect reduced motion', () => {
   assert.ok(homeCss.includes('@media(max-width:760px)'));
   assert.ok(homeCss.includes('@media(prefers-reduced-motion:reduce)'));
-  assert.ok(home.includes('aria-label="Project gallery pages"'));
+  assert.ok(!home.includes('aria-label="Project gallery pages"'));
 });
 
 
@@ -62,12 +59,11 @@ test('All six category choices are arranged in a three-column, two-row grid', ()
 });
 
 
-test('Selected Work scroll layout keeps tabs, results, project media and pagination in normal document flow', () => {
+test('Selected Work scroll layout keeps tabs, results, project media in normal document flow', () => {
   assert.match(homeCss, /\.ms-work-page \.work-category-tabs\s*\{[^}]*position:\s*static/s);
   assert.match(homeCss, /\.ms-work-results-heading\s*\{[^}]*display:\s*flex/s);
   assert.match(homeCss, /\.ms-project-frame\s*\{[^}]*position:\s*relative/s);
   assert.match(homeCss, /\.ms-project-frame\s*\{[^}]*overflow:\s*hidden/s);
-  assert.match(homeCss, /\.ms-work-pagination\s*\{[^}]*display:\s*flex/s);
   assert.ok(home.includes('<div className="ms-project-grid">'));
   assert.ok(home.includes('<ProjectPreview item={item}/>'));
 });

@@ -112,8 +112,8 @@ test('Portfolio sticky category surface stays above video cards at grid gutters 
   const sticky = page.locator('.ms-work-category-sticky');
   const grid = page.locator('.ms-project-grid');
   await expect(sticky).toBeVisible();
-  // Portfolio paginates the 10 demo fixtures; six cards are rendered on the first page.
-  await expect(grid.locator('.ms-project-card')).toHaveCount(6);
+  // Portfolio shows all 10 demo fixtures at once (pagination removed).
+  await expect(grid.locator('.ms-project-card')).toHaveCount(10);
 
   const style = await sticky.evaluate(element => {
     const computed = getComputedStyle(element);

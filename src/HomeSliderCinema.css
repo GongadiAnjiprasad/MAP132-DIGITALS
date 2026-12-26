@@ -654,27 +654,6 @@ html:has(.ms-vertical) body {
   pointer-events: none;
 }
 
-/* Giant ghost section numerals behind content (specificity: see above) */
-.map132-slider-site .ms-page > .ms-ghost {
-  position: absolute;
-  top: clamp(8px, 2vh, 28px);
-  inset-inline-end: clamp(12px, 4vw, 64px);
-  z-index: 0;
-  pointer-events: none;
-  user-select: none;
-  font-family: 'Manrope', sans-serif;
-  font-weight: 800;
-  font-size: clamp(110px, 20vw, 300px);
-  line-height: 1;
-  letter-spacing: -.04em;
-  color: rgba(232, 199, 122, .055);
-  -webkit-text-stroke: 1px rgba(232, 199, 122, .13);
-}
-.map132-slider-site[data-theme="light"] .ms-ghost {
-  color: rgba(154, 107, 44, .06);
-  -webkit-text-stroke-color: rgba(154, 107, 44, .14);
-}
-
 /* Per-section background moods (static gradients/textures) */
 .ms-vertical .ms-work-page {
   background-image: radial-gradient(rgba(232, 199, 122, .055) 1px, transparent 1.4px);
@@ -788,17 +767,9 @@ html:has(.ms-vertical) body {
 /* Scroll-driven parallax (progressive enhancement, zero JS cost) */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .ms-ghost {
-      animation: ms-ghost-drift linear both;
-      animation-timeline: view();
-    }
     .ms-vertical .ms-home-page .ms-home-copy {
       animation: ms-hero-drift linear both;
       animation-timeline: view();
-    }
-    @keyframes ms-ghost-drift {
-      from { transform: translateY(34px); }
-      to { transform: translateY(-34px); }
     }
     @keyframes ms-hero-drift {
       from { transform: translateY(0); }

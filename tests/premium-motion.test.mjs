@@ -39,8 +39,9 @@ test('cinematic overlays and marquee stay cheap and motion-safe', () => {
   assert.match(cinemaCss, /\.ms-reveal \{[^}]*opacity: 0/s);
 });
 
-test('vertical sections carry ghost numerals and clip decorative bleed', () => {
-  assert.equal(sliderTsx.match(/className="ms-ghost"/g).length, 5);
+test('vertical sections clip decorative bleed and carry marquee strips (no ghost numerals)', () => {
+  assert.equal((sliderTsx.match(/className="ms-ghost"/g) ?? []).length, 0);
+  assert.doesNotMatch(cinemaCss, /ms-ghost/);
   assert.match(cinemaCss, /\.ms-vertical \.ms-page \{[^}]*overflow-x: clip !important/s);
   assert.match(sliderTsx, /<MarqueeStrip \/>/);
   assert.match(sliderTsx, /<MarqueeStrip reverse \/>/);
