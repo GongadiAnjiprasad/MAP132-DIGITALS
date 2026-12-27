@@ -83,6 +83,6 @@ test('Drive video players render graceful retry fallbacks on playback error', ()
   assert.ok(home.includes('ms-preview-fallback'));
   assert.ok(home.includes('Preview temporarily unavailable'));
   assert.ok(home.includes('onError={() => setFailedSrc(src)}'));
-  assert.ok(home.includes("onError={() => { ambientTheme.clearPlayback('preview-modal'); setPreviewVideoError(true); }}"));
+  assert.ok(home.includes("onError={event => { releasePortfolioVideo(event.currentTarget); ambientTheme.clearPlayback('preview-modal'); setPreviewVideoError(true); }}"));
   assert.ok(oauth.includes('safeEqual(signature, parts[1])'));
 });
