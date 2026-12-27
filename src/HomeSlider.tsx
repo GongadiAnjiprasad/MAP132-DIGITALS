@@ -9,6 +9,7 @@ import {
   cancelFeaturedReelLoad, isFeaturedReelPlaybackAllowed, scheduleFeaturedReelLoad,
   shouldPlayFeaturedReelInline, type ReelLoadHandle,
 } from './featuredReelPlayback';
+import { pauseOtherPortfolioVideos, releasePortfolioVideo } from './portfolioVideoSync';
 import { useAmbientServiceTheme, type ServiceThemeKey } from './modules/ambient-service-themes/useAmbientServiceTheme';
 import { getFeedbackHighlights } from './modules/feedback/feedbackHighlights';
 import { formatFeedbackTimestamp } from './modules/feedback/feedbackTimestamp';
@@ -135,6 +136,12 @@ function ProjectPreview({ item }: { item: PortfolioItem }) {
   const [started, setStarted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   useEffect(() => { if (started && videoRef.current?.paused) videoRef.current.play().catch(() => { /* user can press play again once media attaches */ }); }, [started, retryCount]);
+  // Drop this element from the exclusive-playback registry when it is replaced
+  // (retry remounts via key) or unmounted, so no stale handle lingers.
+  useEffect(() => {
+    const video = videoRef.current;
+    return () => { if (video) releasePortfolioVideo(video); };
+  }, [started, retryCount]);
   const src = item.driveFileId ? '/api/portfolio/video/' + encodeURIComponent(item.driveFileId) : item.mediaUrl || safeLink(item.url || '');
   const embed = mediaEmbed(item);
   if (embed) return <iframe className="ms-project-media" src={embed} title={item.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
@@ -151,7 +158,7 @@ function ProjectPreview({ item }: { item: PortfolioItem }) {
       </div>
     );
   }
-  if (item.kind === 'video' && src) return <video key={src + '#' + retryCount} ref={videoRef} className="ms-project-media" src={started ? src : undefined} poster={customPosterFor(item) || (item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined)} controls playsInline preload="none" onClick={() => setStarted(true)} onError={() => setFailedSrc(src)} />;
+  if (item.kind === 'video' && src) return <video key={src + '#' + retryCount} ref={videoRef} className="ms-project-media" src={started ? src : undefined} poster={customPosterFor(item) || (item.source === 'drive' && item.driveFileId ? '/api/portfolio/poster/' + encodeURIComponent(item.driveFileId) : undefined)} controls playsInline preload="none" onClick={() => setStarted(true)} onPlay={event => pauseOtherPortfolioVideos(event.currentTarget)} onPause={event => releasePortfolioVideo(event.currentTarget)} onEnded={event => releasePortfolioVideo(event.currentTarget)} onError={() => setFailedSrc(src)} />;
   if (item.kind === 'image' && src) return <img className="ms-project-media" src={src} alt={item.title} loading="lazy" />;
   return <div className="ms-project-empty"><Play size={24}/><span>PROJECT PREVIEW</span></div>;
 }
@@ -820,7 +827,7 @@ export default function HomeSlider({ content, feedbackWidget }: { content: HomeC
         <div className="ms-preview-dialog-head"><div><span>MAP132 DIGITALS / SHOWCASE PREVIEW</span><h2>{serviceCards[activePreview].title}</h2></div><button type="button" className="ms-preview-close" aria-label="Close video" onClick={closePreview}><X size={22}/></button></div>
         <div className="ms-preview-stage">
           {heroDrivePreview?.driveFileId ? <>
-            <video key={(heroDrivePreview.id || heroDrivePreview.driveFileId) + '#' + previewRetryCount} className={'ms-preview-player' + (previewVideoError ? ' is-errored' : '')} src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={() => ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal')} onPause={() => ambientTheme.clearPlayback('preview-modal')} onEnded={() => ambientTheme.clearPlayback('preview-modal')} onError={() => { ambientTheme.clearPlayback('preview-modal'); setPreviewVideoError(true); }}>Your browser does not support video playback.</video>
+            <video key={(heroDrivePreview.id || heroDrivePreview.driveFileId) + '#' + previewRetryCount} className={'ms-preview-player' + (previewVideoError ? ' is-errored' : '')} src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay playsInline preload="metadata" onPlay={event => { pauseOtherPortfolioVideos(event.currentTarget); ambientTheme.setPlayback(serviceCards[activePreview].theme as ServiceThemeKey, 'preview-modal'); }} onPause={event => { releasePortfolioVideo(event.currentTarget); ambientTheme.clearPlayback('preview-modal'); }} onEnded={event => { releasePortfolioVideo(event.currentTarget); ambientTheme.clearPlayback('preview-modal'); }} onError={event => { releasePortfolioVideo(event.currentTarget); ambientTheme.clearPlayback('preview-modal'); setPreviewVideoError(true); }}>Your browser does not support video playback.</video>
             {previewVideoError && <div className="ms-preview-fallback" role="status" aria-live="polite">
               <Film size={30} aria-hidden="true" />
               <h3>Preview temporarily unavailable</h3>
