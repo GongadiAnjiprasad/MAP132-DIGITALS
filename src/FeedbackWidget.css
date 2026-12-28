@@ -1125,13 +1125,18 @@
 @media (max-width: 600px) {
   .feedback-launch.royal-feedback-launch.is-collapsed .feedback-mark {
     position: absolute;
-    inset: 0;
-    width: 46px;
-    height: 46px;
-    margin: auto;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    width: 20px;
+    height: 20px;
+    margin: 0;
     display: grid;
     place-items: center;
-    transform: none;
+    transform: translate(-50%, -50%);
+  }
+  .feedback-launch.royal-feedback-launch.is-collapsed .feedback-mark svg {
+    display: block;
   }
   .feedback-launch.royal-feedback-launch.is-expanded .feedback-mark {
     left: 15px;
