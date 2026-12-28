@@ -237,7 +237,7 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
   const note=document.getElementById('annotation-note'),list=document.getElementById('annotation-list');
   const status=document.getElementById('annotation-status'),clear=document.getElementById('annotation-clear');
   const report=document.getElementById('annotation-report');
-  const storageKey='map132-preview-annotations-v1:'+location.pathname;
+  const storageKey='map132-preview-annotations-v2:'+location.pathname;
   let annotations=[];let active=false;let frameDoc=null;
   try{annotations=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(annotations))annotations=[];}catch{annotations=[];}
   const say=value=>{status.textContent=value;};
