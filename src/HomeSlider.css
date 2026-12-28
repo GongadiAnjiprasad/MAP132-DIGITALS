@@ -2594,6 +2594,16 @@
 }
 
 
+
+
+/* Mobile hero kicker icon alignment: centre the gold marker against the label text. */
+@media (max-width: 760px) {
+  .map132-slider-site .ms-kicker i {
+    vertical-align: middle;
+    margin: 0 9px 0 0;
+  }
+}
+
 /* Desktop CLS guard: keep the shell geometry independent of late font/content hydration.
    Scoped above 760px so the mobile layout and its measured behaviour remain untouched. */
 @media (min-width: 761px) {
@@ -2678,3 +2688,4 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
