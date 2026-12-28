@@ -688,7 +688,13 @@ async function handlePreviewRequest(request: Request, env: Env): Promise<Respons
         },
       });
     }
-    return rewriter.transform(response);
+    const transformed = rewriter.transform(response);
+    // Hashed chunks are immutable, but the HTML entrypoint must never be served
+    // from an older deployment after a preview update.
+    const responseHeaders = new Headers(transformed.headers);
+    responseHeaders.set("Cache-Control", "no-store, max-age=0");
+    responseHeaders.set("CDN-Cache-Control", "no-store");
+    return new Response(transformed.body, { status: transformed.status, statusText: transformed.statusText, headers: responseHeaders });
 }
 
 function applyPreviewSecurityHeaders(response: Response, requestUrl: string): Response {
