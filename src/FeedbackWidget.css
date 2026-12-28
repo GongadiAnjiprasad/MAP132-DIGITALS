@@ -1135,3 +1135,20 @@
     transform: none;
   }
 }
+
+/* Final mobile expanded-state override: label left, icon right, no overlap. */
+@media (max-width: 600px) {
+  .feedback-launch.royal-feedback-launch.is-expanded .feedback-mark {
+    left: auto;
+    right: 15px;
+    width: 22px;
+    transform: none;
+  }
+  .feedback-launch.royal-feedback-launch.is-expanded .feedback-launch-text {
+    display: block;
+    left: 49px;
+    right: 44px;
+    width: auto;
+    max-width: none;
+  }
+}
