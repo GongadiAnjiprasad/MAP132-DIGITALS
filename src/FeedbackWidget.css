@@ -1119,3 +1119,11 @@
   .feedback-studio .feedback-submit { min-height: 34px; padding: 6px 9px; }
   .feedback-studio .feedback-submit-hint { margin-top: 1px; }
   .feedback-studio .feedback-privacy { margin-top: 2px; line-height: 1.1; font-size: 8px; }}
+
+/* Mobile feedback launcher: center the icon in the collapsed 46px gold ring.
+   The ring is right-anchored; the icon box must share that same right edge. */
+@media (max-width: 600px) {
+  .feedback-launch.royal-feedback-launch.is-collapsed .feedback-mark {
+    right: 0;
+  }
+}
