@@ -217,6 +217,11 @@ test('mobile feedback launcher keeps the icon inside the collapsed circle and le
     await expect(launcher).toBeVisible();
     const label = launcher.locator('.feedback-launch-text');
     const icon = launcher.locator('.feedback-mark');
+    await launcher.evaluate(el => {
+      el.classList.remove('is-collapsed');
+      el.classList.add('is-expanded');
+    });
+    await page.waitForTimeout(400);
 
     const [expandedButtonBox, expandedLabelBox, expandedIconBox] = await Promise.all([
       launcher.boundingBox(), label.boundingBox(), icon.boundingBox(),
