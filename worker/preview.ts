@@ -237,17 +237,37 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
   const note=document.getElementById('annotation-note'),list=document.getElementById('annotation-list');
   const status=document.getElementById('annotation-status'),clear=document.getElementById('annotation-clear');
   const report=document.getElementById('annotation-report');
-  const storageKey='map132-preview-annotations-v1:'+location.pathname;
+  const storageKey='map132-preview-annotations-v2:'+location.pathname;
   let annotations=[];let active=false;let frameDoc=null;
   try{annotations=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(annotations))annotations=[];}catch{annotations=[];}
   const say=value=>{status.textContent=value;};
   const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(annotations));}catch{say('Browser storage is full; create the report before closing this preview.');}};
   const selectorFor=el=>{
     if(!el||el.nodeType!==1)return 'unknown';
-    const tag=el.tagName.toLowerCase();
-    if(el.id)return tag+'#'+el.id;
-    const classes=typeof el.className==='string'?el.className.trim().split(/\s+/).filter(Boolean).slice(0,2):[];
-    return tag+(classes.length?'.'+classes.join('.'):'');
+    const win=frameDoc.defaultView;
+    const esc=value=>win.CSS?.escape?win.CSS.escape(value):String(value).replace(/[^a-zA-Z0-9_-]/g,'\\$&');
+    const parts=[];let node=el;
+    while(node&&node.nodeType===1&&parts.length<7){
+      const tag=node.tagName.toLowerCase();
+      if(node.id){parts.unshift(tag+'#'+esc(node.id));break;}
+      const testId=node.getAttribute('data-testid');
+      if(testId){parts.unshift(tag+'[data-testid="'+String(testId).replace(/"/g,'\\"')+'"]');break;}
+      const classes=typeof node.className==='string'?node.className.trim().split(/\s+/).filter(Boolean).slice(0,2):[];
+      let part=tag+(classes.length?'.'+classes.map(esc).join('.'):'');
+      const parent=node.parentElement;
+      if(parent){const sameTag=[...parent.children].filter(child=>child.tagName===node.tagName);if(sameTag.length>1)part+=':nth-of-type('+(sameTag.indexOf(node)+1)+')';}
+      parts.unshift(part);node=parent;
+    }
+    return parts.join(' > ')||'unknown';
+  };
+  const inspectElement=target=>{
+    const win=frameDoc.defaultView,style=win.getComputedStyle(target),rect=target.getBoundingClientRect(),doc=frameDoc.documentElement;
+    const ancestors=[];let node=target;
+    while(node&&node.nodeType===1&&ancestors.length<5){ancestors.push({tag:node.tagName.toLowerCase(),id:node.id||'',classes:typeof node.className==='string'?node.className.trim().split(/\s+/).filter(Boolean).slice(0,4):[],role:node.getAttribute('role')||'',testId:node.getAttribute('data-testid')||''});node=node.parentElement;}
+    const properties=['display','position','width','height','min-width','max-width','margin','padding','transform','align-items','justify-content','font-size','line-height','color','background-color','border-radius','overflow','z-index','opacity','pointer-events'];
+    const computed={};properties.forEach(key=>computed[key]=style.getPropertyValue(key));
+    const attributes={};['id','class','role','aria-label','aria-hidden','data-testid','type'].forEach(key=>{const value=target.getAttribute(key);if(value!==null)attributes[key]=value.slice(0,180);});
+    return {selector:selectorFor(target),tag:target.tagName.toLowerCase(),attributes,ancestors,computed,bounds:{x:Math.round(rect.x),y:Math.round(rect.y),width:Math.round(rect.width),height:Math.round(rect.height),documentX:Math.round(rect.x+win.scrollX),documentY:Math.round(rect.y+win.scrollY)},page:{title:frameDoc.title,path:win.location.pathname,viewport:win.innerWidth+'×'+win.innerHeight,devicePixelRatio:win.devicePixelRatio,scrollX:Math.round(win.scrollX),scrollY:Math.round(win.scrollY),documentWidth:doc.scrollWidth,documentHeight:doc.scrollHeight}};
   };
   const removeVisuals=()=>{
     if(!frameDoc)return;
@@ -305,13 +325,11 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
         const target=event.target instanceof frameDoc.defaultView.Element?event.target:null;
         if(!target)return;
         event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-        const rect=target.getBoundingClientRect(),doc=frameDoc.documentElement;
-        const x=event.clientX+frameDoc.defaultView.scrollX,y=event.clientY+frameDoc.defaultView.scrollY;
-        const item={shape:shape.value,note:note.value.trim()||'Please inspect this element',selector:selectorFor(target),
-          page:frameDoc.location.pathname,viewport:frameDoc.defaultView.innerWidth+'×'+frameDoc.defaultView.innerHeight,
+        const rect=target.getBoundingClientRect(),doc=frameDoc.documentElement,win=frameDoc.defaultView;
+        const x=event.clientX+win.scrollX,y=event.clientY+win.scrollY;
+        const item={shape:shape.value,note:note.value.trim(),...inspectElement(target),
           x:x/Math.max(1,doc.scrollWidth),y:y/Math.max(1,doc.scrollHeight),
-          left:(rect.left+frameDoc.defaultView.scrollX)/Math.max(1,doc.scrollWidth),
-          top:(rect.top+frameDoc.defaultView.scrollY)/Math.max(1,doc.scrollHeight),
+          left:(rect.left+win.scrollX)/Math.max(1,doc.scrollWidth),top:(rect.top+win.scrollY)/Math.max(1,doc.scrollHeight),
           width:rect.width/Math.max(1,doc.scrollWidth),height:rect.height/Math.max(1,doc.scrollHeight)};
         annotations.push(item);save();renderList();renderVisuals();note.value='';
         active=false;start.setAttribute('aria-pressed','false');start.textContent='＋ Mark area';
@@ -323,10 +341,11 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
   frame.addEventListener('load',connectFrame);
   start.addEventListener('click',()=>{
     if(!frameDoc){connectFrame();if(!frameDoc)return;}
+    if(!active&&!note.value.trim()){note.focus();say('Describe the visible problem first. Example: Icon is outside the gold circle.');return;}
     active=!active;start.setAttribute('aria-pressed',String(active));
     start.textContent=active?'Tap an element…':'＋ Mark area';
     frameDoc.body.style.cursor=active?'crosshair':'';
-    say(active?'Tap the exact problem area inside the website preview.':'Marking paused.');
+    say(active?'Tap the exact element that is visibly wrong. DOM path, parent chain, bounds and computed CSS will be recorded.':'Marking paused.');
   });
   clear.addEventListener('click',()=>{
     if(!annotations.length)return;
@@ -338,19 +357,24 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
     const body=[
       'MAP132 DIGITALS — Isolated Preview Bug Report','',
       'Preview URL: '+frame.src,'Viewport mode: '+(frame.classList.contains('mobile')?'Mobile':frame.classList.contains('tablet')?'Tablet':'Desktop'),
-      'Reported at: '+new Date().toISOString(),'',
+      'Reported at: '+new Date().toISOString(),
+      'Evidence: clicked DOM element, unique selector path, ancestor chain, computed CSS, viewport and exact bounds. No form values, page text, cookies or browser storage are collected.','',
       ...annotations.map((item,index)=>[
-        'BUG '+(index+1)+' — '+item.shape.toUpperCase(),
-        'Comment: '+item.note,'Page: '+item.page,'Element: '+item.selector,
-        'Viewport: '+item.viewport,'Position: '+Math.round(item.x*100)+'% × '+Math.round(item.y*100)+'%',
-        ''
-      ].join('\\n'))
-    ].join('\\n');
+        '## BUG '+(index+1)+' — '+item.shape.toUpperCase(),
+        'Expected vs actual: '+item.note,'Exact selector: '+item.selector,'Element tag: '+item.tag,
+        'Page: '+item.page.path+' · '+item.page.title,'Viewport: '+item.page.viewport+' · DPR '+item.page.devicePixelRatio,
+        'Element bounds (viewport px): '+JSON.stringify({x:item.bounds.x,y:item.bounds.y,width:item.bounds.width,height:item.bounds.height}),
+        'Page scroll: '+item.page.scrollX+' × '+item.page.scrollY,
+        'Element attributes JSON: '+JSON.stringify(item.attributes),
+        'Ancestor chain JSON: '+JSON.stringify(item.ancestors),
+        'Computed CSS JSON: '+JSON.stringify(item.computed),''
+      ].join('\n'))
+    ].join('\n');
     const title='MAP132 preview bug report ('+annotations.length+' marker'+(annotations.length===1?'':'s')+')';
     const url='https://github.com/GongadiAnjiprasad/MAP132-DIGITALS/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
-    if(url.length>7500){say('Report is too large. Remove a few markers and try again.');return;}
+    if(url.length>7500){say('Evidence is too large for one issue link. Create separate reports with one marker each.');return;}
     window.open(url,'_blank','noopener');
-    say('GitHub issue form opened with all marker comments. Review it and press Submit on GitHub to send the report.');
+    say('Detailed GitHub issue form opened. Review the expected/actual note and DOM/CSS evidence, then submit on GitHub.');
   });
   renderList();
 })();

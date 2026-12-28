@@ -15,10 +15,13 @@ test('preview supports point markers, circles, arrows and area highlights',()=>{
   assert.match(preview,/position:absolute/);
 });
 test('annotations persist locally and can create a prefilled GitHub issue report',()=>{
-  assert.match(preview,/map132-preview-annotations-v1/);
+  assert.match(preview,/map132-preview-annotations-v2/);
+  assert.match(preview,/const inspectElement=target/);
+  assert.match(preview,/computed,bounds:/);
+  assert.match(preview,/Expected vs actual:/);
   assert.match(preview,/localStorage\.setItem/);
   assert.match(preview,/issues\/new\?title=/);
-  assert.match(preview,/Review it and press Submit on GitHub/);
+  assert.match(preview,/Review the expected\/actual note and DOM\/CSS evidence/);
 });
 test('preview annotations remain isolated from production services',()=>{
   assert.match(config,/Intentionally no production KV/);
