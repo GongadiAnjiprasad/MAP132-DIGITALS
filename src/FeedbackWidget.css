@@ -1120,10 +1120,17 @@
   .feedback-studio .feedback-submit-hint { margin-top: 1px; }
   .feedback-studio .feedback-privacy { margin-top: 2px; line-height: 1.1; font-size: 8px; }}
 
-/* Mobile feedback launcher: center the icon in the collapsed 46px gold ring.
-   The ring is right-anchored; the icon box must share that same right edge. */
+/* Issue #396: lock the collapsed feedback glyph to the exact center of its 46px ring.
+   Use all four insets plus auto margins so earlier right-offset rules cannot shift it. */
 @media (max-width: 600px) {
   .feedback-launch.royal-feedback-launch.is-collapsed .feedback-mark {
-    right: 0;
+    position: absolute;
+    inset: 0;
+    width: 46px;
+    height: 46px;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    transform: none;
   }
 }
