@@ -331,7 +331,7 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
           x:x/Math.max(1,doc.scrollWidth),y:y/Math.max(1,doc.scrollHeight),
           left:(rect.left+win.scrollX)/Math.max(1,doc.scrollWidth),top:(rect.top+win.scrollY)/Math.max(1,doc.scrollHeight),
           width:rect.width/Math.max(1,doc.scrollWidth),height:rect.height/Math.max(1,doc.scrollHeight)};
-        annotations.push(item);        annotations.push(item);save();renderList();renderVisuals();note.value='';
+        annotations.push(item);save();renderList();renderVisuals();note.value='';
         active=false;start.setAttribute('aria-pressed','false');start.textContent='＋ Mark area';
         frameDoc.body.style.cursor='';say('Marker '+annotations.length+' saved. Add another marker or create the report.');
       },true);
@@ -376,7 +376,7 @@ document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener
     window.open(url,'_blank','noopener');
     say('Detailed GitHub issue form opened. Review the expected/actual note and DOM/CSS evidence, then submit on GitHub.');
   });
-  renderList();  renderList();
+  renderList();
 })();
 </script>
 </body>
