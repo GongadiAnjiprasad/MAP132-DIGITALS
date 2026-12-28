@@ -45,7 +45,13 @@ try {
           httpErrors.length = 0;
           await page.waitForTimeout(3000);
         }
-        response = await page.goto(target, { waitUntil: 'load', timeout: 45000 });
+        const verificationUrl = new URL(target);
+        verificationUrl.searchParams.set('__preview_verify', String(Date.now()) + '-' + attempt);
+        response = await page.goto(verificationUrl.toString(), {
+          waitUntil: 'load',
+          timeout: 45000,
+          referer: undefined,
+        });
         await page.waitForFunction(() => {
           const root = document.querySelector('#root');
           return Boolean(root?.childElementCount) && (root.innerText?.trim().length || 0) >= 40;
