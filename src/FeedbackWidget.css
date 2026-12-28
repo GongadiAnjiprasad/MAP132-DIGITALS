@@ -1152,3 +1152,50 @@
     max-width: none;
   }
 }
+
+
+/* Collapsed feedback launcher: larger circle with the glyph centered in the full circle. */
+.feedback-launch.royal-feedback-launch.is-collapsed {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  border-radius: 50%;
+}
+.feedback-launch.royal-feedback-launch.is-collapsed::before {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  transform: none;
+}
+.feedback-launch.royal-feedback-launch.is-collapsed .feedback-mark {
+  position: absolute;
+  inset: 0;
+  top: 0;
+  left: 0;
+  right: auto;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  transform: none;
+  line-height: 1;
+}
+.feedback-launch.royal-feedback-launch.is-collapsed .feedback-mark svg {
+  display: block;
+  margin: auto;
+}
+@media (max-width: 600px) {
+  .feedback-launch.royal-feedback-launch.is-collapsed {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    min-height: 56px;
+  }
+  .feedback-launch.royal-feedback-launch.is-collapsed::before,
+  .feedback-launch.royal-feedback-launch.is-collapsed .feedback-mark {
+    width: 56px;
+    height: 56px;
+  }
+}
