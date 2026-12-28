@@ -207,3 +207,26 @@ test('floating Feedback F has no default blue mobile tap highlight', async ({ pa
   expect(tapStyle.tapHighlight).toBe('rgba(0, 0, 0, 0)');
   expect(tapStyle.outlineStyle).toBe('none');
 });
+
+
+test('mobile expanded feedback launcher places the Feedback label left of the message icon', async ({ page }) => {
+  for (const width of [320, 339, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const launcher = page.getByRole('button', { name: 'Give feedback' });
+    await expect(launcher).toBeVisible();
+    await launcher.evaluate(el => el.classList.add('is-expanded'));
+    const label = launcher.locator('.feedback-launch-text');
+    const icon = launcher.locator('.feedback-mark');
+    const [buttonBox, labelBox, iconBox] = await Promise.all([
+      launcher.boundingBox(), label.boundingBox(), icon.boundingBox(),
+    ]);
+    expect(buttonBox, `button at ${width}px`).not.toBeNull();
+    expect(labelBox, `label at ${width}px`).not.toBeNull();
+    expect(iconBox, `icon at ${width}px`).not.toBeNull();
+    expect(labelBox!.x).toBeGreaterThanOrEqual(buttonBox!.x);
+    expect(labelBox!.x + labelBox!.width).toBeLessThan(iconBox!.x);
+    expect(iconBox!.x + iconBox!.width).toBeLessThanOrEqual(buttonBox!.x + buttonBox!.width);
+    expect(Math.abs(labelBox!.y + labelBox!.height / 2 - (iconBox!.y + iconBox!.height / 2))).toBeLessThanOrEqual(3);
+  }
+});
