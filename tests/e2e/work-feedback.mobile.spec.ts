@@ -215,28 +215,33 @@ test('mobile feedback launcher keeps the icon inside the collapsed circle and le
     await page.goto('/');
     const launcher = page.getByRole('button', { name: 'Give feedback' });
     await expect(launcher).toBeVisible();
+    const label = launcher.locator('.feedback-launch-text');
     const icon = launcher.locator('.feedback-mark');
-    const collapsedButtonBox = await launcher.boundingBox();
-    const collapsedIconBox = await icon.boundingBox();
+
+    const [expandedButtonBox, expandedLabelBox, expandedIconBox] = await Promise.all([
+      launcher.boundingBox(), label.boundingBox(), icon.boundingBox(),
+    ]);
+    expect(expandedButtonBox, `expanded button at ${width}px`).not.toBeNull();
+    expect(expandedLabelBox, `expanded label at ${width}px`).not.toBeNull();
+    expect(expandedIconBox, `expanded icon at ${width}px`).not.toBeNull();
+    expect(expandedIconBox!.x).toBeGreaterThanOrEqual(expandedButtonBox!.x);
+    expect(expandedIconBox!.x + expandedIconBox!.width).toBeLessThan(expandedLabelBox!.x);
+    expect(expandedLabelBox!.x + expandedLabelBox!.width).toBeLessThanOrEqual(expandedButtonBox!.x + expandedButtonBox!.width);
+    expect(Math.abs(expandedLabelBox!.y + expandedLabelBox!.height / 2 - (expandedIconBox!.y + expandedIconBox!.height / 2))).toBeLessThanOrEqual(3);
+
+    await launcher.evaluate(el => {
+      el.classList.remove('is-expanded');
+      el.classList.add('is-collapsed');
+    });
+    await page.waitForTimeout(400);
+    const [collapsedButtonBox, collapsedIconBox] = await Promise.all([
+      launcher.boundingBox(), icon.boundingBox(),
+    ]);
     expect(collapsedButtonBox, `collapsed button at ${width}px`).not.toBeNull();
     expect(collapsedIconBox, `collapsed icon at ${width}px`).not.toBeNull();
+    expect(collapsedButtonBox!.width).toBeCloseTo(48, 0);
+    expect(collapsedButtonBox!.height).toBeCloseTo(48, 0);
     expect(Math.abs(collapsedIconBox!.x + collapsedIconBox!.width / 2 - (collapsedButtonBox!.x + collapsedButtonBox!.width / 2))).toBeLessThanOrEqual(1);
     expect(Math.abs(collapsedIconBox!.y + collapsedIconBox!.height / 2 - (collapsedButtonBox!.y + collapsedButtonBox!.height / 2))).toBeLessThanOrEqual(1);
-
-    await launcher.click();
-    const expandedLauncher = page.getByRole('button', { name: 'Close feedback form' });
-    await expect(expandedLauncher).toBeVisible();
-    const label = expandedLauncher.locator('.feedback-launch-text');
-    const expandedIcon = expandedLauncher.locator('.feedback-mark');
-    const [buttonBox, labelBox, iconBox] = await Promise.all([
-      expandedLauncher.boundingBox(), label.boundingBox(), expandedIcon.boundingBox(),
-    ]);
-    expect(buttonBox, `expanded button at ${width}px`).not.toBeNull();
-    expect(labelBox, `label at ${width}px`).not.toBeNull();
-    expect(iconBox, `expanded icon at ${width}px`).not.toBeNull();
-    expect(iconBox!.x).toBeGreaterThanOrEqual(buttonBox!.x);
-    expect(iconBox!.x + iconBox!.width).toBeLessThan(labelBox!.x);
-    expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(buttonBox!.x + buttonBox!.width);
-    expect(Math.abs(labelBox!.y + labelBox!.height / 2 - (iconBox!.y + iconBox!.height / 2))).toBeLessThanOrEqual(3);
   }
 });
