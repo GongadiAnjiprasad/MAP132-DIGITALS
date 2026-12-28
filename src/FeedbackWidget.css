@@ -1121,33 +1121,28 @@
   .feedback-studio .feedback-submit-hint { margin-top: 1px; }
   .feedback-studio .feedback-privacy { margin-top: 2px; line-height: 1.1; font-size: 8px; }}
 
-/* Issue #396: keep the collapsed mobile feedback icon centered in its 46px ring.
-   The explicit inset box prevents earlier right-offset rules from moving the glyph. */
+/* Mobile launcher alignment: centered icon when collapsed; icon left of label when expanded. */
 @media (max-width: 600px) {
   .feedback-launch.royal-feedback-launch.is-collapsed .feedback-mark {
     position: absolute;
     inset: 0;
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     margin: auto;
     display: grid;
     place-items: center;
     transform: none;
   }
-}
-
-/* Final mobile expanded-state override: label left, icon right, no overlap. */
-@media (max-width: 600px) {
   .feedback-launch.royal-feedback-launch.is-expanded .feedback-mark {
-    left: auto;
-    right: 15px;
+    left: 15px;
+    right: auto;
     width: 22px;
     transform: none;
   }
   .feedback-launch.royal-feedback-launch.is-expanded .feedback-launch-text {
     display: block;
     left: 49px;
-    right: 44px;
+    right: 12px;
     width: auto;
     max-width: none;
   }
