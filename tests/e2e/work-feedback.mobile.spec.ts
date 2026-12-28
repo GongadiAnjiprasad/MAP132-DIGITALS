@@ -209,24 +209,34 @@ test('floating Feedback F has no default blue mobile tap highlight', async ({ pa
 });
 
 
-test('mobile expanded feedback launcher places the Feedback label left of the message icon', async ({ page }) => {
+test('mobile feedback launcher keeps the icon inside the collapsed circle and left of the label when expanded', async ({ page }) => {
   for (const width of [320, 339, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
     const launcher = page.getByRole('button', { name: 'Give feedback' });
     await expect(launcher).toBeVisible();
-    await launcher.evaluate(el => el.classList.add('is-expanded'));
-    const label = launcher.locator('.feedback-launch-text');
     const icon = launcher.locator('.feedback-mark');
+    const collapsedButtonBox = await launcher.boundingBox();
+    const collapsedIconBox = await icon.boundingBox();
+    expect(collapsedButtonBox, `collapsed button at ${width}px`).not.toBeNull();
+    expect(collapsedIconBox, `collapsed icon at ${width}px`).not.toBeNull();
+    expect(Math.abs(collapsedIconBox!.x + collapsedIconBox!.width / 2 - (collapsedButtonBox!.x + collapsedButtonBox!.width / 2))).toBeLessThanOrEqual(1);
+    expect(Math.abs(collapsedIconBox!.y + collapsedIconBox!.height / 2 - (collapsedButtonBox!.y + collapsedButtonBox!.height / 2))).toBeLessThanOrEqual(1);
+
+    await launcher.click();
+    const expandedLauncher = page.getByRole('button', { name: 'Close feedback form' });
+    await expect(expandedLauncher).toBeVisible();
+    const label = expandedLauncher.locator('.feedback-launch-text');
+    const expandedIcon = expandedLauncher.locator('.feedback-mark');
     const [buttonBox, labelBox, iconBox] = await Promise.all([
-      launcher.boundingBox(), label.boundingBox(), icon.boundingBox(),
+      expandedLauncher.boundingBox(), label.boundingBox(), expandedIcon.boundingBox(),
     ]);
-    expect(buttonBox, `button at ${width}px`).not.toBeNull();
+    expect(buttonBox, `expanded button at ${width}px`).not.toBeNull();
     expect(labelBox, `label at ${width}px`).not.toBeNull();
-    expect(iconBox, `icon at ${width}px`).not.toBeNull();
-    expect(labelBox!.x).toBeGreaterThanOrEqual(buttonBox!.x);
-    expect(labelBox!.x + labelBox!.width).toBeLessThan(iconBox!.x);
-    expect(iconBox!.x + iconBox!.width).toBeLessThanOrEqual(buttonBox!.x + buttonBox!.width);
+    expect(iconBox, `expanded icon at ${width}px`).not.toBeNull();
+    expect(iconBox!.x).toBeGreaterThanOrEqual(buttonBox!.x);
+    expect(iconBox!.x + iconBox!.width).toBeLessThan(labelBox!.x);
+    expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(buttonBox!.x + buttonBox!.width);
     expect(Math.abs(labelBox!.y + labelBox!.height / 2 - (iconBox!.y + iconBox!.height / 2))).toBeLessThanOrEqual(3);
   }
 });
