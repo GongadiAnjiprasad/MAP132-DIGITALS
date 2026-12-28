@@ -239,14 +239,16 @@ test('mobile feedback launcher keeps the icon inside the collapsed circle and le
       el.classList.add('is-collapsed');
     });
     await page.waitForTimeout(400);
-    const [collapsedButtonBox, collapsedIconBox] = await Promise.all([
-      launcher.boundingBox(), icon.boundingBox(),
+    const svgIcon = icon.locator('svg');
+    const [collapsedButtonBox, collapsedIconBox, collapsedSvgBox] = await Promise.all([
+      launcher.boundingBox(), icon.boundingBox(), svgIcon.boundingBox(),
     ]);
     expect(collapsedButtonBox, `collapsed button at ${width}px`).not.toBeNull();
-    expect(collapsedIconBox, `collapsed icon at ${width}px`).not.toBeNull();
+    expect(collapsedIconBox, `collapsed icon wrapper at ${width}px`).not.toBeNull();
+    expect(collapsedSvgBox, `collapsed message SVG at ${width}px`).not.toBeNull();
     expect(collapsedButtonBox!.width).toBeCloseTo(46, 0);
     expect(collapsedButtonBox!.height).toBeCloseTo(46, 0);
-    expect(Math.abs(collapsedIconBox!.x + collapsedIconBox!.width / 2 - (collapsedButtonBox!.x + collapsedButtonBox!.width / 2))).toBeLessThanOrEqual(1);
-    expect(Math.abs(collapsedIconBox!.y + collapsedIconBox!.height / 2 - (collapsedButtonBox!.y + collapsedButtonBox!.height / 2))).toBeLessThanOrEqual(1);
+    expect(Math.abs(collapsedSvgBox!.x + collapsedSvgBox!.width / 2 - (collapsedButtonBox!.x + collapsedButtonBox!.width / 2))).toBeLessThanOrEqual(1);
+    expect(Math.abs(collapsedSvgBox!.y + collapsedSvgBox!.height / 2 - (collapsedButtonBox!.y + collapsedButtonBox!.height / 2))).toBeLessThanOrEqual(1);
   }
 });
