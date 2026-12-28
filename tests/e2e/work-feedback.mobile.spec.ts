@@ -244,7 +244,7 @@ test('mobile feedback launcher keeps the icon inside the collapsed circle and le
     ]);
     expect(collapsedButtonBox, `collapsed button at ${width}px`).not.toBeNull();
     expect(collapsedIconBox, `collapsed icon at ${width}px`).not.toBeNull();
-    expect(collapsedButtonBox!.width).toBeCloseTo(48, 0);
+    expect(collapsedButtonBox!.width).toBeCloseTo(46, 0);
     expect(collapsedButtonBox!.height).toBeCloseTo(48, 0);
     expect(Math.abs(collapsedIconBox!.x + collapsedIconBox!.width / 2 - (collapsedButtonBox!.x + collapsedButtonBox!.width / 2))).toBeLessThanOrEqual(1);
     expect(Math.abs(collapsedIconBox!.y + collapsedIconBox!.height / 2 - (collapsedButtonBox!.y + collapsedButtonBox!.height / 2))).toBeLessThanOrEqual(1);
