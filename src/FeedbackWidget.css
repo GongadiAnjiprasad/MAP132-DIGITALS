@@ -64,7 +64,8 @@
 .feedback-launch.royal-feedback-launch.is-expanded::before{
   transform:scaleX(1);background:linear-gradient(135deg,#302719,#171613 72%);
 }
-.feedback-launch.royal-feedback-launch.is-expanded .feedback-mark{transform:translateX(-94px)}
+.feedback-launch.royal-feedback-launch.is-expanded .feedback-mark{transform:none;right:16px;left:auto}
+.feedback-launch.royal-feedback-launch.is-expanded .feedback-launch-text{left:49px;right:44px;max-width:calc(100% - 100px)}
 .feedback-launch.royal-feedback-launch.is-expanded .feedback-launch-text{opacity:1;transform:translateX(0)}
 .feedback-launch.royal-feedback-launch:hover{transform:translateY(-3px);color:#fff1c9}
 .feedback-launch.royal-feedback-launch:hover::before{border-color:#ffe3a0}
