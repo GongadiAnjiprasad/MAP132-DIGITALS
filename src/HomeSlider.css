@@ -2678,3 +2678,15 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Final cascade guard: keep the footer workspace link champagne-gold on the dark footer. */
+html body .map132-slider-site .ms-footer a.ms-studio-link,
+html body .map132-slider-site .ms-footer a.ms-studio-link:visited {
+  color: #fff0c4 !important;
+  -webkit-text-fill-color: #fff0c4 !important;
+}
+html body .map132-slider-site .ms-footer a.ms-studio-link:hover,
+html body .map132-slider-site .ms-footer a.ms-studio-link:focus-visible {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
