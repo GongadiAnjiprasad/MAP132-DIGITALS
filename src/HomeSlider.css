@@ -2690,3 +2690,31 @@ html body .map132-slider-site .ms-footer a.ms-studio-link:focus-visible {
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
+
+
+/* Services visual refresh v2: replace generic-looking thumbnails with a coherent,
+   category-specific cinematic image set. Scoped only to the Services page. */
+.map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="cinematic"] .ms-service-detail-image {
+  background-image: linear-gradient(180deg, rgba(5,7,10,.04) 28%, rgba(5,7,10,.42) 100%), url("https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=900&q=78");
+  background-position: center 46%;
+}
+.map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="celebrations"] .ms-service-detail-image {
+  background-image: linear-gradient(180deg, rgba(5,7,10,.02) 24%, rgba(5,7,10,.38) 100%), url("https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=900&q=78");
+  background-position: center 48%;
+}
+.map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="reels"] .ms-service-detail-image {
+  background-image: linear-gradient(180deg, rgba(5,7,10,.02) 24%, rgba(5,7,10,.4) 100%), url("https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?auto=format&fit=crop&w=900&q=78");
+  background-position: center;
+}
+.map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="youtube"] .ms-service-detail-image {
+  background-image: linear-gradient(180deg, rgba(5,7,10,.02) 24%, rgba(5,7,10,.4) 100%), url("https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=78");
+  background-position: center;
+}
+.map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="advertising"] .ms-service-detail-image {
+  background-image: linear-gradient(180deg, rgba(5,7,10,.02) 24%, rgba(5,7,10,.38) 100%), url("https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=78");
+  background-position: center 52%;
+}
+.map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="ai"] .ms-service-detail-image {
+  background-image: linear-gradient(180deg, rgba(5,7,10,.02) 24%, rgba(5,7,10,.42) 100%), url("https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=900&q=78");
+  background-position: center;
+}
