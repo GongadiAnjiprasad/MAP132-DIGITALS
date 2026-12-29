@@ -19,6 +19,26 @@ try {
   ]) {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
     const page = await context.newPage();
+    // A newly deployed Workers asset can briefly return an edge 404 while the
+    // deployment propagates. Retry only static asset GETs with a unique query
+    // string so a cached 404 cannot poison the remaining preview verification.
+    await page.route('**/assets/**', async route => {
+      try {
+        let response;
+        for (let assetAttempt = 0; assetAttempt < 4; assetAttempt += 1) {
+          const assetUrl = new URL(route.request().url());
+          assetUrl.searchParams.set('__preview_asset_retry', String(Date.now()) + '-' + assetAttempt);
+          response = await route.fetch({ url: assetUrl.toString() });
+          if (response.status() < 400 || assetAttempt === 3) break;
+          await new Promise(resolve => setTimeout(resolve, 750 * (assetAttempt + 1)));
+        }
+        await route.fulfill({ response });
+      } catch (error) {
+        // Navigation/context teardown can cancel an in-flight retry. Do not let
+        // that expected cancellation become an unhandled route rejection.
+        try { await route.abort('failed'); } catch {}
+      }
+    });
     const pageErrors = [];
     const consoleErrors = [];
     const failedRequests = [];
@@ -45,7 +65,13 @@ try {
           httpErrors.length = 0;
           await page.waitForTimeout(3000);
         }
-        response = await page.goto(target, { waitUntil: 'load', timeout: 45000 });
+        const verificationUrl = new URL(target);
+        verificationUrl.searchParams.set('__preview_verify', String(Date.now()) + '-' + attempt);
+        response = await page.goto(verificationUrl.toString(), {
+          waitUntil: 'load',
+          timeout: 45000,
+          referer: undefined,
+        });
         await page.waitForFunction(() => {
           const root = document.querySelector('#root');
           return Boolean(root?.childElementCount) && (root.innerText?.trim().length || 0) >= 40;

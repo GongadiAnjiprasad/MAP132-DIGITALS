@@ -100,22 +100,16 @@ test('home content is reachable and revealed on a touch device', async ({ page }
 
   await page.getByRole('button', { name: 'Portfolio', exact: true }).click();
   await expect(page.locator('.ms-work-page')).toBeVisible();
-  await page.evaluate(async () => {
-    const step = Math.round(window.innerHeight * 0.6);
-    for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
-      window.scrollTo(0, y);
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    }
-    await new Promise(resolve => setTimeout(resolve, 150));
-  });
-  const hidden = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('.ms-work-page .p3d-reveal')]
-      .filter(element => {
-        const rect = element.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0
-          && rect.top < window.innerHeight
-          && !element.classList.contains('p3d-in');
-      }).length
-  );
-  expect(hidden).toBe(0);
+  // Disable smooth scrolling so each scroll position is reached before the next
+  // IntersectionObserver check. Rapid smooth-scroll requests can otherwise cancel
+  // one another and leave a visible reveal target unobserved in CI.
+  await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
+  const reveals = page.locator('.ms-work-page .p3d-reveal');
+  const revealCount = await reveals.count();
+  expect(revealCount).toBeGreaterThan(0);
+  for (let index = 0; index < revealCount; index += 1) {
+    const reveal = reveals.nth(index);
+    await reveal.scrollIntoViewIfNeeded();
+    await expect(reveal, `portfolio reveal ${index} becomes visible on touch`).toHaveClass(/p3d-in/, { timeout: 3000 });
+  }
 });

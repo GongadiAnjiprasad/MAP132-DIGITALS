@@ -207,3 +207,48 @@ test('floating Feedback F has no default blue mobile tap highlight', async ({ pa
   expect(tapStyle.tapHighlight).toBe('rgba(0, 0, 0, 0)');
   expect(tapStyle.outlineStyle).toBe('none');
 });
+
+
+test('mobile feedback launcher keeps the icon inside the collapsed circle and left of the label when expanded', async ({ page }) => {
+  for (const width of [320, 339, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const launcher = page.getByRole('button', { name: 'Give feedback' });
+    await expect(launcher).toBeVisible();
+    const label = launcher.locator('.feedback-launch-text');
+    const icon = launcher.locator('.feedback-mark');
+    await launcher.evaluate(el => {
+      el.classList.remove('is-collapsed');
+      el.classList.add('is-expanded');
+    });
+    await page.waitForTimeout(400);
+
+    const [expandedButtonBox, expandedLabelBox, expandedIconBox] = await Promise.all([
+      launcher.boundingBox(), label.boundingBox(), icon.boundingBox(),
+    ]);
+    expect(expandedButtonBox, `expanded button at ${width}px`).not.toBeNull();
+    expect(expandedLabelBox, `expanded label at ${width}px`).not.toBeNull();
+    expect(expandedIconBox, `expanded icon at ${width}px`).not.toBeNull();
+    expect(expandedIconBox!.x).toBeGreaterThanOrEqual(expandedButtonBox!.x);
+    expect(expandedIconBox!.x + expandedIconBox!.width).toBeLessThan(expandedLabelBox!.x);
+    expect(expandedLabelBox!.x + expandedLabelBox!.width).toBeLessThanOrEqual(expandedButtonBox!.x + expandedButtonBox!.width);
+    expect(Math.abs(expandedLabelBox!.y + expandedLabelBox!.height / 2 - (expandedIconBox!.y + expandedIconBox!.height / 2))).toBeLessThanOrEqual(3);
+
+    await launcher.evaluate(el => {
+      el.classList.remove('is-expanded');
+      el.classList.add('is-collapsed');
+    });
+    await page.waitForTimeout(400);
+    const svgIcon = icon.locator('svg');
+    const [collapsedButtonBox, collapsedIconBox, collapsedSvgBox] = await Promise.all([
+      launcher.boundingBox(), icon.boundingBox(), svgIcon.boundingBox(),
+    ]);
+    expect(collapsedButtonBox, `collapsed button at ${width}px`).not.toBeNull();
+    expect(collapsedIconBox, `collapsed icon wrapper at ${width}px`).not.toBeNull();
+    expect(collapsedSvgBox, `collapsed message SVG at ${width}px`).not.toBeNull();
+    expect(collapsedButtonBox!.width).toBeCloseTo(56, 0);
+    expect(collapsedButtonBox!.height).toBeCloseTo(56, 0);
+    expect(Math.abs(collapsedSvgBox!.x + collapsedSvgBox!.width / 2 - (collapsedButtonBox!.x + collapsedButtonBox!.width / 2))).toBeLessThanOrEqual(1);
+    expect(Math.abs(collapsedSvgBox!.y + collapsedSvgBox!.height / 2 - (collapsedButtonBox!.y + collapsedButtonBox!.height / 2))).toBeLessThanOrEqual(1);
+  }
+});
