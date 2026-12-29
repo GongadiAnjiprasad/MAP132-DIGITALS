@@ -19,6 +19,20 @@ try {
   ]) {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
     const page = await context.newPage();
+    // A newly deployed Workers asset can briefly return an edge 404 while the
+    // deployment propagates. Retry only static asset GETs with a unique query
+    // string so a cached 404 cannot poison the remaining preview verification.
+    await page.route('**/assets/**', async route => {
+      let response;
+      for (let assetAttempt = 0; assetAttempt < 4; assetAttempt += 1) {
+        const assetUrl = new URL(route.request().url());
+        assetUrl.searchParams.set('__preview_asset_retry', String(Date.now()) + '-' + assetAttempt);
+        response = await route.fetch({ url: assetUrl.toString() });
+        if (response.status() < 400 || assetAttempt === 3) break;
+        await new Promise(resolve => setTimeout(resolve, 750 * (assetAttempt + 1)));
+      }
+      await route.fulfill({ response });
+    });
     const pageErrors = [];
     const consoleErrors = [];
     const failedRequests = [];
