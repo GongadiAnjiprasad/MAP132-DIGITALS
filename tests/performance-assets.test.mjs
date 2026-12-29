@@ -111,7 +111,7 @@ test('hero showcase uses cached poster images and keeps video streams out of ini
   assert.ok(!source.includes("src={'/api/portfolio/video/' + encodeURIComponent(driveVideo.driveFileId)} muted autoPlay"));
   assert.ok(source.includes("src={'/api/portfolio/video/' + encodeURIComponent(heroDrivePreview.driveFileId)} controls autoPlay"));
   assert.ok(css.includes('w=480&q=50'));
-  assert.ok(css.includes('w=320&q=48'));
+  assert.ok(css.includes('w=900&q=78'), 'service imagery uses the upgraded delivery size and quality');
   assert.ok(!css.includes('w=1800&q=82'));
   for (const id of ['home', 'work', 'services', 'studio', 'contact']) {
     assert.ok(source.includes(`id="${id}"`), `vertical section ${id} should be addressable`);
