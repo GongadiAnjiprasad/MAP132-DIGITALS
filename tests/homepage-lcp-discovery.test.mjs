@@ -26,7 +26,9 @@ test('Home hero is rendered with a local CSS gradient instead of image and overl
   assert.ok(!critical.includes('ms-home-background'));
   assert.ok(!critical.includes('ms-home-background-overlay'));
   assert.ok(!css.includes('ms-home-background'));
-  const imageFreeSection = css.split('/* Image-free Home hero:')[1] ?? '';
+  const imageFreeStart = css.indexOf('/* Image-free Home hero:');
+  const imageFreeEnd = css.indexOf('/* Desktop CLS guard:', imageFreeStart);
+  const imageFreeSection = css.slice(imageFreeStart, imageFreeEnd < 0 ? undefined : imageFreeEnd);
   assert.ok(imageFreeSection.includes('.ms-home-page[data-active="true"]'));
   assert.match(imageFreeSection, /background:[\s\S]*?radial-gradient/);
   assert.doesNotMatch(imageFreeSection, /url\(/);
