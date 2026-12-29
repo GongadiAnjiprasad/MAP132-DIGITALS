@@ -2718,3 +2718,19 @@ html body .map132-slider-site .ms-footer a.ms-studio-link:focus-visible {
   background-image: linear-gradient(180deg, rgba(5,7,10,.02) 24%, rgba(5,7,10,.42) 100%), url("https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=900&q=78");
   background-position: center;
 }
+
+
+/* Final desktop + mobile footer contrast lock.
+   The workspace action must remain champagne-gold even when global link,
+   visited, theme, or responsive rules are applied later in the cascade. */
+html body #root .map132-slider-site[data-theme="dark"] footer.ms-footer a.ms-studio-link:link,
+html body #root .map132-slider-site[data-theme="dark"] footer.ms-footer a.ms-studio-link:visited,
+html body #root .map132-slider-site[data-theme="dark"] footer.ms-footer a.ms-studio-link {
+  color: #fff0c4 !important;
+  -webkit-text-fill-color: #fff0c4 !important;
+}
+html body #root .map132-slider-site[data-theme="dark"] footer.ms-footer a.ms-studio-link:hover,
+html body #root .map132-slider-site[data-theme="dark"] footer.ms-footer a.ms-studio-link:focus-visible {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
