@@ -57,18 +57,12 @@ test('public pages use distinct, context-appropriate visual treatments', () => {
 
 });
 
-test('Services page uses six distinct high-resolution category-specific cinematic visuals', () => {
+test('Services visual refresh applies only the approved Generative AI image', () => {
   const css = read('../src/HomeSlider.css');
   const refresh = css.slice(css.lastIndexOf('/* Services visual refresh v2:'));
-  const ids = [
-    'photo-1485846234645-a62644f84728',
-    'photo-1511285560929-80b456fea0bc',
-    'photo-1492619375914-88005aa9e8fb',
-    'photo-1598488035139-bdbb2231ce04',
-    'photo-1523275335684-37898b6baf30',
-    'photo-1535223289827-42f1e9919769',
-  ];
-  for (const id of ids) assert.ok(refresh.includes(id), `missing refreshed Services image ${id}`);
-  assert.equal(new Set(ids.filter(id => refresh.includes(id))).size, 6);
-  assert.ok((refresh.match(/w=900&q=78/g) || []).length === 6, 'all six Services images should use the same optimized delivery size');
+  assert.ok(refresh.includes('.ms-service-detail[data-service-theme="ai"] .ms-service-detail-image'), 'AI service detail should receive the selected visual');
+  assert.ok(refresh.includes('https://nextedgeai.in/_next/image?q=75&url=%2F3.png&w=3840'), 'AI service should use the selected generative-AI world-building visual');
+  for (const theme of ['cinematic', 'celebrations', 'reels', 'youtube', 'advertising']) {
+    assert.ok(!refresh.includes(`data-service-theme="${theme}"`), `${theme} should remain unchanged until separately approved`);
+  }
 });
