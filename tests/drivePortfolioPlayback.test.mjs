@@ -54,6 +54,8 @@ test('public playback uses the encrypted OAuth refresh token and caches short-li
 test('Selected Work uses the same-origin stream instead of exposing private Drive preview links', () => {
   assert.ok(home.includes("'/api/portfolio/video/' + encodeURIComponent(item.driveFileId)"));
   assert.ok(home.includes("if (item.kind === 'video' && src) return <video"));
+  assert.ok(home.includes('src={src}') && home.includes('controls playsInline preload="none"'), 'portfolio video source is attached immediately without eager downloading');
+  assert.ok(!home.includes('src={started ? src : undefined}'), 'portfolio playback must not depend on delayed source attachment');
   assert.ok(admin.includes("'/api/portfolio/video/' + encodeURIComponent(item.driveFileId)"));
 });
 
