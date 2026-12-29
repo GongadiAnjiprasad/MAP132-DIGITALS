@@ -35,7 +35,9 @@ test('empty hero service categories use theme-specific treatments while publishe
 
 test('public pages use distinct, context-appropriate visual treatments', () => {
   const css = read('../src/HomeSlider.css');
-  const imageFreeHome = css.split('/* Image-free Home hero:')[1] ?? '';
+  const imageFreeStart = css.indexOf('/* Image-free Home hero:');
+  const imageFreeEnd = css.indexOf('/* Desktop CLS guard:', imageFreeStart);
+  const imageFreeHome = css.slice(imageFreeStart, imageFreeEnd < 0 ? undefined : imageFreeEnd);
   assert.ok(imageFreeHome.includes('.map132-slider-site .ms-home-page[data-active="true"] {') && imageFreeHome.includes('radial-gradient') && !imageFreeHome.includes('url('), 'Home should use a cinematic gradient without a background photo');
   assert.ok(css.includes('.map132-slider-site .ms-work-page[data-active="true"] {') && css.includes('work-category-tab:nth-child(1)'), 'Portfolio should use image-led category filters');
   assert.ok(css.includes('.map132-slider-site .ms-work-page[data-active="true"] .work-category-tab:nth-child(2)') && css.includes('photo-1547911139'), 'Wedding category should use wedding imagery');
@@ -53,4 +55,14 @@ test('public pages use distinct, context-appropriate visual treatments', () => {
   assert.ok(css.includes('.ms-work-page[data-active=\"true\"] .work-category-tab:nth-child(1)'));
   assert.ok(css.includes('.ms-services-page[data-active=\"true\"] .ms-service-detail[data-service-theme=\"cinematic\"]'));
 
+});
+
+test('Services visual refresh applies only the approved Generative AI image', () => {
+  const css = read('../src/HomeSlider.css');
+  const refresh = css.slice(css.lastIndexOf('/* Services visual refresh v2:'));
+  assert.ok(refresh.includes('.ms-service-detail[data-service-theme="ai"] .ms-service-detail-image'), 'AI service detail should receive the selected visual');
+  assert.ok(refresh.includes('https://nextedgeai.in/_next/image?q=75&url=%2F3.png&w=3840'), 'AI service should use the selected generative-AI world-building visual');
+  for (const theme of ['cinematic', 'celebrations', 'reels', 'youtube', 'advertising']) {
+    assert.ok(!refresh.includes(`data-service-theme="${theme}"`), `${theme} should remain unchanged until separately approved`);
+  }
 });

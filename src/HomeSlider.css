@@ -2690,3 +2690,12 @@ html body .map132-slider-site .ms-footer a.ms-studio-link:focus-visible {
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
+
+
+/* Services visual refresh v2: apply the approved Generative AI visual only.
+   The other five Services categories remain unchanged pending separate selection. */
+.map132-slider-site .ms-services-page[data-active="true"] .ms-service-detail[data-service-theme="ai"] .ms-service-detail-image {
+  background-image: linear-gradient(180deg, rgba(5,7,10,.02) 20%, rgba(5,7,10,.42) 100%), url("https://nextedgeai.in/_next/image?q=75&url=%2F3.png&w=3840");
+  background-position: center;
+  background-size: cover;
+}
