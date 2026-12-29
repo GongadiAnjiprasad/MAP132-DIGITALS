@@ -54,3 +54,19 @@ test('public pages use distinct, context-appropriate visual treatments', () => {
   assert.ok(css.includes('.ms-services-page[data-active=\"true\"] .ms-service-detail[data-service-theme=\"cinematic\"]'));
 
 });
+
+test('Services page uses six distinct high-resolution category-specific cinematic visuals', () => {
+  const css = read('../src/HomeSlider.css');
+  const refresh = css.slice(css.lastIndexOf('/* Services visual refresh v2:'));
+  const ids = [
+    'photo-1485846234645-a62644f84728',
+    'photo-1511285560929-80b456fea0bc',
+    'photo-1492619375914-88005aa9e8fb',
+    'photo-1598488035139-bdbb2231ce04',
+    'photo-1523275335684-37898b6baf30',
+    'photo-1535223289827-42f1e9919769',
+  ];
+  for (const id of ids) assert.ok(refresh.includes(id), `missing refreshed Services image ${id}`);
+  assert.equal(new Set(ids.filter(id => refresh.includes(id))).size, 6);
+  assert.ok((refresh.match(/w=900&q=78/g) || []).length === 6, 'all six Services images should use the same optimized delivery size');
+});
