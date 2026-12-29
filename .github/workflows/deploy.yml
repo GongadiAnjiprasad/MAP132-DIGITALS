@@ -89,6 +89,6 @@ jobs:
           command: deploy
           workingDirectory: .
 
-# Production deployment approved for the merged homepage LCP optimization.
+# Production deployment explicitly approved for PR #399 feedback launcher alignment.
 
 # Approved production deployment trigger for the merged homepage hero LCP change.
