@@ -48,4 +48,5 @@ test('homepage connects Anji Prasad Gongadi to MAP132 DIGITALS through Person st
   assert.deepEqual(personNodes[0].alternateName, ['Anji Gongadi', 'Anji.gongadi', 'anji.gongadi']);
   assert.equal(websiteNodes[0].creator['@id'], personNodes[0]['@id']);
   assert.equal(personNodes[0].url, 'https://map132-digitals.anji-gongadi.workers.dev/about/anji-gongadi');
+  assert.deepEqual(personNodes[0].sameAs, ['https://youtube.com/@anjigongadi6877']);
 });

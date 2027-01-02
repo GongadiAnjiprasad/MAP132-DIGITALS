@@ -7,6 +7,7 @@ Visit the official MAP132 DIGITALS website for cinematic video editing, trailers
 ## Explore
 
 - **Website:** https://map132-digitals.anji-gongadi.workers.dev/
-- **YouTube:** https://youtube.com/@map132digitals
+- **YouTube (Studio):** https://youtube.com/@map132digitals
+- **YouTube (Creator):** https://youtube.com/@anjigongadi6877
 
 MAP132 DIGITALS is a cinematic video editing studio associated with Anji Gongadi.
