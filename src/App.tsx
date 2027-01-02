@@ -27,7 +27,7 @@ const defaults: Content = {
     name: 'MAP132 DIGITALS', headline: 'Every frame has a story.',
     intro: 'Cinematic edits. Powerful stories. Visuals that stay with you.',
     about: 'I turn raw footage into purposeful visual stories through thoughtful editing, rhythm, colour, motion and sound.',
-    location: 'India', seasonalEffect: 'none', whatsapp: '', instagram: '', youtube: 'https://youtube.com/@map132digitals?si=4tSF4nERwaC-mf7k', email: '', facebook: '', telegram: '', linkedin: ''
+    location: 'India', seasonalEffect: 'none', whatsapp: '', instagram: '', youtube: 'https://youtube.com/@map132digitals', email: '', facebook: '', telegram: '', linkedin: ''
   },
   skills: ['Adobe Premiere Pro', 'After Effects', 'DaVinci Resolve', 'Cinematic Editing', 'Colour Grading', 'Motion Graphics', 'Sound Design', 'Storytelling'],
   items: [],

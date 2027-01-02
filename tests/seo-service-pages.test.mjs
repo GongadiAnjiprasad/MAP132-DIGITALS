@@ -32,7 +32,9 @@ test('Anji Gongadi profile connects the person identity to MAP132 DIGITALS', () 
   assert.match(html, /Anji Gongadi \(also written as Anji\.gongadi\)/);
   assert.equal(person.url, base + '/about/anji-gongadi');
   assert.equal(person.worksFor['@id'], organization['@id']);
+  assert.deepEqual(person.sameAs, ['https://youtube.com/@anjigongadi6877']);
   assert.equal(organization.name, 'MAP132 DIGITALS');
+  assert.deepEqual(organization.sameAs, ['https://youtube.com/@map132digitals']);
   const visible = html.match(/<article>[\s\S]*?<\/article>/)?.[0] || '';
   assert.ok(visible.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length >= 120, 'profile page should contain useful descriptive copy');
 });
